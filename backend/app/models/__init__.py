@@ -10,8 +10,6 @@ from .forum_post import ForumPost, forum_post_likes
 from .notification import Notification
 from .invite import InviteLink
 from .notes import Subject, Unit, UnitFile, NotesLog
-from .timetable import TimetableEntry, FacultySubjectMapping, ClassLabConfig
-from .leave import LeaveRequest, LeaveBalance, LeaveType, LeaveStatus, LeaveDuration, AcademicYear, DepartmentLeaveSettings
 from .accomplishment import Accomplishment, AccomplishmentCategory
 from .placement import JobRole, JobRoleSkill, ResumeScan, CompanyCriteria, LearningAssignment, ScanStatus
 from .api_key import ApiKey

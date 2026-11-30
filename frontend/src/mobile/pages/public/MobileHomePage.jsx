@@ -5,9 +5,9 @@ import BottomSheet from "../../layout/BottomSheet";
 import MobileLoginSheetContent from "./MobileLoginSheetContent";
 import {
   FolderKanban, GraduationCap, Users, Megaphone,
-  CalendarClock, FileText, CheckCircle2, Shield,
+  FileText, CheckCircle2, Shield,
   ArrowRight, LogIn, ChevronRight, Zap, Sparkles,
-  Layers, Lock, Database, Compass, Mail, Phone, Send
+  Layers, Lock, Database, Compass, Mail, Phone, Send, Briefcase
 } from "lucide-react";
 
 export default function MobileHomePage({ autoOpenLogin = false }) {
@@ -29,11 +29,11 @@ export default function MobileHomePage({ autoOpenLogin = false }) {
       badge: "HOD Role",
       badgeCls: "bg-[#F05A2B]/10 text-[#F05A2B] border-[#F05A2B]/20",
       icon: Shield,
-      desc: "Full administrative governance over department projects, faculty assignments, classroom allocation, and leave approvals.",
+      desc: "Full administrative governance over department projects, faculty assignments, and classroom allocation.",
       points: [
-        "Instant approval of faculty & student leave requests",
         "Comprehensive department project progress dashboard",
-        "Automated classroom timetable coordination",
+        "Faculty directory and class incharge assignment",
+        "Placement AI readiness and resume analysis",
         "Role permission assignment and audit logs"
       ]
     },
@@ -76,10 +76,10 @@ export default function MobileHomePage({ autoOpenLogin = false }) {
       bg:"bg-orange-50 text-[#F05A2B]"
     },
     {
-      icon: CalendarClock,
-      title: "Leave & Permissions",
-      desc: "Digital leave application and instant approval workflow with automated balance tracking.",
-      tag: "Workflows",
+      icon: Briefcase,
+      title: "Placement AI",
+      desc: "AI-powered resume scanning, skill gap detection, and personalized learning tracks for students.",
+      tag: "Career",
       bg:"bg-blue-50 text-blue-600"
     },
     {

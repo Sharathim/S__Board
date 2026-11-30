@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import {
   GraduationCap, BookOpen, Settings, Bell,
-  LogOut, Monitor, ChevronRight, Sparkles, Megaphone, FileText, CalendarClock, Briefcase
+  LogOut, Monitor, ChevronRight, Sparkles, Megaphone, FileText, Briefcase
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useNotificationContext } from "../../context/NotificationContext";
@@ -16,7 +16,6 @@ const getMoreItemsForRole = (user) => {
   if (role === "HOD") {
     return [
       { icon: Briefcase, label: "Placement AI", to: "/placement" },
-      { icon: CalendarClock, label: "Leave & Permission", to: "/leave" },
       { icon: FileText, label: "Notes & Docs", to: "/notes" },
       { icon: Megaphone, label: "Updates", to: "/updates" },
       { icon: Settings, label: "Settings", to: "/settings" },
@@ -26,7 +25,6 @@ const getMoreItemsForRole = (user) => {
     if (isIncharge) {
       items.push({ icon: Briefcase, label: "Placement AI", to: "/placement" });
     }
-    items.push({ icon: CalendarClock, label: "Leave & Permission", to: "/leave" });
     items.push({ icon: Megaphone, label: "Updates", to: "/updates" });
     items.push({ icon: Settings, label: "Settings", to: "/settings" });
     return items;

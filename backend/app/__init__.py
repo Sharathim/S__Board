@@ -84,8 +84,6 @@ def create_app():
     from .routes.settings import settings_bp
     from .routes.mail import mail_bp
     from .routes.developer import developer_bp
-    from .routes.timetable import timetable_bp
-    from .routes.leave import leave_bp
     from .routes.accomplishment import accomplishment_bp
     from .routes.placement import placement_bp
     from .routes.api_admin import api_admin_bp
@@ -104,8 +102,6 @@ def create_app():
     app.register_blueprint(settings_bp, url_prefix="/api/settings")
     app.register_blueprint(mail_bp, url_prefix="/api/mail")
     app.register_blueprint(developer_bp, url_prefix="/api/developer")
-    app.register_blueprint(timetable_bp, url_prefix="/api/timetable")
-    app.register_blueprint(leave_bp, url_prefix="/api/leave")
     app.register_blueprint(placement_bp, url_prefix="/api/placement")
     app.register_blueprint(api_admin_bp, url_prefix="/api/api-admin")
 

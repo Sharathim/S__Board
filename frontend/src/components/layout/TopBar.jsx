@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import gsap from "gsap";
 import {
   Bell, LogOut, X, Sparkles, Settings, ChevronRight, Search, ChevronDown, Info,
-  LayoutDashboard, FolderKanban, GraduationCap, BookOpen, MessageSquare, Megaphone, Mail, CalendarDays
+  LayoutDashboard, FolderKanban, GraduationCap, BookOpen, MessageSquare, Megaphone, Mail
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useNotificationContext } from "../../context/NotificationContext";
@@ -136,7 +136,6 @@ const allNavItems = [
   { to: "/projects",  label: "Projects",   icon: FolderKanban,    roles: ["HOD", "FACULTY", "STUDENT"] },
   { to: "/faculty",   label: "Faculty",    icon: GraduationCap,   roles: ["HOD", "FACULTY", "STUDENT"] },
   { to: "/classes",   label: "Classes",    icon: BookOpen,        roles: ["HOD", "FACULTY", "STUDENT"] },
-  { to: "/timetable", label: "Timetable",  icon: CalendarDays,   roles: ["HOD"] },
   { to: "/forum",     label: "Forum",      icon: MessageSquare,   roles: ["HOD", "FACULTY", "STUDENT"] },
   { to: "/updates",   label: "Updates",    icon: Megaphone,       roles: ["HOD", "FACULTY", "STUDENT"] },
 ];

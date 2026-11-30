@@ -24,8 +24,6 @@ import NotificationsPage from "./pages/notifications/NotificationsPage";
 import SettingsPage from "./pages/settings/SettingsPage";
 import ApiAdminPage from "./pages/apiadmin/ApiAdminPage";
 import FacultyNotesPage from "./pages/notes/FacultyNotesPage";
-import TimetablePage from "./pages/timetable/TimetablePage";
-import LeavePage from "./pages/leave/LeavePage";
 import PlacementPage from "./pages/placement/PlacementPage";
 
 import NotFoundPage from "./pages/public/NotFoundPage";
@@ -88,8 +86,6 @@ export default function App() {
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/notes" element={<FacultyNotesPage />} />
-          <Route path="/timetable" element={<TimetablePage />} />
-          <Route path="/leave" element={<LeavePage />} />
           <Route path="/placement" element={<PlacementPage />} />
         </Route>
 

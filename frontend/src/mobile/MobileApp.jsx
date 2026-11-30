@@ -29,7 +29,6 @@ import MobileUpdatesPage from "./pages/updates/MobileUpdatesPage";
 import MobileNotificationsPage from "./pages/notifications/MobileNotificationsPage";
 import MobileSettingsPage from "./pages/settings/MobileSettingsPage";
 import MobileFacultyNotesPage from "./pages/notes/MobileFacultyNotesPage";
-import MobileLeavePage from "./pages/leave/MobileLeavePage";
 import MobilePlacementPage from "./pages/placement/MobilePlacementPage";
 import ProjectWorkflowPage from "../pages/projects/ProjectWorkflowPage";
 import ApiAdminPage from "../pages/apiadmin/ApiAdminPage";
@@ -98,7 +97,6 @@ export default function MobileApp() {
           <Route path="/notifications" element={<MobileNotificationsPage />} />
           <Route path="/settings" element={<MobileSettingsPage />} />
           <Route path="/notes" element={<MobileFacultyNotesPage />} />
-          <Route path="/leave" element={<MobileLeavePage />} />
           <Route path="/placement" element={<MobilePlacementPage />} />
         </Route>
 
