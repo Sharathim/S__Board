@@ -44,7 +44,7 @@ export default function MobileShell() {
         {/* Page content — inner scrollable */}
         <main
           ref={pageContentRef}
-          className="flex-1 overflow-y-auto w-full mobile-page-enter page-content-animated relative z-10 mobile-hide-scrollbar overscroll-y-contain pb-[calc(60px+env(safe-area-inset-bottom,0px))]"
+          className="flex-1 overflow-y-auto w-full mobile-page-enter page-content-animated relative z-10 mobile-hide-scrollbar overscroll-y-contain pb-[calc(64px+env(safe-area-inset-bottom,0px))]"
         >
           <div className="px-4 py-3 page-content-container">
             <PullToRefresh onRefresh={handleRefresh}>

@@ -1,13 +1,20 @@
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
-  GraduationCap, BookOpen, Settings, Bell,
-  LogOut, Monitor, ChevronRight, Sparkles, Megaphone, FileText, Briefcase
+  Settings,
+  LogOut,
+  ChevronRight,
+  Sparkles,
+  Megaphone,
+  FileText,
+  Briefcase,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useNotificationContext } from "../../context/NotificationContext";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { BotanicalFooterCard } from "../../components/ui/BotanicalFooterCard";
 import BottomSheet from "./BottomSheet";
-import { useState } from "react";
 
 const getMoreItemsForRole = (user) => {
   const role = user?.role;
@@ -17,7 +24,7 @@ const getMoreItemsForRole = (user) => {
     return [
       { icon: Briefcase, label: "Placement AI", to: "/placement" },
       { icon: FileText, label: "Notes & Docs", to: "/notes" },
-      { icon: Megaphone, label: "Updates", to: "/updates" },
+      { icon: Megaphone, label: "Announcements", to: "/updates" },
       { icon: Settings, label: "Settings", to: "/settings" },
     ];
   } else if (role === "FACULTY") {
@@ -25,14 +32,13 @@ const getMoreItemsForRole = (user) => {
     if (isIncharge) {
       items.push({ icon: Briefcase, label: "Placement AI", to: "/placement" });
     }
-    items.push({ icon: Megaphone, label: "Updates", to: "/updates" });
+    items.push({ icon: Megaphone, label: "Announcements", to: "/updates" });
     items.push({ icon: Settings, label: "Settings", to: "/settings" });
     return items;
   } else {
-    // STUDENT
     return [
       { icon: Briefcase, label: "Placement AI", to: "/placement" },
-      { icon: Megaphone, label: "Updates", to: "/updates" },
+      { icon: Megaphone, label: "Announcements", to: "/updates" },
       { icon: Settings, label: "Settings", to: "/settings" },
     ];
   }
@@ -42,6 +48,7 @@ export default function MoreSheet({ open, onClose }) {
   const { user, logout } = useAuth();
   const { unreadCount } = useNotificationContext();
   const navigate = useNavigate();
+  const location = useLocation();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const filteredItems = getMoreItemsForRole(user);
@@ -52,19 +59,48 @@ export default function MoreSheet({ open, onClose }) {
   };
 
   const roleColors = {
-    HOD: { from: "#7C3AED", to: "#5B21B6", light: "#EDE9FE", text: "#6D28D9" },
-    FACULTY: { from: "#3B82F6", to: "#1D4ED8", light: "#DBEAFE", text: "#1D4ED8" },
-    STUDENT: { from: "#10B981", to: "#059669", light: "#D1FAE5", text: "#059669" },
+    HOD: {
+      from: "#338741",
+      to: "#135F22",
+      light: "#EBF7DC",
+      border: "#D4E9BC",
+      text: "#1B6128",
+    },
+    FACULTY: {
+      from: "#2B7A4B",
+      to: "#165532",
+      light: "#E6F4EC",
+      border: "#C5E4D2",
+      text: "#185E36",
+    },
+    STUDENT: {
+      from: "#3B9A48",
+      to: "#1C6B28",
+      light: "#EBF7DC",
+      border: "#D4E9BC",
+      text: "#1E662B",
+    },
   };
   const rc = roleColors[user?.role] || roleColors.HOD;
 
   return (
     <>
-      <BottomSheet open={open} onClose={onClose} title="More">
+      <BottomSheet
+        open={open}
+        onClose={onClose}
+        title="More"
+        className="mobile-botanical-sheet"
+        headerBorderClass="border-[#DCE6D3]"
+      >
         {/* Profile card */}
-        <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 border border-gray-100 mb-4">
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-center gap-3 p-3.5 rounded-2xl bg-white/85 border border-[#DCE8CE] shadow-[0_4px_14px_-6px_rgba(20,48,26,0.08)] mb-4"
+        >
           <div
-            className="w-11 h-11 rounded-xl flex items-center justify-center text-sm font-bold text-white shadow-md overflow-hidden shrink-0"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-white shadow-sm overflow-hidden shrink-0 ring-2 ring-[#DCE8CE]"
             style={{ background: `linear-gradient(135deg, ${rc.from}, ${rc.to})` }}
           >
             {user?.profile_picture ? (
@@ -74,69 +110,94 @@ export default function MoreSheet({ open, onClose }) {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-gray-900 truncate">{user?.name}</p>
-            <p className="text-xs text-gray-400 truncate">{user?.email}</p>
+            <p className="text-sm font-bold text-[#17241B] truncate">{user?.name}</p>
+            <p className="text-xs text-[#607266] truncate">{user?.email}</p>
             <span
-              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md mt-1"
-              style={{ background: rc.light, color: rc.text }}
+              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full mt-1 border"
+              style={{ background: rc.light, color: rc.text, borderColor: rc.border }}
             >
               <Sparkles className="w-2.5 h-2.5" />
               {user?.role === "HOD" ? "Administrator" : user?.role === "FACULTY" ? "Faculty" : "Student"}
             </span>
           </div>
-        </div>
+        </motion.div>
 
         {/* Nav items */}
-        <div className="space-y-1 mb-4">
-          {filteredItems.map((item) => {
+        <div className="flex flex-col gap-1.5 mb-3">
+          {filteredItems.map((item, idx) => {
             const Icon = item.icon;
             const showBadge = item.label === "Notifications" && unreadCount > 0;
+            const isActive =
+              location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
+
             return (
-              <button
+              <motion.button
                 key={item.to}
+                type="button"
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{
+                  duration: 0.22,
+                  delay: 0.04 + idx * 0.035,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                whileTap={{ scale: 0.985 }}
                 onClick={() => handleNav(item.to)}
-                className="mobile-tappable w-full flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-gray-50 transition-colors"
+                className={`mobile-tappable botanical-nav-item group !py-2.5 !px-4 ${
+                  isActive ? "botanical-nav-active" : ""
+                }`}
               >
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-gray-100 text-gray-500 shrink-0">
-                  <Icon className="w-4.5 h-4.5" />
-                </div>
-                <span className="flex-1 text-left text-sm font-semibold text-gray-700">
+                {isActive && <span className="botanical-nav-active-pill" />}
+                <Icon className="botanical-nav-icon relative z-10 w-[18px] h-[18px] shrink-0 stroke-[1.9]" />
+                <span className="relative z-10 flex-1 text-left truncate">
                   {item.label}
                 </span>
                 {showBadge && (
-                  <span className="min-w-[20px] h-5 rounded-full flex items-center justify-center text-white font-bold text-[10px] px-1.5 bg-rose-500">
+                  <span className="relative z-10 min-w-[20px] h-5 rounded-full flex items-center justify-center text-white font-bold text-[10px] px-1.5 bg-rose-500">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
-                <ChevronRight className="w-4 h-4 text-gray-300"/>
-              </button>
+                <ChevronRight
+                  className={`relative z-10 w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 ${
+                    isActive ? "text-white/85" : "text-[#7F9184]"
+                  }`}
+                />
+              </motion.button>
             );
           })}
         </div>
 
         {/* Divider */}
-        <div className="h-px bg-gray-100 my-2"/>
+        <div className="botanical-divider mx-1 my-3" />
 
-
-
-
-
-        {/* Sign Out */}
-        <button
-          onClick={() => { onClose(); setTimeout(() => setLogoutConfirmOpen(true), 300); }}
-          className="mobile-tappable w-full flex items-center gap-3 px-3 py-3 rounded-xl text-red-600 hover:bg-red-50 transition-colors"
+        {/* Account Section: Sign Out */}
+        <div className="px-3.5 pb-1.5 text-[11.5px] font-semibold text-[#5E6D62] tracking-[-0.01em]">
+          Account
+        </div>
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.985 }}
+          onClick={() => {
+            onClose();
+            setTimeout(() => setLogoutConfirmOpen(true), 300);
+          }}
+          className="mobile-tappable botanical-nav-item botanical-nav-danger group !py-2.5 !px-4"
         >
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-red-50 text-red-500 shrink-0">
-            <LogOut className="w-4.5 h-4.5" />
-          </div>
-          <span className="flex-1 text-left text-sm font-bold">Sign Out</span>
-        </button>
+          <LogOut className="botanical-nav-icon relative z-10 w-[18px] h-[18px] shrink-0 stroke-[1.9]" />
+          <span className="relative z-10 flex-1 text-left font-semibold">Sign Out</span>
+        </motion.button>
+
+        {/* Botanical Wave Footer Card */}
+        <BotanicalFooterCard compact className="mt-4" delay={0.16} />
       </BottomSheet>
 
       <ConfirmDialog
         open={logoutConfirmOpen}
         onClose={() => setLogoutConfirmOpen(false)}
-        onConfirm={() => { setLogoutConfirmOpen(false); logout(); }}
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          logout();
+        }}
         title="Confirm Log Out"
         message="Are you sure you want to log out of your account?"
         confirmText="Log Out"

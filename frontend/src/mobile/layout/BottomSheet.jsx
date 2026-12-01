@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
  * Generic bottom sheet primitive. Slides up from the bottom with backdrop.
  * Modeled on Modal.jsx's createPortal + escape + body-scroll-lock pattern.
  */
-export default function BottomSheet({ open, onClose, title, children }) {
+export default function BottomSheet({ open, onClose, title, children, className = "bg-white", headerBorderClass = "border-gray-100" }) {
   const overlayRef = useRef(null);
   const sheetRef = useRef(null);
   const [closing, setClosing] = useState(false);
@@ -56,7 +56,7 @@ export default function BottomSheet({ open, onClose, title, children }) {
     >
       <div
         ref={sheetRef}
-        className={`w-full max-h-[85vh] bg-white rounded-t-[20px] shadow-2xl flex flex-col overflow-hidden ${closing ? "mobile-sheet-exit" : "mobile-sheet-enter"}`}
+        className={`w-full max-h-[85vh] rounded-t-[24px] shadow-2xl flex flex-col overflow-hidden ${className} ${closing ? "mobile-sheet-exit" : "mobile-sheet-enter"}`}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -65,8 +65,8 @@ export default function BottomSheet({ open, onClose, title, children }) {
 
         {/* Header */}
         {title && (
-          <div className="px-5 pt-2 pb-3 border-b border-gray-100 shrink-0">
-            <h3 className="text-base font-bold text-gray-900 text-center">{title}</h3>
+          <div className={`px-5 pt-2 pb-3 border-b ${headerBorderClass} shrink-0`}>
+            <h3 className="text-base font-bold text-[#17241B] text-center">{title}</h3>
           </div>
         )}
 

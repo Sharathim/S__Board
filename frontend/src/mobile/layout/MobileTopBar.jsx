@@ -23,9 +23,9 @@ const DETAIL_PATTERNS = ["/projects/", "/classes/"];
 
 function getRoleColor(role) {
   const map = {
-    HOD: { from: "#7C3AED", to: "#5B21B6" },
-    FACULTY: { from: "#3B82F6", to: "#1D4ED8" },
-    STUDENT: { from: "#10B981", to: "#059669" },
+    HOD: { from: "#338741", to: "#135F22" },
+    FACULTY: { from: "#2B7A4B", to: "#165532" },
+    STUDENT: { from: "#3B9A48", to: "#1C6B28" },
   };
   return map[role] || map.HOD;
 }
@@ -43,7 +43,7 @@ export default function MobileTopBar({ title: titleProp }) {
   return (
     <>
       <header
-        className="relative w-full shrink-0 z-30 bg-[#FFFFFF] flex items-center justify-between px-3 select-none"
+        className="mobile-botanical-topbar relative w-full shrink-0 z-30 flex items-center justify-between px-3.5 select-none"
         style={{ height: "56px", paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         {/* Left: Back button (if detail) + Logo + "Hive" */}
@@ -51,10 +51,10 @@ export default function MobileTopBar({ title: titleProp }) {
           {isDetail && (
             <button
               onClick={() => navigate(-1)}
-              className="mobile-tappable w-9 h-9 rounded-xl flex items-center justify-center hover:bg-gray-100 transition-colors shrink-0"
+              className="mobile-tappable w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF]/75 hover:text-[#145A21] transition-colors shrink-0"
               aria-label="Go back"
             >
-              <ChevronLeft className="w-5 h-5 text-gray-600"/>
+              <ChevronLeft className="w-5 h-5" />
             </button>
           )}
           <div className="flex items-center gap-2">
@@ -63,34 +63,34 @@ export default function MobileTopBar({ title: titleProp }) {
               alt="Hive"
               className="w-8 h-8 object-contain shrink-0"
             />
-            <span className="font-bold text-base text-gray-900 tracking-tight">
+            <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[18px] text-[#17241B] tracking-[-0.025em]">
               Hive
             </span>
           </div>
         </div>
 
         {/* Right */}
-        <div className="flex items-center gap-1">
-          {/* Compose Mail Button - HOD & Faculty only */}
+        <div className="flex items-center gap-1.5">
+          {/* Compose Mail Button - HOD only */}
           {canComposeMail && (
             <button
               onClick={() => setIsMailOpen(true)}
-              className="mobile-tappable relative w-10 h-10 rounded-xl flex items-center justify-center hover:bg-indigo-50 transition-colors"
+              className="mobile-tappable relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF]/75 hover:text-[#145A21] transition-colors"
               aria-label="Compose Mail"
               title="Compose Mail"
             >
-              <Mail className="w-4.5 h-4.5 text-indigo-500"/>
+              <Mail className="w-[18px] h-[18px]" />
             </button>
           )}
 
           {/* Bell */}
           <button
             onClick={() => navigate("/notifications")}
-            className="mobile-tappable relative w-10 h-10 rounded-xl flex items-center justify-center hover:bg-gray-100 transition-colors"
+            className="mobile-tappable relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF]/75 hover:text-[#145A21] transition-colors"
           >
-            <Bell className={`w-5 h-5 text-gray-500 ${unreadCount > 0 ?"animate-[wiggle_1s_ease-in-out_infinite]":""}`} />
+            <Bell className={`w-[18px] h-[18px] ${unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""}`} />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 min-w-[14px] h-3.5 rounded-full flex items-center justify-center text-white font-bold bg-rose-500 text-[8px] px-0.5">
+              <span className="absolute top-1 right-1 min-w-[14px] h-3.5 rounded-full flex items-center justify-center text-white font-bold bg-[#1F7D31] text-[8px] px-0.5 ring-2 ring-[#FBFDF8]">
                 {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             )}
@@ -99,7 +99,7 @@ export default function MobileTopBar({ title: titleProp }) {
           {/* Avatar */}
           <button
             onClick={() => navigate("/settings")}
-            className="mobile-tappable w-9 h-9 rounded-xl overflow-hidden shrink-0 flex items-center justify-center"
+            className="mobile-tappable w-9 h-9 rounded-full overflow-hidden shrink-0 flex items-center justify-center ring-2 ring-[#DCE8CE]"
           >
             {user?.profile_picture ? (
               <img src={user.profile_picture} alt={user?.name} className="w-full h-full object-cover" />
