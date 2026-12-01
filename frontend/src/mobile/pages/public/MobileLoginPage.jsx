@@ -20,9 +20,9 @@ export default function MobileLoginPage() {
   }
 
   return (
-    <div className="h-[100dvh] w-full overflow-hidden bg-[#CBEB94] flex flex-col font-['Plus_Jakarta_Sans',sans-serif] select-none">
+    <div className="h-[100dvh] w-full overflow-hidden bg-gradient-to-b from-[#CBEB94] via-[#B8DE9B] to-[#9FC88A] flex flex-col font-['Plus_Jakarta_Sans',sans-serif] select-none">
       {/* Top Hero Video Banner (~31% viewport height) */}
-      <div className="relative w-full h-[31dvh] min-h-[190px] max-h-[280px] shrink-0 overflow-hidden bg-[#CBEB94]">
+      <div className="relative w-full h-[31dvh] min-h-[185px] max-h-[280px] shrink-0 overflow-hidden bg-[#CBEB94]">
         {/* Instant Frame-0 Poster Fallback (zero flash & iOS Low Power Mode safe) */}
         <img
           src="/login-poster-mobile.jpg"
@@ -52,19 +52,19 @@ export default function MobileLoginPage() {
 
       {/* Overlapping Warm Botanical Login Sheet Card */}
       <main
-        className="relative z-10 flex-1 min-h-0 -mt-7 mx-2.5 mb-[max(0.625rem,env(safe-area-inset-bottom))]
+        className="relative z-10 flex-1 min-h-0 -mt-7 mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))]
           rounded-[30px] overflow-hidden
           bg-gradient-to-br from-[#FBFDF7] via-[#F4F9EB] to-[#EAF3DD]
           border border-[#DCEACA]
-          shadow-[0_-12px_40px_-10px_rgba(20,56,33,0.2),0_20px_50px_-12px_rgba(20,56,33,0.18)]
-          flex flex-col justify-between px-5 pt-5 pb-4"
+          shadow-[0_-12px_40px_-10px_rgba(20,56,33,0.22),0_20px_50px_-12px_rgba(20,56,33,0.18)]
+          flex flex-col justify-evenly px-5 pt-5 pb-9"
       >
         {/* Bottom-edge botanical organic curves */}
         <svg
           viewBox="0 0 500 120"
           preserveAspectRatio="none"
           aria-hidden="true"
-          className="absolute bottom-0 left-0 right-0 w-full h-20 pointer-events-none select-none"
+          className="absolute bottom-0 left-0 right-0 w-full h-24 pointer-events-none select-none"
         >
           <path
             d="M0,120 L0,45 C70,35 125,85 205,120 Z"
@@ -84,13 +84,13 @@ export default function MobileLoginPage() {
         </svg>
 
         {/* Card Header: Left Brand + Title, Right 3D Books & Plant */}
-        <div className="relative z-10 flex items-start justify-between gap-2 shrink-0">
+        <div className="relative z-10 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <Logo
               showText
-              textClassName="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[18px] tracking-[-0.02em] text-[#17261C]"
+              textClassName="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[19px] tracking-[-0.02em] text-[#17261C]"
             />
-            <h1 className="text-[24px] sm:text-[26px] leading-[1.12] font-bold tracking-[-0.03em] text-[#15241A] mt-2.5">
+            <h1 className="text-[25px] sm:text-[27px] leading-[1.12] font-bold tracking-[-0.03em] text-[#15241A] mt-3">
               Sign in to Hive
             </h1>
             <p className="text-[12.5px] font-medium text-[#607266] mt-1">
@@ -102,17 +102,17 @@ export default function MobileLoginPage() {
             src="/login-books-plant.png"
             alt=""
             aria-hidden="true"
-            className="w-20 sm:w-24 h-auto shrink-0 select-none pointer-events-none self-end -mr-1"
+            className="w-28 sm:w-32 h-auto shrink-0 select-none pointer-events-none self-end -mr-2"
           />
         </div>
 
-        {/* Center Role Switcher & Google Sign-In */}
-        <div className="relative z-10 my-auto py-2">
+        {/* Role Switcher & Google Sign-In */}
+        <div className="relative z-10">
           <LoginCard variant="botanical" compact />
         </div>
 
         {/* Bottom Help Link */}
-        <footer className="relative z-10 text-center shrink-0 pt-1">
+        <footer className="relative z-10 text-center shrink-0">
           <p className="text-[12px] font-medium text-[#617367]">
             Need help?{" "}
             <a
