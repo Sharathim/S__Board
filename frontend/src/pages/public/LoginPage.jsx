@@ -1,100 +1,22 @@
 import { useEffect, useRef } from "react";
-import { Link, Navigate } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Shield, Users, GraduationCap, Sparkles, Activity, Lock, Cpu, Globe2, FileText, ChevronRight } from "lucide-react";
-import { motion } from "framer-motion";
-import { LoginCard } from "../../components/public/LoginCard";
-import { useAuth } from "../../context/AuthContext";
+import { Navigate } from "react-router-dom";
 import gsap from "gsap";
+import { LoginCard } from "../../components/public/LoginCard";
+import { Logo } from "../../components/ui/Logo";
+import { useAuth } from "../../context/AuthContext";
 
 export default function LoginPage() {
   const { user, loading, onboardingData } = useAuth();
-  const canvasRef = useRef(null);
-  const leftPanelRef = useRef(null);
-  const rightPanelRef = useRef(null);
+  const cardRef = useRef(null);
 
   // NOTE: All hooks must run before any early return (Rules of Hooks)
   useEffect(() => {
-    // GSAP entrance animations for split panels
-    const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-    
-    tl.fromTo(
-      leftPanelRef.current,
-      { opacity: 0, x: -30 },
-      { opacity: 1, x: 0, duration: 0.8 }
+    if (!cardRef.current) return;
+    gsap.fromTo(
+      cardRef.current,
+      { opacity: 0, x: 20 },
+      { opacity: 1, x: 0, duration: 0.7, ease: "power3.out" }
     );
-    tl.fromTo(
-      rightPanelRef.current,
-      { opacity: 0, x: 30 },
-      { opacity: 1, x: 0, duration: 0.8 },
-      "-=0.6"
-    );
-
-    // Animated canvas particles supporting light/dark theme
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    let animId;
-
-    const resize = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-    };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-
-    const particles = Array.from({ length: 45 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: Math.random() * 1.5 + 0.5,
-      vx: (Math.random() - 0.5) * 0.2,
-      vy: (Math.random() - 0.5) * 0.2,
-      alpha: Math.random() * 0.3 + 0.1,
-    }));
-
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      // Draw connection lines first
-      for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const dx = particles[i].x - particles[j].x;
-          const dy = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 120) {
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(99, 102, 241, ${0.05 * (1 - dist / 120)})`;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
-          }
-        }
-      }
-
-      // Draw particles
-      particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.x < 0) p.x = canvas.width;
-        if (p.x > canvas.width) p.x = 0;
-        if (p.y < 0) p.y = canvas.height;
-        if (p.y > canvas.height) p.y = 0;
-        
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(99, 102, 241, ${p.alpha})`;
-        ctx.fill();
-      });
-
-      animId = requestAnimationFrame(draw);
-    };
-    draw();
-
-    return () => {
-      cancelAnimationFrame(animId);
-      ro.disconnect();
-    };
   }, []);
 
   // Redirect based on session and onboarding requirements (placed after hooks per Rules of Hooks)
@@ -110,128 +32,54 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-tr from-slate-50 via-indigo-50/20 to-violet-50/30 flex flex-col justify-between overflow-x-hidden font-sans transition-colors duration-300">
-      
-      {/* Dynamic Background Canvas */}
-      <div className="absolute inset-0 w-full h-full pointer-events-none opacity-60">
-        <canvas ref={canvasRef} className="w-full h-full" />
-      </div>
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#CFEFA0] flex items-stretch justify-end p-3 md:p-4 lg:p-5 font-['Plus_Jakarta_Sans',sans-serif]">
+      {/* Infinite-Loop Full-Viewport 3D Student Video Background */}
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover object-left pointer-events-none select-none"
+      >
+        <source src="/login_Video.mp4" type="video/mp4" />
+      </video>
 
-      {/* Floating Ambient Glows */}
-      <div className="absolute top-10 right-10 w-[450px] h-[450px] bg-indigo-200/20 rounded-full blur-[100px] pointer-events-none"/>
-      <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-violet-200/20 rounded-full blur-[90px] pointer-events-none"/>
-
-      {/* Top Bar Navigation */}
-      <header className="relative z-20 w-full max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/70 border border-slate-200/60 text-slate-700 text-sm font-semibold
-            hover:bg-white hover:text-indigo-600 hover:border-indigo-200 shadow-sm transition-all duration-200 backdrop-blur-sm"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Home
-        </Link>
-
-        {/* Short info badge */}
-        <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-widest">
-          <Activity className="w-4 h-4 text-emerald-500 animate-pulse" />
-          <span>System Status: Online</span>
-        </div>
-      </header>
-
-      {/* Main Split Grid */}
-      <main className="relative z-10 w-full max-w-7xl mx-auto px-6 flex-1 grid lg:grid-cols-12 gap-10 items-center py-6">
-        
-        {/* LEFT PANEL: Platform Pitch & Features */}
-        <div ref={leftPanelRef} className="lg:col-span-7 space-y-8 text-left">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 shadow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600"/>
-              <span className="text-[10px] font-bold text-indigo-700 tracking-wider uppercase">
-                Secure Academic Gateway
-              </span>
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              Manage projects, collaborate,<br />
-              and drive{" "}
-              <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-500 bg-clip-text text-transparent">
-                excellence
-              </span>{" "}
-              in real-time.
-            </h1>
-            <p className="text-base text-slate-500 max-w-xl leading-relaxed">
-              Hive integrates Head of Departments, faculty coordinators, and student groups into a single relational ecosystem. Setup allocations, post updates, and track milestones seamlessly.
-            </p>
-          </div>
-
-          {/* Workflow Cards */}
-          <div className="grid sm:grid-cols-3 gap-4 max-w-2xl">
-            {[
-              {
-                icon: Shield,
-                title: "HOD Dashboard",
-                desc: "Authorize accounts and evaluate overall activity.",
-                color:"text-purple-600 bg-purple-50"
-              },
-              {
-                icon: Users,
-                title: "Faculty Portal",
-                desc: "Assign projects, direct groups, and provide feedback.",
-                color:"text-blue-600 bg-blue-50"
-              },
-              {
-                icon: GraduationCap,
-                title: "Student Hub",
-                desc: "Coordinate tasks, upload deliverables, and chat.",
-                color:"text-emerald-600 bg-emerald-50"
-              }
-            ].map(({ icon: Icon, title, desc, color }, i) => (
-              <div key={title} className="p-4 rounded-2xl bg-white/70 border border-slate-200/80 shadow-sm space-y-2.5">
-                <div className={`w-9 h-9 rounded-xl ${color} flex items-center justify-center`}>
-                  <Icon className="w-4.5 h-4.5" />
-                </div>
-                <div className="text-xs font-bold text-slate-800">{title}</div>
-                <div className="text-[11px] text-slate-400 leading-snug">{desc}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* Verification lists */}
-          <div className="space-y-3.5 max-w-lg pt-2">
-            {[
-              "Single Sign-On (SSO) securely verified via Google Workspace API.",
-              "Automatic account routing matching pre-approved registration lists.",
-              "Real-time database sync for instant classroom and project updates."
-            ].map((text, idx) => (
-              <div key={idx} className="flex items-center gap-3 text-xs text-slate-600">
-                <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0"/>
-                <span>{text}</span>
-              </div>
-            ))}
-          </div>
+      {/* Right-Side Clean White Card (covers right half & bottom-right watermark) */}
+      <aside
+        ref={cardRef}
+        className="relative z-10 w-full max-w-[430px] lg:max-w-[490px] xl:max-w-[530px] min-h-[calc(100vh-1.5rem)] md:min-h-[calc(100vh-2rem)] lg:min-h-[calc(100vh-2.5rem)]
+          bg-white rounded-[28px] lg:rounded-[34px]
+          shadow-[0_24px_70px_-18px_rgba(20,52,34,0.28)]
+          flex flex-col justify-between px-8 py-10 lg:px-12 lg:py-12"
+      >
+        {/* Top Brand Identity */}
+        <div className="flex items-center justify-center pt-2">
+          <Logo
+            showText
+            textClassName="font-['Plus_Jakarta_Sans',sans-serif] font-bold text-[19px] tracking-[-0.02em] text-[#1A241E]"
+          />
         </div>
 
-        {/* RIGHT PANEL: Form Container */}
-        <div ref={rightPanelRef} className="lg:col-span-5 flex items-center justify-center lg:justify-end">
-          <div className="w-full max-w-[420px] bg-white rounded-[28px] border border-slate-200/80 p-2.5 shadow-2xl shadow-indigo-100/50">
-            <div className="bg-slate-50 rounded-[20px] overflow-hidden p-0.5 border border-slate-100/50">
-              {/* Inject the clean tab-based LoginCard */}
-              <LoginCard />
-            </div>
-          </div>
+        {/* Center Auth Form */}
+        <div className="my-auto py-8">
+          <LoginCard variant="botanical" />
         </div>
 
-      </main>
-
-      {/* Footer Branding */}
-      <footer className="relative z-20 w-full max-w-7xl mx-auto px-6 py-6 border-t border-slate-200/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-        <p>&copy; {new Date().getFullYear()} Hive — Department Project Management System. All rights reserved.</p>
-        <div className="flex items-center gap-2">
-          <Lock className="w-3.5 h-3.5" />
-          <span>AES-256 Encrypted Sessions</span>
-        </div>
-      </footer>
-
+        {/* Quiet Bottom Help Link */}
+        <footer className="text-center pb-1">
+          <p className="text-[12px] text-[#88958D]">
+            Need help?{" "}
+            <a
+              href="mailto:admin@dpms.edu"
+              className="text-[#56A826] hover:text-[#3D8216] font-medium transition-colors"
+            >
+              Contact administrator
+            </a>
+          </p>
+        </footer>
+      </aside>
     </div>
   );
 }

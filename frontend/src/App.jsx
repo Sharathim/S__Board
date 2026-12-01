@@ -3,7 +3,8 @@ import { useAuth } from "./context/AuthContext";
 import { SessionLoader } from "./components/ui/SessionLoader";
 import PageLayout from "./components/layout/PageLayout";
 import PublicLayout from "./components/layout/PublicLayout";
-import HomePage from "./pages/public/HomePage";
+// Landing page kept in codebase; disabled so users go straight to Login
+// import HomePage from "./pages/public/HomePage";
 import LoginPage from "./pages/public/LoginPage";
 import AboutPage from "./pages/public/AboutPage";
 import FeaturesPage from "./pages/public/FeaturesPage";
@@ -49,7 +50,7 @@ function ProtectedRoute({ children }) {
     if (onboardingData.invite_type === "faculty") return <Navigate to="/onboard/faculty" />;
     if (onboardingData.invite_type === "student") return <Navigate to="/onboard/student" />;
   }
-  if (!user) return <Navigate to="/" />;
+  if (!user) return <Navigate to="/login" replace />;
   return children;
 }
 
@@ -57,16 +58,17 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public landing — always accessible */}
+        {/* Landing page disabled — redirect root straight to Login (HomePage kept in codebase) */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<PublicRoute><HomePage /></PublicRoute>} />
+          {/* <Route path="/" element={<PublicRoute><HomePage /></PublicRoute>} /> */}
           <Route path="/about" element={<AboutPage />} />
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/contact" element={<ContactPage />} />
         </Route>
 
         {/* Login page — standalone (no navbar) */}
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
 
         {/* API Admin portal for Claude Code notes management */}
         <Route path="/apiadmin" element={<ApiAdminPage />} />

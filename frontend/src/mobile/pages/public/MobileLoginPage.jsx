@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useNavigate, Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import { Logo } from "../../../components/ui/Logo";
 import { SessionLoader } from "../../../components/ui/SessionLoader";
 import {
-  ShieldCheck, ArrowLeft, Lock, GraduationCap,
+  ShieldCheck, Lock, GraduationCap,
   Users, Shield, ArrowRight, Sparkles
 } from "lucide-react";
 
@@ -15,7 +15,6 @@ const ROLES = [
 ];
 
 export default function MobileLoginPage() {
-  const navigate = useNavigate();
   const { loginWithGoogle, user, loading, onboardingData } = useAuth();
   const [role, setRole] = useState("HOD");
 
@@ -35,16 +34,8 @@ export default function MobileLoginPage() {
     <div className="min-h-screen w-full bg-[#F3F3F5] text-slate-900 flex flex-col justify-between p-4 select-none transition-colors duration-300">
       
       {/* Top Bar */}
-      <div className="flex items-center justify-between pt-2">
-        <button
-          onClick={() => navigate("/")}
-          className="mobile-tappable p-2 rounded-xl bg-white border border-slate-200/80 text-slate-700 flex items-center gap-1.5 text-xs font-bold shadow-sm"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
-        </button>
-
-        <Logo variant="icon" className="w-9 h-9 object-contain" />
+      <div className="flex items-center justify-center pt-2">
+        <Logo showText />
       </div>
 
       {/* Login Card */}

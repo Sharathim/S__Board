@@ -7,7 +7,8 @@ import MobileShell from "./layout/MobileShell";
 import MobilePublicShell from "./layout/MobilePublicShell";
 
 // Mobile Specific Public Pages
-import MobileHomePage from "./pages/public/MobileHomePage";
+// Landing page kept in codebase; disabled so users go straight to Login
+// import MobileHomePage from "./pages/public/MobileHomePage";
 import MobileLoginPage from "./pages/public/MobileLoginPage";
 import AboutPage from "../pages/public/AboutPage";
 import FeaturesPage from "../pages/public/FeaturesPage";
@@ -57,7 +58,7 @@ function MobileProtectedRoute({ children }) {
     if (onboardingData.invite_type === "faculty") return <Navigate to="/onboard/faculty" replace />;
     if (onboardingData.invite_type === "student") return <Navigate to="/onboard/student" replace />;
   }
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) return <Navigate to="/login" replace />;
   return children;
 }
 
@@ -65,9 +66,11 @@ export default function MobileApp() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<MobilePublicRoute />}>
+        {/* Landing page disabled — redirect root straight to mobile Login (MobileHomePage kept in codebase) */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        {/* <Route element={<MobilePublicRoute />}>
           <Route path="/" element={<MobileHomePage />} />
-        </Route>
+        </Route> */}
         
         {/* Dedicated Mobile Login Page */}
         <Route path="/login" element={<MobileLoginPage />} />

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Shield, User, GraduationCap, Lock, AlertCircle } from "lucide-react";
+import { Shield, User, GraduationCap, AlertCircle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
 function GoogleIcon() {
@@ -34,7 +34,7 @@ const ROLE_TAG = {
   STUDENT: "student",
 };
 
-export function LoginCard() {
+export function LoginCard({ variant = "default" }) {
   const [activeTab, setActiveTab] = useState("hod");
   const [pending, setPending]     = useState(false);
   const { loginWithGoogle, authError, setAuthError, loading } = useAuth();
@@ -51,6 +51,80 @@ export function LoginCard() {
   };
 
   const isBusy = pending || loading;
+
+  if (variant === "botanical") {
+    return (
+      <div
+        id="login"
+        className="w-full max-w-[310px] mx-auto font-['Plus_Jakarta_Sans',sans-serif]"
+      >
+        {/* Clean, airy heading */}
+        <div className="text-center mb-8">
+          <h1 className="text-[28px] lg:text-[31px] leading-[1.18] font-semibold tracking-[-0.025em] text-[#1A241E]">
+            Sign in to Hive
+          </h1>
+          <p className="text-[13px] font-normal text-[#7B8881] mt-2">
+            Choose your role to continue
+          </p>
+        </div>
+
+        {/* Hairline Minimal Role Selector */}
+        <div className="flex items-center p-1 rounded-full border border-[#E4EBE6] bg-[#FAFBF9] mb-4">
+          {Object.entries(ROLE_TAG).map(([role, tag]) => {
+            const info = ROLE_INFO[role];
+            const isActive = activeTab === tag;
+            return (
+              <button
+                key={role}
+                type="button"
+                onClick={() => { setActiveTab(tag); setAuthError?.(null); }}
+                className={`flex-1 py-2 px-3 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
+                  isActive
+                    ? "bg-white text-[#18291E] shadow-[0_1px_4px_rgba(20,40,28,0.08)] border border-[#DCE8DE]"
+                    : "text-[#7A8780] hover:text-[#2B3D32] border border-transparent"
+                }`}
+              >
+                {info.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Auth Error */}
+        {authError && (
+          <div className="flex items-start gap-2 px-3.5 py-2.5 rounded-2xl bg-red-50 border border-red-100 mb-4">
+            <AlertCircle className="w-3.5 h-3.5 text-red-500 mt-0.5 shrink-0" />
+            <p className="text-[11.5px] text-red-600 leading-relaxed">{authError}</p>
+          </div>
+        )}
+
+        {/* Primary Lime CTA Button */}
+        <button
+          type="button"
+          onClick={handleGoogleLogin}
+          disabled={isBusy}
+          className="w-full flex items-center justify-center gap-2.5 px-5 py-3 rounded-full
+            bg-[#9CE04A] hover:bg-[#90D53D] text-[#152B1D] font-semibold text-[13px] tracking-[-0.01em]
+            transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0
+            disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+        >
+          <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+            {isBusy ? <ButtonSpinner /> : <GoogleIcon />}
+          </span>
+          <span>{isBusy ? "Signing in…" : `Continue with Google`}</span>
+        </button>
+
+        {/* Quiet 1-line role note */}
+        <p className="text-center text-[11.5px] text-[#88958D] mt-4">
+          {activeRole === "HOD"
+            ? "Authorized HOD account access only"
+            : activeRole === "FACULTY"
+            ? "New faculty accounts require HOD approval"
+            : "New student accounts require HOD approval"}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div
