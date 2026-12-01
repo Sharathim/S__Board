@@ -1,24 +1,13 @@
-import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { useBlobVideo } from "../../../hooks/useBlobVideo";
 import { Logo } from "../../../components/ui/Logo";
+import { LoginCard } from "../../../components/public/LoginCard";
 import { SessionLoader } from "../../../components/ui/SessionLoader";
-import {
-  ShieldCheck, Lock, GraduationCap,
-  Users, Shield, ArrowRight, Sparkles
-} from "lucide-react";
-
-const ROLES = [
-  { value: "HOD", label: "HOD", desc: "Authorized HOD account access", icon: Shield },
-  { value: "FACULTY", label: "Faculty", desc: "Faculty invite-only authentication", icon: GraduationCap },
-  { value: "STUDENT", label: "Student", desc: "College student Google account", icon: Users },
-];
 
 export default function MobileLoginPage() {
-  const { loginWithGoogle, user, loading, onboardingData } = useAuth();
-  const [role, setRole] = useState("HOD");
-
-  const currentRole = ROLES.find(r => r.value === role);
+  const { user, loading, onboardingData } = useAuth();
+  const { videoRef, videoSrc, videoReady, setVideoReady } = useBlobVideo("/login_video_mobile.mp4");
 
   if (loading) return <SessionLoader />;
   if (onboardingData) {
@@ -31,95 +20,110 @@ export default function MobileLoginPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#F3F3F5] text-slate-900 flex flex-col justify-between p-4 select-none transition-colors duration-300">
-      
-      {/* Top Bar */}
-      <div className="flex items-center justify-center pt-2">
-        <Logo showText />
+    <div className="h-[100dvh] w-full overflow-hidden bg-[#CBEB94] flex flex-col font-['Plus_Jakarta_Sans',sans-serif] select-none">
+      {/* Top Hero Video Banner (~31% viewport height) */}
+      <div className="relative w-full h-[31dvh] min-h-[190px] max-h-[280px] shrink-0 overflow-hidden bg-[#CBEB94]">
+        {/* Instant Frame-0 Poster Fallback (zero flash & iOS Low Power Mode safe) */}
+        <img
+          src="/login-poster-mobile.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+        />
+
+        {/* In-Memory Blob Looping Video */}
+        {videoSrc && (
+          <video
+            ref={videoRef}
+            src={videoSrc}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            onPlaying={() => setVideoReady(true)}
+            aria-hidden="true"
+            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none ${
+              videoReady ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        )}
       </div>
 
-      {/* Login Card */}
-      <div className="my-auto py-6 max-w-sm mx-auto w-full">
-        <div className="p-6 rounded-3xl bg-white border border-gray-200/80 shadow-xl space-y-6 text-center mobile-fade-in">
-          
-          {/* Header */}
-          <div>
-            <div className="w-12 h-12 rounded-2xl bg-[#F05A2B]/10 flex items-center justify-center mx-auto mb-3">
-              <Lock className="w-6 h-6 text-[#F05A2B]" />
-            </div>
-            <h1 
-              className="font-black text-slate-900 tracking-tight"
-              style={{ fontSize: "clamp(1.25rem, 4vw + 0.5rem, 1.75rem)" }}
-            >
-              Sign In to Hive
+      {/* Overlapping Warm Botanical Login Sheet Card */}
+      <main
+        className="relative z-10 flex-1 min-h-0 -mt-7 mx-2.5 mb-[max(0.625rem,env(safe-area-inset-bottom))]
+          rounded-[30px] overflow-hidden
+          bg-gradient-to-br from-[#FBFDF7] via-[#F4F9EB] to-[#EAF3DD]
+          border border-[#DCEACA]
+          shadow-[0_-12px_40px_-10px_rgba(20,56,33,0.2),0_20px_50px_-12px_rgba(20,56,33,0.18)]
+          flex flex-col justify-between px-5 pt-5 pb-4"
+      >
+        {/* Bottom-edge botanical organic curves */}
+        <svg
+          viewBox="0 0 500 120"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 right-0 w-full h-20 pointer-events-none select-none"
+        >
+          <path
+            d="M0,120 L0,45 C70,35 125,85 205,120 Z"
+            fill="#CFE6B7"
+            opacity="0.48"
+          />
+          <path
+            d="M500,120 L500,40 C425,35 375,85 295,120 Z"
+            fill="#C7E2AC"
+            opacity="0.52"
+          />
+          <path
+            d="M0,120 C120,85 380,85 500,120 Z"
+            fill="#D9ECC4"
+            opacity="0.4"
+          />
+        </svg>
+
+        {/* Card Header: Left Brand + Title, Right 3D Books & Plant */}
+        <div className="relative z-10 flex items-start justify-between gap-2 shrink-0">
+          <div className="min-w-0">
+            <Logo
+              showText
+              textClassName="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[18px] tracking-[-0.02em] text-[#17261C]"
+            />
+            <h1 className="text-[24px] sm:text-[26px] leading-[1.12] font-bold tracking-[-0.03em] text-[#15241A] mt-2.5">
+              Sign in to Hive
             </h1>
-            <p className="text-xs font-medium text-slate-500 mt-1">
-              Department Project Management Portal
+            <p className="text-[12.5px] font-medium text-[#607266] mt-1">
+              Choose your role to continue
             </p>
           </div>
 
-          {/* Role Segmented Selector */}
-          <div className="space-y-1.5">
-            <label className="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 text-left px-1">
-              Select Your Academic Role
-            </label>
-            <div className="flex gap-1 p-1 bg-slate-100 rounded-2xl">
-              {ROLES.map((r) => {
-                const Icon = r.icon;
-                const active = role === r.value;
-                return (
-                  <button
-                    key={r.value}
-                    onClick={() => setRole(r.value)}
-                    className={`mobile-tappable flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                      active
-                        ? "bg-[#F05A2B] text-white shadow-md shadow-[#F05A2B]/20"
-                        :"text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{r.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Role Description */}
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-            <p className="text-xs text-slate-600 font-medium">
-              {currentRole?.desc}
-            </p>
-          </div>
-
-          {/* Google Sign-in Action Button */}
-          <button
-            onClick={() => loginWithGoogle(role)}
-            className="mobile-tappable w-full py-3.5 px-4 rounded-full bg-[#F05A2B] hover:bg-[#E04A1B] text-white font-bold text-sm shadow-lg shadow-[#F05A2B]/25 transition-all flex items-center justify-center gap-3"
-          >
-            <svg viewBox="0 0 48 48" className="w-5 h-5 shrink-0 bg-white rounded-full p-0.5">
-              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-            </svg>
-            <span>Continue as {currentRole?.label}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-
-          {/* Security Badge */}
-          <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold text-slate-400">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Secured via Firebase & Google OAuth 2.0</span>
-          </div>
+          <img
+            src="/login-books-plant.png"
+            alt=""
+            aria-hidden="true"
+            className="w-20 sm:w-24 h-auto shrink-0 select-none pointer-events-none self-end -mr-1"
+          />
         </div>
-      </div>
 
-      {/* Footer */}
-      <div className="text-center text-[10px] text-slate-400 font-medium pb-2">
-        Hive Academic Department Management Portal
-      </div>
+        {/* Center Role Switcher & Google Sign-In */}
+        <div className="relative z-10 my-auto py-2">
+          <LoginCard variant="botanical" compact />
+        </div>
 
+        {/* Bottom Help Link */}
+        <footer className="relative z-10 text-center shrink-0 pt-1">
+          <p className="text-[12px] font-medium text-[#617367]">
+            Need help?{" "}
+            <a
+              href="mailto:admin@dpms.edu"
+              className="text-[#266E33] hover:text-[#184B22] font-semibold transition-colors"
+            >
+              Contact administrator
+            </a>
+          </p>
+        </footer>
+      </main>
     </div>
   );
 }

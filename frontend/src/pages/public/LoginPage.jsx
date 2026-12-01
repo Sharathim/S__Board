@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Navigate } from "react-router-dom";
 import gsap from "gsap";
 import { LoginCard } from "../../components/public/LoginCard";
 import { Logo } from "../../components/ui/Logo";
 import { useAuth } from "../../context/AuthContext";
+import { useBlobVideo } from "../../hooks/useBlobVideo";
 
 export default function LoginPage() {
   const { user, loading, onboardingData } = useAuth();
   const cardRef = useRef(null);
-  const videoRef = useRef(null);
-
-  const [videoSrc, setVideoSrc] = useState(null);
-  const [videoReady, setVideoReady] = useState(false);
+  const { videoRef, videoSrc, videoReady, setVideoReady } = useBlobVideo("/login_video_new.mp4");
 
   // NOTE: All hooks must run before any early return (Rules of Hooks)
   useEffect(() => {
@@ -22,40 +20,6 @@ export default function LoginPage() {
       { opacity: 1, x: 0, duration: 0.7, ease: "power3.out" }
     );
   }, []);
-
-  // Load the full MP4 once into an in-memory Blob URL so native `loop` restarts
-  // silently from RAM with zero network request, zero blink, and zero reload lag.
-  useEffect(() => {
-    const controller = new AbortController();
-    let objectUrl = null;
-
-    fetch("/login_video_new.mp4", { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch video");
-        return res.blob();
-      })
-      .then((blob) => {
-        objectUrl = URL.createObjectURL(blob);
-        setVideoSrc(objectUrl);
-      })
-      .catch((err) => {
-        if (err?.name !== "AbortError") {
-          setVideoSrc("/login_video_new.mp4");
-        }
-      });
-
-    return () => {
-      controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, []);
-
-  // Ensure playback starts immediately once the in-memory video source is attached
-  useEffect(() => {
-    const vid = videoRef.current;
-    if (!vid || !videoSrc) return;
-    vid.play().catch(() => {});
-  }, [videoSrc]);
 
   // Redirect based on session and onboarding requirements (placed after hooks per Rules of Hooks)
   if (!loading) {

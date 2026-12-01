@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Shield, Users, GraduationCap, AlertCircle, ArrowRight, CheckCircle2, User } from "lucide-react";
+import { Shield, ShieldCheck, Users, GraduationCap, AlertCircle, ArrowRight, CheckCircle2, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
 function GoogleIcon() {
@@ -35,7 +35,7 @@ const ROLE_TAG = {
   STUDENT: "student",
 };
 
-export function LoginCard({ variant = "default" }) {
+export function LoginCard({ variant = "default", compact = false }) {
   const [activeTab, setActiveTab] = useState("hod");
   const [pending, setPending]     = useState(false);
   const { loginWithGoogle, authError, setAuthError, loading } = useAuth();
@@ -88,7 +88,7 @@ export function LoginCard({ variant = "default" }) {
         className="w-full font-['Plus_Jakarta_Sans',sans-serif]"
       >
         {/* Role Segmented Selector with Smooth Spring Sliding Pill */}
-        <div className="relative grid grid-cols-3 items-center p-1.5 rounded-full bg-white/90 border border-[#DCE8CE] shadow-[inset_0_1px_2px_rgba(20,50,30,0.05)] mb-5">
+        <div className={`relative grid grid-cols-3 items-center p-1.5 rounded-full bg-white/90 border border-[#DCE8CE] shadow-[inset_0_1px_2px_rgba(20,50,30,0.05)] ${compact ? "mb-3.5" : "mb-5"}`}>
           <div className="absolute inset-1.5 pointer-events-none">
             <motion.div
               className="h-full w-1/3 rounded-full bg-[#CBE8AF] border border-[#A5D37E] shadow-[0_3px_10px_-2px_rgba(72,130,52,0.22)]"
@@ -108,7 +108,7 @@ export function LoginCard({ variant = "default" }) {
                 key={role}
                 type="button"
                 onClick={() => { setActiveTab(tag); setAuthError?.(null); }}
-                className={`relative z-10 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-full text-[13px] transition-colors duration-200 ${
+                className={`relative z-10 flex items-center justify-center gap-1.5 ${compact ? "py-2" : "py-2.5"} px-2 rounded-full text-[13px] transition-colors duration-200 ${
                   isActive
                     ? "text-[#15351F] font-semibold"
                     : "text-[#4D5F53] hover:text-[#182B1E] font-medium"
@@ -122,7 +122,7 @@ export function LoginCard({ variant = "default" }) {
         </div>
 
         {/* Tactile Role Context Panel with Smooth Role Switch Transition */}
-        <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-[#DCE8CE] p-4 shadow-[0_4px_16px_-4px_rgba(24,58,36,0.06)] mb-5 min-h-[108px] flex items-center overflow-hidden">
+        <div className={`rounded-2xl bg-white/85 backdrop-blur-sm border border-[#DCE8CE] shadow-[0_4px_16px_-4px_rgba(24,58,36,0.06)] flex items-center overflow-hidden ${compact ? "p-3.5 mb-3.5 min-h-[96px]" : "p-4 mb-5 min-h-[108px]"}`}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeRole}
@@ -130,25 +130,25 @@ export function LoginCard({ variant = "default" }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -7 }}
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="flex items-start gap-3.5 w-full"
+              className="flex items-start gap-3 w-full"
             >
-              <div className="w-10 h-10 rounded-xl bg-[#EAF5DD] border border-[#CEE4B6] flex items-center justify-center shrink-0 mt-0.5">
-                <MetaIcon className="w-5 h-5 text-[#256331]" />
+              <div className={`${compact ? "w-9 h-9" : "w-10 h-10"} rounded-xl bg-[#EAF5DD] border border-[#CEE4B6] flex items-center justify-center shrink-0 mt-0.5`}>
+                <MetaIcon className={`${compact ? "w-[18px] h-[18px]" : "w-5 h-5"} text-[#256331]`} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[14px] font-bold text-[#17281D] tracking-[-0.01em]">
+                  <h2 className="text-[13.5px] sm:text-[14px] font-bold text-[#17281D] tracking-[-0.01em] truncate">
                     {meta.title}
                   </h2>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F8E8] border border-[#D8EBC2] text-[10.5px] font-semibold text-[#2A6B35] shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F8E8] border border-[#D8EBC2] text-[10px] sm:text-[10.5px] font-semibold text-[#2A6B35] shrink-0">
                     <CheckCircle2 className="w-3 h-3" />
                     Google SSO
                   </span>
                 </div>
-                <p className="text-[12.5px] text-[#5B6D61] leading-relaxed mt-1">
+                <p className="text-[12px] sm:text-[12.5px] text-[#5B6D61] leading-snug sm:leading-relaxed mt-1">
                   {meta.summary}
                 </p>
-                <p className="text-[11px] font-medium text-[#3B7344] mt-2">
+                <p className="text-[11px] font-medium text-[#3B7344] mt-1.5">
                   {meta.policy}
                 </p>
               </div>
@@ -158,7 +158,7 @@ export function LoginCard({ variant = "default" }) {
 
         {/* Auth Error */}
         {authError && (
-          <div className="flex items-start gap-2.5 px-4 py-3 rounded-2xl bg-red-50 border border-red-200/80 mb-5">
+          <div className={`flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl bg-red-50 border border-red-200/80 ${compact ? "mb-3.5" : "mb-5"}`}>
             <AlertCircle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
             <p className="text-xs font-medium text-red-700 leading-relaxed">{authError}</p>
           </div>
@@ -169,15 +169,15 @@ export function LoginCard({ variant = "default" }) {
           type="button"
           onClick={handleGoogleLogin}
           disabled={isBusy}
-          className="group w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-full
+          className={`group w-full min-h-[52px] flex items-center justify-between gap-3 px-4 py-3 rounded-full
             bg-gradient-to-b from-[#338741] via-[#266E33] to-[#1C5426]
             hover:from-[#2D7A3A] hover:via-[#22642E] hover:to-[#174820]
-            text-white font-semibold text-[14px] tracking-[-0.01em]
+            text-white font-semibold text-[13.5px] sm:text-[14px] tracking-[-0.01em]
             shadow-[0_12px_28px_-8px_rgba(28,84,38,0.52)]
             hover:shadow-[0_16px_32px_-8px_rgba(28,84,38,0.64)]
-            hover:-translate-y-0.5 active:translate-y-0
+            hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]
             transition-all duration-200
-            disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+            disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:translate-y-0`}
         >
           <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-sm shrink-0">
             {isBusy ? <ButtonSpinner /> : <GoogleIcon />}
@@ -189,9 +189,10 @@ export function LoginCard({ variant = "default" }) {
         </button>
 
         {/* Subtle Divider + Workspace Verification */}
-        <div className="flex items-center gap-3 mt-5">
+        <div className={`flex items-center gap-2.5 ${compact ? "mt-3.5" : "mt-5"}`}>
           <div className="h-px flex-1 bg-[#DDE8D0]" />
-          <span className="text-[11px] font-medium text-[#76887C]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#76887C] shrink-0">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#2D7A3A]" />
             Secured via Firebase OAuth 2.0
           </span>
           <div className="h-px flex-1 bg-[#DDE8D0]" />
