@@ -566,12 +566,13 @@ button {
   color: #1F2D23;
   background: transparent;
   border: 1px solid transparent;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
   cursor: pointer;
   text-decoration: none;
+  position: relative;
 }
 
-.botanical-nav-item:hover {
+.botanical-nav-item:hover:not(.botanical-nav-active) {
   background: rgba(217, 234, 204, 0.55);
   color: #113C1B;
 }
@@ -582,33 +583,45 @@ button {
 
 .botanical-nav-item .botanical-nav-icon {
   color: #2B4232;
-  transition: color 0.2s ease, transform 0.2s ease;
+  transition: color 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .botanical-nav-item:hover .botanical-nav-icon {
   color: #186227;
+  transform: scale(1.1) rotate(-4deg);
 }
 
 .botanical-nav-active {
-  background: linear-gradient(180deg, #4AB45B 0%, #248D37 48%, #0E6620 100%) !important;
   color: #FFFFFF !important;
   font-weight: 600 !important;
+}
+
+.botanical-nav-active-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #4AB45B 0%, #248D37 48%, #0E6620 100%);
   border: 1px solid rgba(15, 95, 31, 0.35);
   box-shadow:
     0 8px 18px -4px rgba(16, 108, 35, 0.42),
     0 2px 6px rgba(16, 108, 35, 0.22),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
     inset 0 -2px 4px rgba(6, 48, 15, 0.22);
+  z-index: 0;
 }
 
-.botanical-nav-active:hover {
-  background: linear-gradient(180deg, #52BE63 0%, #27943B 48%, #106F24 100%) !important;
-  color: #FFFFFF !important;
+.botanical-nav-active:hover .botanical-nav-active-pill {
+  background: linear-gradient(180deg, #52BE63 0%, #27943B 48%, #106F24 100%);
 }
 
 .botanical-nav-active .botanical-nav-icon {
   color: #FFFFFF !important;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.15));
+}
+
+.botanical-nav-active:hover .botanical-nav-icon {
+  color: #FFFFFF !important;
+  transform: scale(1.08);
 }
 
 .botanical-nav-danger {
@@ -626,6 +639,7 @@ button {
 
 .botanical-nav-danger:hover .botanical-nav-icon {
   color: #DC2626 !important;
+  transform: translateX(2px);
 }
 
 .botanical-divider {
@@ -634,9 +648,7 @@ button {
 }
 
 .botanical-footer-card {
-  background: linear-gradient(155deg, #EFF6E8 0%, #E2EED6 55%, #D5E8C5 100%);
-  border: 1px solid rgba(203, 224, 185, 0.75);
-  border-radius: 20px;
+  border-radius: 0 0 20px 20px;
 }
 
 /* ─── Finexy Dashboard Layout & Status Badge Utilities ───────────── */
