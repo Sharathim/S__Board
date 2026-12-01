@@ -8,16 +8,10 @@ import { useAuth } from "../../context/AuthContext";
 export default function LoginPage() {
   const { user, loading, onboardingData } = useAuth();
   const cardRef = useRef(null);
-  const videoARef = useRef(null);
-  const videoBRef = useRef(null);
-  const activeLayerRef = useRef(0);
-  const isCrossfadingRef = useRef(false);
-  const fadeTimeoutRef = useRef(null);
-  const blobUrlRef = useRef(null);
+  const videoRef = useRef(null);
 
-  const [srcA, setSrcA] = useState("/login_video_new.mp4");
-  const [srcB, setSrcB] = useState("/login_video_new.mp4");
-  const [activeLayer, setActiveLayer] = useState(0);
+  const [videoSrc, setVideoSrc] = useState(null);
+  const [videoReady, setVideoReady] = useState(false);
 
   // NOTE: All hooks must run before any early return (Rules of Hooks)
   useEffect(() => {
@@ -29,7 +23,8 @@ export default function LoginPage() {
     );
   }, []);
 
-  // Preload video into an in-memory Blob URL in the background without interrupting initial playback
+  // Load the full MP4 once into an in-memory Blob URL so native `loop` restarts
+  // silently from RAM with zero network request, zero blink, and zero reload lag.
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl = null;
@@ -41,16 +36,12 @@ export default function LoginPage() {
       })
       .then((blob) => {
         objectUrl = URL.createObjectURL(blob);
-        blobUrlRef.current = objectUrl;
-        // Upgrade standby layer B right away if layer A is currently active
-        if (activeLayerRef.current === 0) {
-          setSrcB(objectUrl);
-        } else {
-          setSrcA(objectUrl);
-        }
+        setVideoSrc(objectUrl);
       })
-      .catch(() => {
-        // Keep direct URL fallback if fetch fails/aborts
+      .catch((err) => {
+        if (err?.name !== "AbortError") {
+          setVideoSrc("/login_video_new.mp4");
+        }
       });
 
     return () => {
@@ -59,75 +50,12 @@ export default function LoginPage() {
     };
   }, []);
 
-  // Seamless dual-layer A/B crossfade loop (eliminates end-of-video reload/seek lag)
+  // Ensure playback starts immediately once the in-memory video source is attached
   useEffect(() => {
-    let rafId = null;
-    const vidA = videoARef.current;
-    const vidB = videoBRef.current;
-    if (!vidA || !vidB) return;
-
-    vidB.pause();
-    vidA.play().catch(() => {});
-
-    const tick = () => {
-      const currentIdx = activeLayerRef.current;
-      const activeVid = currentIdx === 0 ? vidA : vidB;
-      const standbyVid = currentIdx === 0 ? vidB : vidA;
-
-      if (
-        !isCrossfadingRef.current &&
-        activeVid.readyState >= 2 &&
-        Number.isFinite(activeVid.duration) &&
-        activeVid.duration > 0.8
-      ) {
-        const fadeDuration = Math.min(0.45, activeVid.duration * 0.18);
-        if (activeVid.currentTime >= activeVid.duration - fadeDuration) {
-          isCrossfadingRef.current = true;
-          const nextIdx = currentIdx === 0 ? 1 : 0;
-
-          standbyVid.currentTime = 0;
-          standbyVid.play().catch(() => {});
-
-          activeLayerRef.current = nextIdx;
-          setActiveLayer(nextIdx);
-
-          clearTimeout(fadeTimeoutRef.current);
-          fadeTimeoutRef.current = setTimeout(() => {
-            activeVid.pause();
-            activeVid.currentTime = 0;
-            // Upgrade the now-hidden layer to the in-memory Blob URL if ready
-            if (blobUrlRef.current) {
-              if (currentIdx === 0) {
-                setSrcA((prev) => (prev === blobUrlRef.current ? prev : blobUrlRef.current));
-              } else {
-                setSrcB((prev) => (prev === blobUrlRef.current ? prev : blobUrlRef.current));
-              }
-            }
-            isCrossfadingRef.current = false;
-          }, fadeDuration * 1000 + 60);
-        }
-      }
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      clearTimeout(fadeTimeoutRef.current);
-    };
-  }, []);
-
-  // Safety fallback if browser throttles rAF in a background tab and active video hits ended
-  const handleFallbackEnded = (idx) => {
-    const vid = idx === 0 ? videoARef.current : videoBRef.current;
-    if (!vid) return;
-    if (activeLayerRef.current === idx) {
-      vid.currentTime = 0;
-      vid.play().catch(() => {});
-    }
-  };
+    const vid = videoRef.current;
+    if (!vid || !videoSrc) return;
+    vid.play().catch(() => {});
+  }, [videoSrc]);
 
   // Redirect based on session and onboarding requirements (placed after hooks per Rules of Hooks)
   if (!loading) {
@@ -143,32 +71,31 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#CFEFA0] flex items-stretch justify-end p-3 md:p-4 lg:p-5 font-['Plus_Jakarta_Sans',sans-serif]">
-      {/* Dual-Buffered Seamless Infinite-Loop 3D Video Background */}
-      <video
-        ref={videoARef}
-        src={srcA}
-        autoPlay
-        muted
-        playsInline
-        preload="auto"
-        onEnded={() => handleFallbackEnded(0)}
+      {/* Instant Frame-0 Poster Layer (prevents any blank screen while video buffers) */}
+      <img
+        src="/login-poster.jpg"
+        alt=""
         aria-hidden="true"
-        className={`absolute inset-0 w-full h-full object-cover object-left pointer-events-none select-none transition-opacity duration-[450ms] ease-in-out ${
-          activeLayer === 0 ? "opacity-100" : "opacity-0"
-        }`}
+        className="absolute inset-0 w-full h-full object-cover object-left pointer-events-none select-none"
       />
-      <video
-        ref={videoBRef}
-        src={srcB}
-        muted
-        playsInline
-        preload="auto"
-        onEnded={() => handleFallbackEnded(1)}
-        aria-hidden="true"
-        className={`absolute inset-0 w-full h-full object-cover object-left pointer-events-none select-none transition-opacity duration-[450ms] ease-in-out ${
-          activeLayer === 1 ? "opacity-100" : "opacity-0"
-        }`}
-      />
+
+      {/* Seamless Native Infinite-Loop Video from In-Memory Blob */}
+      {videoSrc && (
+        <video
+          ref={videoRef}
+          src={videoSrc}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          onPlaying={() => setVideoReady(true)}
+          aria-hidden="true"
+          className={`absolute inset-0 w-full h-full object-cover object-left pointer-events-none select-none ${
+            videoReady ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
 
       {/* Right-Side Warm Botanical Login Card (covers right half & bottom-right watermark) */}
       <aside
@@ -180,7 +107,7 @@ export default function LoginPage() {
           shadow-[0_28px_80px_-16px_rgba(20,56,33,0.32)]
           flex flex-col justify-between px-7 py-8 lg:px-10 lg:py-10"
       >
-        {/* Bottom-edge botanical organic curves (eliminates sterile empty corners) */}
+        {/* Bottom-edge botanical organic curves */}
         <svg
           viewBox="0 0 500 120"
           preserveAspectRatio="none"
@@ -204,7 +131,7 @@ export default function LoginPage() {
           />
         </svg>
 
-        {/* Top Header: Left Brand + Title, Right Books/Plant Accent */}
+        {/* Top Header: Left Brand + Title, Right 3D Books & Plant */}
         <div className="relative z-10 flex items-start justify-between gap-3 pt-1">
           <div className="space-y-4">
             <Logo
