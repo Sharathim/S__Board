@@ -220,10 +220,16 @@ export function TopBar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [drawerOpen]);
 
+  const isDashboard = location.pathname === "/dashboard";
+
   return (
     <>
-      <header className="w-full h-20 pl-4 pr-4 lg:pl-[266px] lg:pr-4 z-30 flex items-center justify-between gap-4 transition-all duration-300 bg-[var(--background)] shrink-0 select-none">
-        {/* ── Left Brand: Larger icon + wordmark PNG ── */}
+      <header
+        className={`w-full h-16 pl-4 pr-4 lg:pl-[266px] lg:pr-5 z-30 flex items-center justify-between gap-4 transition-all duration-300 bg-[var(--background)] shrink-0 select-none ${
+          isDashboard ? "lg:hidden" : ""
+        }`}
+      >
+        {/* ── Left Brand: Mobile/Tablet only (Desktop uses expanded Sidebar) ── */}
         <div className="select-none flex items-center lg:hidden">
           <div
             onClick={() => {
@@ -232,12 +238,14 @@ export function TopBar() {
               const brandIcon = user?.role === "HOD" ? LayoutDashboard : user?.role === "FACULTY" ? GraduationCap : BookOpen;
               navigateWithTransition(brandDest, brandLabel, brandIcon);
             }}
-            className="cursor-pointer hover:scale-[1.02] transition-transform flex items-center gap-2.5 px-3"
+            className="cursor-pointer hover:scale-[1.02] transition-transform flex items-center gap-2.5 px-2"
           >
             <Logo
               variant="icon"
+              showText
               alt="Hive"
-              className="h-11 w-11 object-contain flex-shrink-0"
+              className="h-9"
+              textClassName="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[19px] tracking-[-0.025em] text-[#17241B]"
             />
           </div>
         </div>
@@ -245,75 +253,44 @@ export function TopBar() {
         {/* ── Center Section: Empty whitespace ── */}
         <div className="flex-1" />
 
-        {/* ── Right Actions: Neomorphic Notification Bell & Profile Card ── */}
-        <div className="flex items-center gap-3">
-          {/* Neomorphic Tactile Compose Mail Button */}
-          {user?.role === "HOD" && (
-            <button
-              onClick={() => setIsMailModalOpen(true)}
-              className="neomorph-bell-btn"
-              title="Compose Mail"
-            >
-              <Mail className="w-[18px] h-[18px]" />
-            </button>
-          )}
-
-          {/* Neomorphic Tactile Notification Bell Button */}
-          <div className="relative flex items-center">
-            <button
-              id="navbar-notif-btn"
-              onClick={() => setNotifOpen(o => !o)}
-              className="neomorph-bell-btn"
-              title="Notifications"
-            >
-              <Bell className={`w-[18px] h-[18px] ${unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""}`} />
-              {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#F05A2B] text-[9px] px-1 shadow-md border-2 border-white">
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </span>
-              )}
-            </button>
-            <NotificationsPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
-          </div>
-
-          {/* Profile Card Pill with Highlighted Role Badge (No Drawer Trigger) */}
-          <div
-            onClick={() => navigateWithTransition("/settings", "Settings", Settings)}
-            className="capsule-pill px-3.5 py-1.5 flex items-center gap-2.5 cursor-pointer hover:border-gray-300 transition-all select-none"
-            title="Account Settings"
-          >
-            <div
-              className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-sm overflow-hidden flex-shrink-0"
-              style={{
-                background: `linear-gradient(135deg, ${roleColors.from}, ${roleColors.to})`,
-              }}
-            >
-              {user?.profile_picture ? (
-                <img src={user.profile_picture} alt={user?.name} className="w-full h-full object-cover" />
-              ) : (
-                getInitials(user?.name)
-              )}
-            </div>
-
-            <div className="hidden sm:flex flex-col text-left pr-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-extrabold text-slate-900 leading-tight">
-                  {user?.name}
-                </span>
-                <span
-                  className={`inline-flex items-center text-[9px] font-black px-2 py-0.5 rounded-full font-mono uppercase tracking-wider leading-none ${badge.bg} ${badge.textClass} shadow-xs border border-current/10`}
+        {/* ── Right Actions: Unified Botanical Mail & Notification Box (hidden on /dashboard which renders its own inline box) ── */}
+        {!isDashboard && (
+          <div className="botanical-action-box p-1 flex items-center gap-1">
+            {user?.role === "HOD" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsMailModalOpen(true)}
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+                  title="Compose Department Mail"
+                  aria-label="Compose Department Mail"
                 >
-                  {badge.text}
-                </span>
-              </div>
-              <span className="text-[10px] font-medium text-slate-400 leading-tight mt-0.5">
-                {user?.email || getRoleLabel(user?.role)}
-              </span>
-            </div>
+                  <Mail className="w-[18px] h-[18px] stroke-[1.9]" />
+                </button>
+                <div className="w-px h-5 bg-[#DCE8CE]" />
+              </>
+            )}
 
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+            <div className="relative flex items-center">
+              <button
+                id="navbar-notif-btn"
+                type="button"
+                onClick={() => setNotifOpen((o) => !o)}
+                className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+                title="Notifications"
+                aria-label="Notifications"
+              >
+                <Bell className={`w-[18px] h-[18px] stroke-[1.9] ${unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""}`} />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#1F7D31] text-[9px] px-1 shadow-sm border-2 border-[#FBFDF8]">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </button>
+              <NotificationsPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
+            </div>
           </div>
-        </div>
+        )}
       </header>
 
       {/* ── Side Menu Drawer (Right Panel) ── */}

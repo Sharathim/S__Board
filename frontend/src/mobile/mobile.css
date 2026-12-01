@@ -233,8 +233,15 @@ select,
 
 /* ─── Skeleton Loading Animation ─── */
 @keyframes mobile-skeleton-pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.8; }
+
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 0.8;
+  }
 }
 
 .mobile-skeleton {
@@ -262,8 +269,15 @@ select,
 
 /* ─── Status Dot Animation ─── */
 @keyframes mobile-status-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
 }
 
 .mobile-status-active {
@@ -276,6 +290,6 @@ select,
   -webkit-overflow-scrolling: touch;
 }
 
-.mobile-scroll-snap > * {
+.mobile-scroll-snap>* {
   scroll-snap-align: start;
-}
+}

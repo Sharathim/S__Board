@@ -5,17 +5,17 @@
 
 /* ─── Department Hub Design Tokens ─────────────────────────────────────── */
 :root {
-  /* Surface elevation & background tokens (Light mode) */
-  --background: #F3F3F5;
+  /* Surface elevation & background tokens (Botanical Alabaster Light mode) */
+  --background: #F4F7F0;
   --surface: #FFFFFF;
-  --border: #EBEBEB;
+  --border: #E2EBD9;
 
-  --bg-base: #F3F3F5;
+  --bg-base: #F4F7F0;
   --bg-surface: #FFFFFF;
-  --bg-surface-hover: #F9F9FB;
+  --bg-surface-hover: #F7FAF3;
   --bg-surface-elevated: #FFFFFF;
-  --border-subtle: #EBEBEB;
-  --border-default: #E0E0E0;
+  --border-subtle: #E2EBD9;
+  --border-default: #D4E1C8;
 
   --text: #171717;
   --text-primary: #171717;
@@ -649,6 +649,80 @@ button {
 
 .botanical-footer-card {
   border-radius: 0 0 20px 20px;
+}
+
+/* ─── Botanical Dashboard Cards & Controls ───────────────────────────────── */
+.botanical-dash-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFDF7 100%);
+  border: 1px solid #DCE8CE;
+  border-radius: 22px;
+  box-shadow:
+    0 6px 22px -10px rgba(20, 48, 26, 0.08),
+    0 1px 3px rgba(20, 48, 26, 0.03);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.22s ease;
+}
+
+.botanical-dash-card:hover {
+  border-color: #C9DDB8;
+  box-shadow:
+    0 12px 28px -12px rgba(20, 48, 26, 0.12),
+    0 2px 6px rgba(20, 48, 26, 0.04);
+}
+
+.botanical-action-box {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FAF2 100%);
+  border: 1px solid #DCE8CE;
+  border-radius: 9999px;
+  box-shadow:
+    0 6px 18px -6px rgba(20, 48, 26, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.botanical-emerald-btn {
+  background: linear-gradient(180deg, #4AB45B 0%, #248D37 48%, #0E6620 100%);
+  border: 1px solid rgba(15, 95, 31, 0.35);
+  color: #FFFFFF;
+  box-shadow:
+    0 8px 18px -4px rgba(16, 108, 35, 0.4),
+    0 2px 6px rgba(16, 108, 35, 0.2),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.4),
+    inset 0 -2px 4px rgba(6, 48, 15, 0.2);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.botanical-emerald-btn:hover {
+  background: linear-gradient(180deg, #52BE63 0%, #27943B 48%, #106F24 100%);
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 22px -6px rgba(16, 108, 35, 0.48),
+    0 3px 8px rgba(16, 108, 35, 0.24),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+}
+
+.botanical-emerald-btn:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.botanical-kanban-col {
+  background: linear-gradient(180deg, #F8FBF4 0%, #F2F6EC 100%);
+  border: 1px solid #E1EBD7;
+  border-radius: 20px;
+}
+
+.botanical-kanban-card {
+  background: #FFFFFF;
+  border: 1px solid #E3ECD9;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px -2px rgba(20, 48, 26, 0.05);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.botanical-kanban-card:hover {
+  border-color: #BFE0AD;
+  box-shadow: 0 10px 22px -8px rgba(20, 48, 26, 0.12);
+  transform: translateY(-2px);
 }
 
 /* ─── Finexy Dashboard Layout & Status Badge Utilities ───────────── */
