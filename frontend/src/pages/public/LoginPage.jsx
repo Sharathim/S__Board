@@ -5,79 +5,6 @@ import { LoginCard } from "../../components/public/LoginCard";
 import { Logo } from "../../components/ui/Logo";
 import { useAuth } from "../../context/AuthContext";
 
-function BotanicalBooksPlantIllustration() {
-  return (
-    <svg
-      viewBox="0 0 120 96"
-      className="w-24 h-20 lg:w-28 lg:h-24 shrink-0 select-none pointer-events-none"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="bookGreenTop" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#8FD468" />
-          <stop offset="100%" stopColor="#58A83B" />
-        </linearGradient>
-        <linearGradient id="bookSageMid" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#A9BFA8" />
-          <stop offset="100%" stopColor="#7C947B" />
-        </linearGradient>
-        <linearGradient id="bookSlateBot" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#6D8C7D" />
-          <stop offset="100%" stopColor="#466355" />
-        </linearGradient>
-        <linearGradient id="potTerracotta" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#E39763" />
-          <stop offset="100%" stopColor="#B86B3B" />
-        </linearGradient>
-        <linearGradient id="leafMain" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#7AC94E" />
-          <stop offset="100%" stopColor="#3B822B" />
-        </linearGradient>
-        <filter id="softDrop" x="-15%" y="-15%" width="130%" height="140%">
-          <feDropShadow dx="0" dy="4" stdDeviation="3.5" floodColor="#1E462A" floodOpacity="0.14" />
-        </filter>
-      </defs>
-
-      {/* Soft ground shadow */}
-      <ellipse cx="62" cy="84" rx="48" ry="6" fill="#2A5B36" opacity="0.12" />
-
-      {/* Stacked Books */}
-      <g filter="url(#softDrop)">
-        {/* Bottom Book */}
-        <path d="M12 69 L54 60 L72 67 L30 78 Z" fill="url(#bookSlateBot)" />
-        <path d="M12 69 L30 78 L30 83 L12 74 Z" fill="#3B5448" />
-        <path d="M30 78 L72 67 L72 72 L30 83 Z" fill="#F2F5EC" />
-
-        {/* Middle Book */}
-        <path d="M16 58 L56 50 L73 56 L33 66 Z" fill="url(#bookSageMid)" />
-        <path d="M16 58 L33 66 L33 71 L16 63 Z" fill="#677F66" />
-        <path d="M33 66 L73 56 L73 61 L33 71 Z" fill="#F6F8F2" />
-
-        {/* Top Book */}
-        <path d="M21 47 L58 39 L74 45 L37 54 Z" fill="url(#bookGreenTop)" />
-        <path d="M21 47 L37 54 L37 59 L21 52 Z" fill="#468B2E" />
-        <path d="M37 54 L74 45 L74 50 L37 59 Z" fill="#FAFDF6" />
-      </g>
-
-      {/* Potted Plant */}
-      <g filter="url(#softDrop)">
-        {/* Leaves */}
-        <path d="M90 48 C83 34, 75 26, 78 16 C85 21, 91 32, 91 46 Z" fill="url(#leafMain)" />
-        <path d="M92 48 C90 30, 91 16, 97 10 C101 19, 99 33, 94 48 Z" fill="#4C9637" />
-        <path d="M95 49 C101 35, 110 28, 113 20 C114 29, 107 40, 96 50 Z" fill="url(#leafMain)" />
-        <path d="M89 50 C81 42, 73 41, 69 34 C76 34, 84 40, 90 49 Z" fill="#62B241" />
-
-        {/* Pot Soil */}
-        <ellipse cx="92" cy="50" rx="14" ry="4" fill="#593B2A" />
-
-        {/* Terracotta Pot */}
-        <path d="M78 50 L106 50 L102 77 C102 79, 82 79, 82 77 Z" fill="url(#potTerracotta)" />
-        <rect x="76" y="47" width="32" height="6" rx="3" fill="#EA9F6C" />
-      </g>
-    </svg>
-  );
-}
-
 export default function LoginPage() {
   const { user, loading, onboardingData } = useAuth();
   const cardRef = useRef(null);
@@ -294,8 +221,13 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="pt-2 -mr-1">
-            <BotanicalBooksPlantIllustration />
+          <div className="pt-2 -mr-2 self-end">
+            <img
+              src="/login-books-plant.png"
+              alt=""
+              aria-hidden="true"
+              className="w-28 h-auto lg:w-32 shrink-0 select-none pointer-events-none"
+            />
           </div>
         </div>
 

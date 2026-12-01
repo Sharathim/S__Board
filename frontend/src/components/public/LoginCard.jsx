@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Shield, Users, GraduationCap, AlertCircle, ArrowRight, CheckCircle2, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
@@ -53,9 +54,11 @@ export function LoginCard({ variant = "default" }) {
   const isBusy = pending || loading;
 
   if (variant === "botanical") {
+    const ROLE_KEYS = ["HOD", "FACULTY", "STUDENT"];
+    const activeIndex = Math.max(0, ROLE_KEYS.indexOf(activeRole));
     const BOTANICAL_ROLE_META = {
       HOD: {
-        icon: GraduationCap,
+        icon: Shield,
         badgeIcon: Shield,
         title: "Head of Department",
         summary: "Full governance over projects, faculty & class analytics.",
@@ -84,9 +87,19 @@ export function LoginCard({ variant = "default" }) {
         id="login"
         className="w-full font-['Plus_Jakarta_Sans',sans-serif]"
       >
-        {/* Role Segmented Selector with Icons */}
-        <div className="flex items-center p-1.5 rounded-full bg-white/90 border border-[#DCE8CE] shadow-[inset_0_1px_2px_rgba(20,50,30,0.05)] mb-5 gap-1">
-          {Object.entries(ROLE_TAG).map(([role, tag]) => {
+        {/* Role Segmented Selector with Smooth Spring Sliding Pill */}
+        <div className="relative grid grid-cols-3 items-center p-1.5 rounded-full bg-white/90 border border-[#DCE8CE] shadow-[inset_0_1px_2px_rgba(20,50,30,0.05)] mb-5">
+          <div className="absolute inset-1.5 pointer-events-none">
+            <motion.div
+              className="h-full w-1/3 rounded-full bg-[#CBE8AF] border border-[#A5D37E] shadow-[0_3px_10px_-2px_rgba(72,130,52,0.22)]"
+              initial={false}
+              animate={{ x: `${activeIndex * 100}%` }}
+              transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.85 }}
+            />
+          </div>
+
+          {ROLE_KEYS.map((role) => {
+            const tag = ROLE_TAG[role];
             const info = ROLE_INFO[role];
             const TabIcon = BOTANICAL_ROLE_META[role].icon;
             const isActive = activeTab === tag;
@@ -95,43 +108,52 @@ export function LoginCard({ variant = "default" }) {
                 key={role}
                 type="button"
                 onClick={() => { setActiveTab(tag); setAuthError?.(null); }}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-full text-[13px] transition-all duration-200 ${
+                className={`relative z-10 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-full text-[13px] transition-colors duration-200 ${
                   isActive
-                    ? "bg-[#CBE8AF] text-[#15351F] border border-[#A5D37E] shadow-[0_3px_10px_-2px_rgba(72,130,52,0.22)] font-semibold"
-                    : "text-[#4D5F53] hover:text-[#182B1E] hover:bg-[#F3F8EC]/70 border border-transparent font-medium"
+                    ? "text-[#15351F] font-semibold"
+                    : "text-[#4D5F53] hover:text-[#182B1E] font-medium"
                 }`}
               >
-                <TabIcon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#1E5629]" : "text-[#6D7E72]"}`} />
+                <TabIcon className={`w-4 h-4 shrink-0 transition-colors duration-200 ${isActive ? "text-[#1E5629]" : "text-[#6D7E72]"}`} />
                 <span>{info.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Tactile Role Context Panel (fills middle cleanly without username/password fields) */}
-        <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-[#DCE8CE] p-4 shadow-[0_4px_16px_-4px_rgba(24,58,36,0.06)] mb-5">
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#EAF5DD] border border-[#CEE4B6] flex items-center justify-center shrink-0 mt-0.5">
-              <MetaIcon className="w-5 h-5 text-[#256331]" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[14px] font-bold text-[#17281D] tracking-[-0.01em]">
-                  {meta.title}
-                </h2>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F8E8] border border-[#D8EBC2] text-[10.5px] font-semibold text-[#2A6B35] shrink-0">
-                  <CheckCircle2 className="w-3 h-3" />
-                  Google SSO
-                </span>
+        {/* Tactile Role Context Panel with Smooth Role Switch Transition */}
+        <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-[#DCE8CE] p-4 shadow-[0_4px_16px_-4px_rgba(24,58,36,0.06)] mb-5 min-h-[108px] flex items-center overflow-hidden">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeRole}
+              initial={{ opacity: 0, y: 7 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -7 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-start gap-3.5 w-full"
+            >
+              <div className="w-10 h-10 rounded-xl bg-[#EAF5DD] border border-[#CEE4B6] flex items-center justify-center shrink-0 mt-0.5">
+                <MetaIcon className="w-5 h-5 text-[#256331]" />
               </div>
-              <p className="text-[12.5px] text-[#5B6D61] leading-relaxed mt-1">
-                {meta.summary}
-              </p>
-              <p className="text-[11px] font-medium text-[#3B7344] mt-2">
-                {meta.policy}
-              </p>
-            </div>
-          </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[14px] font-bold text-[#17281D] tracking-[-0.01em]">
+                    {meta.title}
+                  </h2>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F8E8] border border-[#D8EBC2] text-[10.5px] font-semibold text-[#2A6B35] shrink-0">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Google SSO
+                  </span>
+                </div>
+                <p className="text-[12.5px] text-[#5B6D61] leading-relaxed mt-1">
+                  {meta.summary}
+                </p>
+                <p className="text-[11px] font-medium text-[#3B7344] mt-2">
+                  {meta.policy}
+                </p>
+              </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* Auth Error */}
