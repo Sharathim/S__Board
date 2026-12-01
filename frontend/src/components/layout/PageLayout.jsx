@@ -29,7 +29,7 @@ export default function PageLayout() {
         {/* Main Content Area */}
         <main
           ref={pageContentRef}
-          className="flex-1 overflow-y-auto relative z-10 page-content-animated pb-4 px-4 lg:pl-[74px] lg:pr-4"
+          className="flex-1 overflow-y-auto relative z-10 page-content-animated pb-4 px-4 lg:pl-[266px] lg:pr-4"
         >
           <div className="page-content-container max-w-none w-full">
             <ErrorBoundary>
