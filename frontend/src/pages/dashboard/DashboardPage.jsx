@@ -16,7 +16,6 @@ import {
   Clock,
   BarChart3,
   MessageSquare,
-  Plus,
   Search,
   ArrowUpRight,
   AlertTriangle,
@@ -98,7 +97,6 @@ const KANBAN_COLUMNS = [
   {
     key: "NOT_STARTED",
     title: "Backlog",
-    subtitle: "Queued",
     dotColor: "#64748B",
     badgeBg: "bg-slate-100 text-slate-700 border-slate-200/80",
     headerTint: "bg-slate-100/70",
@@ -106,7 +104,6 @@ const KANBAN_COLUMNS = [
   {
     key: "IN_PROGRESS",
     title: "In Progress",
-    subtitle: "Active WIP",
     dotColor: "#248D37",
     badgeBg: "bg-[#EBF7DC] text-[#1D632B] border-[#CBE2B8]",
     headerTint: "bg-[#EBF7DC]/80",
@@ -114,7 +111,6 @@ const KANBAN_COLUMNS = [
   {
     key: "REVIEW",
     title: "In Review",
-    subtitle: "QA / Verify",
     dotColor: "#D97706",
     badgeBg: "bg-amber-50 text-amber-800 border-amber-200/80",
     headerTint: "bg-amber-50/70",
@@ -122,7 +118,6 @@ const KANBAN_COLUMNS = [
   {
     key: "COMPLETED",
     title: "Completed",
-    subtitle: "Shipped",
     dotColor: "#059669",
     badgeBg: "bg-emerald-50 text-emerald-800 border-emerald-200/80",
     headerTint: "bg-emerald-50/70",
@@ -233,9 +228,11 @@ function KanbanProjectCard({ project, onOpen, onStatusChange, isUpdating }) {
       <h4 className="text-[13.5px] font-bold text-[#15241A] group-hover:text-[#196A29] transition-colors leading-snug line-clamp-1">
         {project.name}
       </h4>
-      <p className="text-[11.5px] text-[#5E6F63] mt-1 line-clamp-2 leading-relaxed min-h-[34px]">
-        {project.description?.trim() || "No project brief added yet."}
-      </p>
+      {project.description?.trim() && (
+        <p className="text-[11.5px] text-[#5E6F63] mt-1 line-clamp-2 leading-relaxed">
+          {project.description.trim()}
+        </p>
+      )}
 
       {/* Mentor / Lead tag if present */}
       {(facultyLead || project.created_by) && (
@@ -355,7 +352,6 @@ export default function DashboardPage() {
   const projectStudents = stats?.student_count ?? 0;
 
   const classesList = classesData?.classes || [];
-  const studentRegistrationOpen = Boolean(classesData?.student_registration_open);
   const totalStudents = classesList.reduce((s, c) => s + (c.student_count ?? 0), 0);
   const assignedClassesCount = classesList.filter((c) => Boolean(c.incharge)).length;
   const facultyList = facultyData || [];
@@ -417,86 +413,70 @@ export default function DashboardPage() {
   return (
     <>
       {/* ── Root: Naturally Scrollable Botanical Kanban Dashboard ── */}
-      <div className="py-3.5 space-y-5 select-none font-['Plus_Jakarta_Sans','Inter',sans-serif]">
+      <div className="pt-6 pb-6 space-y-5 select-none font-['Plus_Jakarta_Sans','Inter',sans-serif]">
         {/* ═══════════════════════════════════════════════════
              ROW 1 — Hero Section + Unified Email & Notification Box
-             (No HOD / Email Profile Badge)
            ═══════════════════════════════════════════════════ */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-0.5"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div>
-            <p className="text-[11px] font-bold text-[#607266] uppercase tracking-[0.12em]">
+            <h1 className="text-[26px] md:text-[30px] font-extrabold text-[#15241A] tracking-[-0.03em] leading-tight">
+              {getGreeting()}, {user?.name?.split(" ")[0] ?? "Administrator"}
+            </h1>
+            <p className="text-[11.5px] font-semibold text-[#607266] mt-1.5 uppercase tracking-[0.08em]">
               {new Date().toLocaleDateString("en-IN", {
                 weekday: "long",
                 day: "numeric",
                 month: "long",
               })}
             </p>
-            <h1 className="text-[26px] md:text-[31px] font-extrabold text-[#15241A] tracking-[-0.03em] leading-tight mt-0.5">
-              {getGreeting()}, {user?.name?.split(" ")[0] ?? "Administrator"}
-            </h1>
-            <p className="text-[13px] text-[#5B6D61] font-medium mt-1">
-              Track department Kanban stages, WIP health, classroom coverage, and live updates.
-            </p>
           </div>
 
-          {/* Right Controls: New Project CTA + Same-Box Email & Notification Pill */}
-          <div className="flex items-center gap-2.5 self-start sm:self-center shrink-0">
+          {/* Unified Email & Notification Box inside Dashboard View */}
+          <div className="botanical-action-box p-1 flex items-center gap-1 self-start sm:self-center shrink-0 relative">
             <button
               type="button"
-              onClick={() => navigateWithTransition("/projects/new", "New Project", FolderKanban)}
-              className="botanical-emerald-btn rounded-full px-4 py-2.5 text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer"
+              onClick={() => setIsMailModalOpen(true)}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+              title="Compose Department Mail"
+              aria-label="Compose Department Mail"
             >
-              <Plus className="w-4 h-4 stroke-[2.4]" />
-              <span>New Project</span>
+              <Mail className="w-[18px] h-[18px] stroke-[1.9]" />
             </button>
 
-            {/* Unified Email & Notification Box inside Dashboard View */}
-            <div className="botanical-action-box p-1 flex items-center gap-1 relative">
+            <div className="w-px h-5 bg-[#DCE8CE]" />
+
+            <div className="relative flex items-center">
               <button
+                id="navbar-notif-btn"
                 type="button"
-                onClick={() => setIsMailModalOpen(true)}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
-                title="Compose Department Mail"
-                aria-label="Compose Department Mail"
+                onClick={() => setNotifOpen((o) => !o)}
+                className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+                title="Notifications"
+                aria-label="Notifications"
               >
-                <Mail className="w-[18px] h-[18px] stroke-[1.9]" />
+                <Bell
+                  className={`w-[18px] h-[18px] stroke-[1.9] ${
+                    unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""
+                  }`}
+                />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#1F7D31] text-[9px] px-1 shadow-sm border-2 border-[#FBFDF8]">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </button>
-
-              <div className="w-px h-5 bg-[#DCE8CE]" />
-
-              <div className="relative flex items-center">
-                <button
-                  id="navbar-notif-btn"
-                  type="button"
-                  onClick={() => setNotifOpen((o) => !o)}
-                  className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
-                  title="Notifications"
-                  aria-label="Notifications"
-                >
-                  <Bell
-                    className={`w-[18px] h-[18px] stroke-[1.9] ${
-                      unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""
-                    }`}
-                  />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#1F7D31] text-[9px] px-1 shadow-sm border-2 border-[#FBFDF8]">
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
-                  )}
-                </button>
-                <NotificationsPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
-              </div>
+              <NotificationsPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
             </div>
           </div>
         </motion.div>
 
         {/* ═══════════════════════════════════════════════════
-             ROW 2 — 4 Botanical Executive KPI Cards
+             ROW 2 — 4 Botanical KPI Cards
            ═══════════════════════════════════════════════════ */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -504,32 +484,27 @@ export default function DashboardPage() {
           transition={{ duration: 0.32, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"
         >
-          {/* KPI 1: Active WIP */}
+          {/* KPI 1: Active Projects */}
           <div
             onClick={() => navigateWithTransition("/projects", "Projects", FolderKanban)}
             className="botanical-dash-card p-4 cursor-pointer group relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#4AB45B] via-[#248D37] to-[#0E6620]" />
-            <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center justify-between mb-2">
               <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#1D632B]">
-                Active WIP
+                Active Projects
               </span>
               <div className="w-8 h-8 rounded-xl bg-[#EBF7DC] border border-[#D4E9BC] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <FolderKanban className="w-4 h-4 text-[#1E6E2D]" />
               </div>
             </div>
-            <div className="flex items-baseline gap-2.5">
-              <p className="text-4xl font-black text-[#15241A] leading-none tabular-nums">
-                {activeWip}
-              </p>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EFF7E5] text-[#1D632B] border border-[#D4E9BC]">
-                {review} in review
-              </span>
-            </div>
+            <p className="text-4xl font-black text-[#15241A] leading-none tabular-nums">
+              {activeWip}
+            </p>
             <div className="mt-3">
               <div className="flex justify-between mb-1">
                 <span className="text-[10.5px] font-semibold text-[#5E6F63]">
-                  {wipPercent}% of {total} total projects
+                  {wipPercent}% of {total}
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-[#EAF1E2] overflow-hidden">
@@ -541,12 +516,12 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* KPI 2: Completed & Verified */}
+          {/* KPI 2: Completed */}
           <div
             onClick={() => navigateWithTransition("/projects", "Projects", FolderKanban)}
             className="botanical-dash-card p-4 cursor-pointer group"
           >
-            <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center justify-between mb-2">
               <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#5B6D61]">
                 Completed
               </span>
@@ -554,74 +529,53 @@ export default function DashboardPage() {
                 <CheckCircle className="w-4 h-4 text-emerald-700" />
               </div>
             </div>
-            <div className="flex items-baseline gap-2.5">
-              <p className="text-4xl font-black text-[#15241A] leading-none tabular-nums">
-                {completed}
-              </p>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-                {completionRate}% shipped
-              </span>
-            </div>
+            <p className="text-4xl font-black text-[#15241A] leading-none tabular-nums">
+              {completed}
+            </p>
             <p className="text-[11px] font-semibold text-[#1E6E2D] mt-3">
-              Archived &amp; Verified milestones
+              Archived &amp; Verified
             </p>
           </div>
 
-          {/* KPI 3: Students & Classrooms */}
+          {/* KPI 3: Students */}
           <div
             onClick={() => navigateWithTransition("/classes", "Classes", BookOpen)}
             className="botanical-dash-card p-4 cursor-pointer group"
           >
-            <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center justify-between mb-2">
               <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#5B6D61]">
-                Students &amp; Cohorts
+                Students
               </span>
               <div className="w-8 h-8 rounded-xl bg-[#EEF6E7] border border-[#D4E6C5] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <GraduationCap className="w-4 h-4 text-[#256D32]" />
               </div>
             </div>
-            <div className="flex items-baseline gap-2.5">
-              <p className="text-4xl font-black text-[#15241A] leading-none tabular-nums">
-                {totalStudents}
-              </p>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F3F7EE] text-[#425448] border border-[#DCE8CE]">
-                {projectStudents} in projects
-              </span>
-            </div>
+            <p className="text-4xl font-black text-[#15241A] leading-none tabular-nums">
+              {totalStudents}
+            </p>
             <p className="text-[11px] font-semibold text-[#5E6F63] mt-3">
-              Across {classesList.length} classrooms · {assignedClassesCount}/{classesList.length || 8} incharges
+              {classesList.length} classrooms
             </p>
           </div>
 
-          {/* KPI 4: Faculty & Governance */}
+          {/* KPI 4: Faculty */}
           <div
             onClick={() => navigateWithTransition("/faculty", "Faculty", Users)}
             className="botanical-dash-card p-4 cursor-pointer group"
           >
-            <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center justify-between mb-2">
               <span className="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#5B6D61]">
-                Faculty Board
+                Faculty
               </span>
               <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Building2 className="w-4 h-4 text-amber-700" />
               </div>
             </div>
-            <div className="flex items-baseline gap-2.5">
-              <p className="text-4xl font-black text-[#15241A] leading-none tabular-nums">
-                {facultyCount}
-              </p>
-              <span
-                className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${
-                  studentRegistrationOpen
-                    ? "bg-[#EBF7DC] text-[#1D632B] border-[#CBE2B8]"
-                    : "bg-slate-100 text-slate-600 border-slate-200"
-                }`}
-              >
-                Reg {studentRegistrationOpen ? "Open" : "Closed"}
-              </span>
-            </div>
+            <p className="text-4xl font-black text-[#15241A] leading-none tabular-nums">
+              {facultyCount}
+            </p>
             <p className="text-[11px] font-semibold text-amber-700 mt-3">
-              {totalMembers} total department members
+              {totalMembers} total members
             </p>
           </div>
         </motion.div>
@@ -636,29 +590,17 @@ export default function DashboardPage() {
           className="botanical-dash-card p-4 md:p-5"
         >
           {/* Kanban Toolbar */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-[#E6EFE0]">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-[#E6EFE0]">
             <div className="flex items-center gap-2.5 flex-wrap">
               <div className="w-8 h-8 rounded-xl bg-[#EBF7DC] border border-[#D4E9BC] flex items-center justify-center">
                 <Layers className="w-4 h-4 text-[#1E6E2D]" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-[15px] font-extrabold text-[#15241A] tracking-tight">
-                    Project Kanban Board
-                  </h2>
-                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#EFF7E5] text-[#1D632B] border border-[#D4E9BC]">
-                    {total} total
-                  </span>
-                  {staleCount > 0 && (
-                    <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                      {staleCount} stale WIP
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11.5px] text-[#5E6F63]">
-                  Track deliverables across stages, detect stale tasks, and move statuses directly.
-                </p>
-              </div>
+              <h2 className="text-[15px] font-extrabold text-[#15241A] tracking-tight">
+                Project Kanban
+              </h2>
+              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#EFF7E5] text-[#1D632B] border border-[#D4E9BC]">
+                {total}
+              </span>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
@@ -673,7 +615,7 @@ export default function DashboardPage() {
                       : "text-[#4D5F53] hover:text-[#15241A]"
                   }`}
                 >
-                  All Stages
+                  All
                 </button>
                 <button
                   type="button"
@@ -684,7 +626,7 @@ export default function DashboardPage() {
                       : "text-[#4D5F53] hover:text-[#15241A]"
                   }`}
                 >
-                  Needs Attention ({staleCount})
+                  Stale ({staleCount})
                 </button>
               </div>
 
@@ -695,8 +637,8 @@ export default function DashboardPage() {
                   type="text"
                   value={kanbanSearch}
                   onChange={(e) => setKanbanSearch(e.target.value)}
-                  placeholder="Filter projects or members..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-[#DCE8CE] rounded-full text-[#15241A] placeholder:text-[#849589] focus:outline-none focus:border-[#248D37] focus:ring-2 focus:ring-[#248D37]/15 w-48 sm:w-56"
+                  placeholder="Search projects..."
+                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-[#DCE8CE] rounded-full text-[#15241A] placeholder:text-[#849589] focus:outline-none focus:border-[#248D37] focus:ring-2 focus:ring-[#248D37]/15 w-44 sm:w-52"
                 />
               </div>
 
@@ -705,7 +647,7 @@ export default function DashboardPage() {
                 onClick={() => navigateWithTransition("/projects", "Projects", FolderKanban)}
                 className="inline-flex items-center gap-1 text-xs font-bold text-[#1D632B] hover:text-[#104A1B] px-2.5 py-1.5 rounded-full hover:bg-[#EBF7DC] transition-colors cursor-pointer"
               >
-                <span>Full Registry</span>
+                <span>Registry</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -718,7 +660,7 @@ export default function DashboardPage() {
               return (
                 <div
                   key={col.key}
-                  className="botanical-kanban-col p-3 flex flex-col min-h-[260px]"
+                  className="botanical-kanban-col p-3 flex flex-col min-h-[220px]"
                 >
                   {/* Column Header */}
                   <div
@@ -729,14 +671,9 @@ export default function DashboardPage() {
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: col.dotColor }}
                       />
-                      <div className="min-w-0">
-                        <span className="text-xs font-extrabold text-[#15241A] block leading-none">
-                          {col.title}
-                        </span>
-                        <span className="text-[10px] font-medium text-[#5E6F63]">
-                          {col.subtitle}
-                        </span>
-                      </div>
+                      <span className="text-xs font-extrabold text-[#15241A]">
+                        {col.title}
+                      </span>
                     </div>
                     <span
                       className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full border tabular-nums ${col.badgeBg}`}
@@ -762,13 +699,10 @@ export default function DashboardPage() {
                         />
                       ))
                     ) : (
-                      <div className="h-36 rounded-xl border border-dashed border-[#D3E1C7] flex flex-col items-center justify-center text-center px-3">
-                        <p className="text-[11.5px] font-semibold text-[#647769]">
-                          No projects in {col.title}
-                        </p>
-                        <p className="text-[10px] text-[#839588] mt-0.5">
-                          Move or create a project to populate
-                        </p>
+                      <div className="h-32 rounded-xl border border-dashed border-[#D3E1C7] flex items-center justify-center text-center px-3">
+                        <span className="text-[11px] font-semibold text-[#7A8D80]">
+                          Empty
+                        </span>
                       </div>
                     )}
                   </div>
@@ -833,15 +767,12 @@ export default function DashboardPage() {
                   <div className="w-7 h-7 rounded-xl bg-[#EBF7DC] border border-[#D4E9BC] flex items-center justify-center">
                     <BarChart3 className="w-3.5 h-3.5 text-[#1E6E2D]" />
                   </div>
-                  <div>
-                    <h3 className="text-xs font-extrabold text-[#15241A] uppercase tracking-wider">
-                      Workflow Health
-                    </h3>
-                    <p className="text-[10.5px] text-[#5E6F63]">Stage distribution</p>
-                  </div>
+                  <h3 className="text-xs font-extrabold text-[#15241A] uppercase tracking-wider">
+                    Workflow Health
+                  </h3>
                 </div>
                 <span className="text-xs font-black text-[#15241A] tabular-nums">
-                  {total} total
+                  {total}
                 </span>
               </div>
 
@@ -921,12 +852,9 @@ export default function DashboardPage() {
                 <div className="w-7 h-7 rounded-xl bg-[#EBF7DC] border border-[#D4E9BC] flex items-center justify-center">
                   <MessageSquare className="w-3.5 h-3.5 text-[#1E6E2D]" />
                 </div>
-                <div>
-                  <h3 className="text-xs font-extrabold text-[#15241A] uppercase tracking-wider">
-                    Recent Activity
-                  </h3>
-                  <p className="text-[10.5px] text-[#5E6F63]">Latest project logs</p>
-                </div>
+                <h3 className="text-xs font-extrabold text-[#15241A] uppercase tracking-wider">
+                  Recent Activity
+                </h3>
               </div>
               <button
                 type="button"
@@ -994,14 +922,9 @@ export default function DashboardPage() {
                 <div className="w-7 h-7 rounded-xl bg-[#EBF7DC] border border-[#D4E9BC] flex items-center justify-center">
                   <Megaphone className="w-3.5 h-3.5 text-[#1E6E2D]" />
                 </div>
-                <div>
-                  <h3 className="text-xs font-extrabold text-[#15241A] uppercase tracking-wider">
-                    Announcements
-                  </h3>
-                  <p className="text-[10.5px] text-[#5E6F63]">
-                    Latest {Math.min(6, updatesList.length)} updates
-                  </p>
-                </div>
+                <h3 className="text-xs font-extrabold text-[#15241A] uppercase tracking-wider">
+                  Announcements
+                </h3>
               </div>
               <button
                 type="button"
@@ -1086,13 +1009,13 @@ export default function DashboardPage() {
               <div className="w-8 h-8 rounded-xl bg-[#EBF7DC] border border-[#D4E9BC] flex items-center justify-center">
                 <ShieldCheck className="w-4 h-4 text-[#1E6E2D]" />
               </div>
-              <div>
+              <div className="flex items-center gap-2">
                 <h2 className="text-[14.5px] font-extrabold text-[#15241A] tracking-tight">
-                  Classroom Cohort &amp; Incharge Coverage
+                  Classrooms
                 </h2>
-                <p className="text-[11.5px] text-[#5E6F63]">
-                  {assignedClassesCount} of {classesList.length} classrooms have an assigned faculty incharge.
-                </p>
+                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#EFF7E5] text-[#1D632B] border border-[#D4E9BC]">
+                  {assignedClassesCount}/{classesList.length} assigned
+                </span>
               </div>
             </div>
 
@@ -1101,7 +1024,7 @@ export default function DashboardPage() {
               onClick={() => navigateWithTransition("/classes", "Classrooms", BookOpen)}
               className="inline-flex items-center gap-1 text-xs font-bold text-[#1D632B] hover:text-[#104A1B] px-3 py-1.5 rounded-full bg-[#EFF7E5] hover:bg-[#E1F1D0] border border-[#D4E9BC] transition-colors self-start sm:self-center cursor-pointer"
             >
-              <span>Manage Classrooms</span>
+              <span>Manage</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
