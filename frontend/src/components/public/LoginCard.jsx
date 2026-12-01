@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Shield, User, GraduationCap, AlertCircle } from "lucide-react";
+import { Shield, Users, GraduationCap, AlertCircle, ArrowRight, CheckCircle2, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
 function GoogleIcon() {
@@ -53,75 +53,127 @@ export function LoginCard({ variant = "default" }) {
   const isBusy = pending || loading;
 
   if (variant === "botanical") {
+    const BOTANICAL_ROLE_META = {
+      HOD: {
+        icon: GraduationCap,
+        badgeIcon: Shield,
+        title: "Head of Department",
+        summary: "Full governance over projects, faculty & class analytics.",
+        policy: "Authorized HOD email only",
+      },
+      FACULTY: {
+        icon: Users,
+        badgeIcon: Users,
+        title: "Faculty Coordinator",
+        summary: "Guide student groups, review milestones & publish notes.",
+        policy: "HOD approval required for new accounts",
+      },
+      STUDENT: {
+        icon: GraduationCap,
+        badgeIcon: GraduationCap,
+        title: "Student Portal",
+        summary: "Collaborate on projects, class updates & placement prep.",
+        policy: "HOD approval required for new accounts",
+      },
+    };
+    const meta = BOTANICAL_ROLE_META[activeRole];
+    const MetaIcon = meta.badgeIcon;
+
     return (
       <div
         id="login"
-        className="w-full max-w-[310px] mx-auto font-['Plus_Jakarta_Sans',sans-serif]"
+        className="w-full font-['Plus_Jakarta_Sans',sans-serif]"
       >
-        {/* Clean, airy heading */}
-        <div className="text-center mb-8">
-          <h1 className="text-[28px] lg:text-[31px] leading-[1.18] font-semibold tracking-[-0.025em] text-[#1A241E]">
-            Sign in to Hive
-          </h1>
-          <p className="text-[13px] font-normal text-[#7B8881] mt-2">
-            Choose your role to continue
-          </p>
-        </div>
-
-        {/* Hairline Minimal Role Selector */}
-        <div className="flex items-center p-1 rounded-full border border-[#E4EBE6] bg-[#FAFBF9] mb-4">
+        {/* Role Segmented Selector with Icons */}
+        <div className="flex items-center p-1.5 rounded-full bg-white/90 border border-[#DCE8CE] shadow-[inset_0_1px_2px_rgba(20,50,30,0.05)] mb-5 gap-1">
           {Object.entries(ROLE_TAG).map(([role, tag]) => {
             const info = ROLE_INFO[role];
+            const TabIcon = BOTANICAL_ROLE_META[role].icon;
             const isActive = activeTab === tag;
             return (
               <button
                 key={role}
                 type="button"
                 onClick={() => { setActiveTab(tag); setAuthError?.(null); }}
-                className={`flex-1 py-2 px-3 rounded-full text-[12.5px] font-medium transition-all duration-200 ${
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-full text-[13px] transition-all duration-200 ${
                   isActive
-                    ? "bg-white text-[#18291E] shadow-[0_1px_4px_rgba(20,40,28,0.08)] border border-[#DCE8DE]"
-                    : "text-[#7A8780] hover:text-[#2B3D32] border border-transparent"
+                    ? "bg-[#CBE8AF] text-[#15351F] border border-[#A5D37E] shadow-[0_3px_10px_-2px_rgba(72,130,52,0.22)] font-semibold"
+                    : "text-[#4D5F53] hover:text-[#182B1E] hover:bg-[#F3F8EC]/70 border border-transparent font-medium"
                 }`}
               >
-                {info.label}
+                <TabIcon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#1E5629]" : "text-[#6D7E72]"}`} />
+                <span>{info.label}</span>
               </button>
             );
           })}
         </div>
 
+        {/* Tactile Role Context Panel (fills middle cleanly without username/password fields) */}
+        <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-[#DCE8CE] p-4 shadow-[0_4px_16px_-4px_rgba(24,58,36,0.06)] mb-5">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#EAF5DD] border border-[#CEE4B6] flex items-center justify-center shrink-0 mt-0.5">
+              <MetaIcon className="w-5 h-5 text-[#256331]" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[14px] font-bold text-[#17281D] tracking-[-0.01em]">
+                  {meta.title}
+                </h2>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F8E8] border border-[#D8EBC2] text-[10.5px] font-semibold text-[#2A6B35] shrink-0">
+                  <CheckCircle2 className="w-3 h-3" />
+                  Google SSO
+                </span>
+              </div>
+              <p className="text-[12.5px] text-[#5B6D61] leading-relaxed mt-1">
+                {meta.summary}
+              </p>
+              <p className="text-[11px] font-medium text-[#3B7344] mt-2">
+                {meta.policy}
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Auth Error */}
         {authError && (
-          <div className="flex items-start gap-2 px-3.5 py-2.5 rounded-2xl bg-red-50 border border-red-100 mb-4">
-            <AlertCircle className="w-3.5 h-3.5 text-red-500 mt-0.5 shrink-0" />
-            <p className="text-[11.5px] text-red-600 leading-relaxed">{authError}</p>
+          <div className="flex items-start gap-2.5 px-4 py-3 rounded-2xl bg-red-50 border border-red-200/80 mb-5">
+            <AlertCircle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
+            <p className="text-xs font-medium text-red-700 leading-relaxed">{authError}</p>
           </div>
         )}
 
-        {/* Primary Lime CTA Button */}
+        {/* Primary Forest-Green Google Sign-In CTA */}
         <button
           type="button"
           onClick={handleGoogleLogin}
           disabled={isBusy}
-          className="w-full flex items-center justify-center gap-2.5 px-5 py-3 rounded-full
-            bg-[#9CE04A] hover:bg-[#90D53D] text-[#152B1D] font-semibold text-[13px] tracking-[-0.01em]
-            transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0
+          className="group w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-full
+            bg-gradient-to-b from-[#338741] via-[#266E33] to-[#1C5426]
+            hover:from-[#2D7A3A] hover:via-[#22642E] hover:to-[#174820]
+            text-white font-semibold text-[14px] tracking-[-0.01em]
+            shadow-[0_12px_28px_-8px_rgba(28,84,38,0.52)]
+            hover:shadow-[0_16px_32px_-8px_rgba(28,84,38,0.64)]
+            hover:-translate-y-0.5 active:translate-y-0
+            transition-all duration-200
             disabled:opacity-55 disabled:cursor-not-allowed disabled:hover:translate-y-0"
         >
-          <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+          <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-sm shrink-0">
             {isBusy ? <ButtonSpinner /> : <GoogleIcon />}
           </span>
-          <span>{isBusy ? "Signing in…" : `Continue with Google`}</span>
+          <span className="truncate">
+            {isBusy ? "Signing in…" : `Continue with Google as ${roleInfo.label}`}
+          </span>
+          <ArrowRight className="w-4 h-4 text-[#C6F19A] transition-transform duration-200 group-hover:translate-x-0.5 shrink-0 mr-1" />
         </button>
 
-        {/* Quiet 1-line role note */}
-        <p className="text-center text-[11.5px] text-[#88958D] mt-4">
-          {activeRole === "HOD"
-            ? "Authorized HOD account access only"
-            : activeRole === "FACULTY"
-            ? "New faculty accounts require HOD approval"
-            : "New student accounts require HOD approval"}
-        </p>
+        {/* Subtle Divider + Workspace Verification */}
+        <div className="flex items-center gap-3 mt-5">
+          <div className="h-px flex-1 bg-[#DDE8D0]" />
+          <span className="text-[11px] font-medium text-[#76887C]">
+            Secured via Firebase OAuth 2.0
+          </span>
+          <div className="h-px flex-1 bg-[#DDE8D0]" />
+        </div>
       </div>
     );
   }
