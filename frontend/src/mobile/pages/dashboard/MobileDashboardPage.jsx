@@ -74,6 +74,7 @@ function formatProjectMessageContent(rawContent) {
 }
 
 const KANBAN_STAGES = [
+  { key: "ALL", label: "All", dot: "#1D632B" },
   { key: "IN_PROGRESS", label: "In Progress", dot: "#248D37" },
   { key: "REVIEW", label: "In Review", dot: "#D97706" },
   { key: "NOT_STARTED", label: "Backlog", dot: "#64748B" },
@@ -114,7 +115,7 @@ export default function MobileDashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isHOD = !user || user.role === "HOD";
-  const [activeStage, setActiveStage] = useState("IN_PROGRESS");
+  const [activeStage, setActiveStage] = useState("ALL");
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["project-stats"],
@@ -164,7 +165,10 @@ export default function MobileDashboardPage() {
 
   const projectsList = projectsData?.projects || [];
   const stageProjects = useMemo(
-    () => projectsList.filter((p) => p.status === activeStage),
+    () =>
+      activeStage === "ALL"
+        ? projectsList
+        : projectsList.filter((p) => p.status === activeStage),
     [projectsList, activeStage]
   );
 
@@ -295,7 +299,10 @@ export default function MobileDashboardPage() {
         <MobileSectionHeader title="Project Kanban" count={total} viewAllTo="/projects" />
         <div className="flex items-center gap-1.5 overflow-x-auto mobile-hide-scrollbar py-1.5">
           {KANBAN_STAGES.map((stage) => {
-            const count = projectsList.filter((p) => p.status === stage.key).length;
+            const count =
+              stage.key === "ALL"
+                ? projectsList.length
+                : projectsList.filter((p) => p.status === stage.key).length;
             const active = activeStage === stage.key;
             return (
               <button

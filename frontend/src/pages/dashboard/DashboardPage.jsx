@@ -92,37 +92,25 @@ function formatProjectMessageContent(rawContent) {
   return rawContent;
 }
 
-/* ─── Kanban Column Metadata ─────────────────────────────────────────────── */
-const KANBAN_COLUMNS = [
-  {
-    key: "NOT_STARTED",
-    title: "Backlog",
-    dotColor: "#64748B",
-    badgeBg: "bg-slate-100 text-slate-700 border-slate-200/80",
-    headerTint: "bg-slate-100/70",
-  },
-  {
-    key: "IN_PROGRESS",
-    title: "In Progress",
-    dotColor: "#248D37",
-    badgeBg: "bg-[#EBF7DC] text-[#1D632B] border-[#CBE2B8]",
-    headerTint: "bg-[#EBF7DC]/80",
-  },
-  {
-    key: "REVIEW",
-    title: "In Review",
-    dotColor: "#D97706",
-    badgeBg: "bg-amber-50 text-amber-800 border-amber-200/80",
-    headerTint: "bg-amber-50/70",
-  },
-  {
-    key: "COMPLETED",
-    title: "Completed",
-    dotColor: "#059669",
-    badgeBg: "bg-emerald-50 text-emerald-800 border-emerald-200/80",
-    headerTint: "bg-emerald-50/70",
-  },
+/* ─── Kanban Stage Metadata ──────────────────────────────────────────────── */
+const KANBAN_STAGES = [
+  { key: "ALL", title: "All", dotColor: "#1D632B" },
+  { key: "NOT_STARTED", title: "Backlog", dotColor: "#64748B" },
+  { key: "IN_PROGRESS", title: "In Progress", dotColor: "#248D37" },
+  { key: "REVIEW", title: "In Review", dotColor: "#D97706" },
+  { key: "COMPLETED", title: "Completed", dotColor: "#059669" },
+  { key: "STALE", title: "Stale", dotColor: "#B45309" },
 ];
+
+const STAGE_BADGE_MAP = {
+  NOT_STARTED: { label: "Backlog", cls: "bg-slate-100 text-slate-700 border-slate-200", dot: "#64748B" },
+  IN_PROGRESS: { label: "In Progress", cls: "bg-[#EBF7DC] text-[#1D632B] border-[#CBE2B8]", dot: "#248D37" },
+  REVIEW: { label: "In Review", cls: "bg-amber-50 text-amber-800 border-amber-200", dot: "#D97706" },
+  COMPLETED: { label: "Completed", cls: "bg-emerald-50 text-emerald-800 border-emerald-200", dot: "#059669" },
+  ON_HOLD: { label: "On Hold", cls: "bg-orange-50 text-orange-800 border-orange-200", dot: "#EA580C" },
+  LOW_ACTIVITY: { label: "Low Activity", cls: "bg-rose-50 text-rose-700 border-rose-200", dot: "#E11D48" },
+  CANCELLED: { label: "Cancelled", cls: "bg-slate-100 text-slate-600 border-slate-200", dot: "#64748B" },
+};
 
 const STATUS_MOVE_OPTIONS = [
   { value: "NOT_STARTED", label: "Backlog" },
@@ -176,75 +164,75 @@ function KanbanProjectCard({ project, onOpen, onStatusChange, isUpdating }) {
   const isStale = isWIP && ageDays >= 7;
   const members = project.members || [];
   const facultyLead = members.find((m) => m.role === "FACULTY");
+  const stageMeta = STAGE_BADGE_MAP[project.status] || STAGE_BADGE_MAP.IN_PROGRESS;
 
   return (
     <div
       onClick={() => onOpen(project.id)}
-      className="botanical-kanban-card p-3 cursor-pointer group"
+      className="botanical-kanban-card p-3.5 cursor-pointer group flex flex-col justify-between"
     >
-      {/* Top Row: Health Chip + Quick Stage Switcher */}
-      <div className="flex items-center justify-between gap-2 mb-1.5">
-        {isStale ? (
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-            <AlertTriangle className="w-2.5 h-2.5" />
-            Stale · {ageDays}d
-          </span>
-        ) : project.status === "COMPLETED" ? (
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <CheckCircle className="w-2.5 h-2.5" />
-            Verified
-          </span>
-        ) : project.status === "NOT_STARTED" ? (
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-            Queued
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EBF7DC] text-[#1D632B] border border-[#CBE2B8]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#248D37]" />
-            Active
-          </span>
+      <div>
+        {/* Top Row: Stage Badge + Aging Chip + Quick Stage Switcher */}
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full border ${stageMeta.cls}`}
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: stageMeta.dot }}
+              />
+              {stageMeta.label}
+            </span>
+            {isStale && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                <AlertTriangle className="w-2.5 h-2.5" />
+                {ageDays}d
+              </span>
+            )}
+          </div>
+
+          <select
+            aria-label={`Move ${project.name} stage`}
+            value={project.status}
+            disabled={isUpdating}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => {
+              e.stopPropagation();
+              onStatusChange(project.id, e.target.value);
+            }}
+            className="text-[10px] font-semibold text-[#425448] bg-[#F5F8F0] hover:bg-[#EBF4E2] border border-[#DCE8CE] rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-[#248D37]/25 cursor-pointer shrink-0"
+          >
+            {STATUS_MOVE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Title & Optional Brief */}
+        <h4 className="text-[13.5px] font-bold text-[#15241A] group-hover:text-[#196A29] transition-colors leading-snug line-clamp-1">
+          {project.name}
+        </h4>
+        {project.description?.trim() && (
+          <p className="text-[11px] text-[#5E6F63] mt-1 line-clamp-1 leading-relaxed">
+            {project.description.trim()}
+          </p>
         )}
 
-        <select
-          aria-label={`Move ${project.name} stage`}
-          value={project.status}
-          disabled={isUpdating}
-          onClick={(e) => e.stopPropagation()}
-          onChange={(e) => {
-            e.stopPropagation();
-            onStatusChange(project.id, e.target.value);
-          }}
-          className="text-[10px] font-semibold text-[#425448] bg-[#F5F8F0] hover:bg-[#EBF4E2] border border-[#DCE8CE] rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-[#248D37]/25 cursor-pointer"
-        >
-          {STATUS_MOVE_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        {/* Mentor / Lead tag if present */}
+        {(facultyLead || project.created_by) && (
+          <div className="mt-2 flex items-center gap-1.5 text-[10.5px] text-[#536659] font-medium">
+            <GraduationCap className="w-3 h-3 text-[#2A7C39] shrink-0" />
+            <span className="truncate">
+              {facultyLead
+                ? `Mentor: ${facultyLead.name}`
+                : `By: ${project.created_by?.name}`}
+            </span>
+          </div>
+        )}
       </div>
-
-      {/* Title & Optional Brief */}
-      <h4 className="text-[13px] font-bold text-[#15241A] group-hover:text-[#196A29] transition-colors leading-snug line-clamp-1">
-        {project.name}
-      </h4>
-      {project.description?.trim() && (
-        <p className="text-[11px] text-[#5E6F63] mt-0.5 line-clamp-1 leading-relaxed">
-          {project.description.trim()}
-        </p>
-      )}
-
-      {/* Mentor / Lead tag if present */}
-      {(facultyLead || project.created_by) && (
-        <div className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-[#536659] font-medium">
-          <GraduationCap className="w-3 h-3 text-[#2A7C39] shrink-0" />
-          <span className="truncate">
-            {facultyLead
-              ? `Mentor: ${facultyLead.name}`
-              : `By: ${project.created_by?.name}`}
-          </span>
-        </div>
-      )}
 
       {/* Footer: Member Avatar Stack + Last Activity */}
       <div className="mt-2 pt-2 border-t border-[#EDF3E6] flex items-center justify-between gap-2">
@@ -292,9 +280,8 @@ export default function DashboardPage() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [isMailModalOpen, setIsMailModalOpen] = useState(false);
   const [kanbanSearch, setKanbanSearch] = useState("");
-  const [kanbanFilter, setKanbanFilter] = useState("ALL"); // ALL | STALE
-  const [activeMobileStage, setActiveMobileStage] = useState("IN_PROGRESS");
-  const [expandedCols, setExpandedCols] = useState({});
+  const [activeStageTab, setActiveStageTab] = useState("ALL");
+  const [showAllProjects, setShowAllProjects] = useState(false);
 
   /* Real backend queries */
   const { data: stats, isLoading: statsLoading } = useQuery({
@@ -374,29 +361,57 @@ export default function DashboardPage() {
     [projectsList]
   );
 
-  const filteredProjects = useMemo(() => {
+  const searchFilteredProjects = useMemo(() => {
     const q = kanbanSearch.trim().toLowerCase();
+    if (!q) return projectsList;
     return projectsList.filter((p) => {
-      if (kanbanFilter === "STALE") {
-        const isWIP = p.status === "IN_PROGRESS" || p.status === "REVIEW";
-        if (!isWIP || daysSince(p.last_message_time || p.updated_at || p.created_at) < 7) {
-          return false;
-        }
-      }
-      if (!q) return true;
       const inName = p.name?.toLowerCase().includes(q);
       const inDesc = p.description?.toLowerCase().includes(q);
       const inMember = (p.members || []).some((m) => m.name?.toLowerCase().includes(q));
       return inName || inDesc || inMember;
     });
-  }, [projectsList, kanbanSearch, kanbanFilter]);
+  }, [projectsList, kanbanSearch]);
+
+  const stageCounts = useMemo(() => {
+    const counts = {
+      ALL: searchFilteredProjects.length,
+      NOT_STARTED: 0,
+      IN_PROGRESS: 0,
+      REVIEW: 0,
+      COMPLETED: 0,
+      STALE: 0,
+    };
+    searchFilteredProjects.forEach((p) => {
+      if (counts[p.status] !== undefined) counts[p.status]++;
+      const isWIP = p.status === "IN_PROGRESS" || p.status === "REVIEW";
+      if (isWIP && daysSince(p.last_message_time || p.updated_at || p.created_at) >= 7) {
+        counts.STALE++;
+      }
+    });
+    return counts;
+  }, [searchFilteredProjects]);
+
+  const filteredProjects = useMemo(() => {
+    if (activeStageTab === "ALL") return searchFilteredProjects;
+    if (activeStageTab === "STALE") {
+      return searchFilteredProjects.filter((p) => {
+        const isWIP = p.status === "IN_PROGRESS" || p.status === "REVIEW";
+        return isWIP && daysSince(p.last_message_time || p.updated_at || p.created_at) >= 7;
+      });
+    }
+    return searchFilteredProjects.filter((p) => p.status === activeStageTab);
+  }, [searchFilteredProjects, activeStageTab]);
+
+  const visibleBoardProjects = showAllProjects
+    ? filteredProjects
+    : filteredProjects.slice(0, 6);
 
   const holdProjects = useMemo(
     () =>
-      filteredProjects.filter((p) =>
+      searchFilteredProjects.filter((p) =>
         ["ON_HOLD", "LOW_ACTIVITY", "CANCELLED"].includes(p.status)
       ),
-    [filteredProjects]
+    [searchFilteredProjects]
   );
 
   if (user && user.role !== "HOD") {
@@ -598,7 +613,7 @@ export default function DashboardPage() {
                 <Layers className="w-4 h-4 text-[#1E6E2D]" />
               </div>
               <h2 className="text-[15px] font-extrabold text-[#15241A] tracking-tight">
-                Project Kanban
+                Project Pipeline
               </h2>
               <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#EFF7E5] text-[#1D632B] border border-[#D4E9BC]">
                 {total}
@@ -606,48 +621,22 @@ export default function DashboardPage() {
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              {/* Filter Chips */}
-              <div className="flex items-center bg-[#F3F7EE] border border-[#DCE8CE] rounded-full p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setKanbanFilter("ALL")}
-                  className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition-all cursor-pointer ${
-                    kanbanFilter === "ALL"
-                      ? "bg-[#248D37] text-white shadow-sm"
-                      : "text-[#4D5F53] hover:text-[#15241A]"
-                  }`}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setKanbanFilter("STALE")}
-                  className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition-all cursor-pointer ${
-                    kanbanFilter === "STALE"
-                      ? "bg-amber-600 text-white shadow-sm"
-                      : "text-[#4D5F53] hover:text-[#15241A]"
-                  }`}
-                >
-                  Stale ({staleCount})
-                </button>
-              </div>
-
               {/* Search Input */}
-              <div className="relative">
+              <div className="relative flex-1 sm:flex-initial">
                 <Search className="w-3.5 h-3.5 text-[#647769] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={kanbanSearch}
                   onChange={(e) => setKanbanSearch(e.target.value)}
                   placeholder="Search projects..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-[#DCE8CE] rounded-full text-[#15241A] placeholder:text-[#849589] focus:outline-none focus:border-[#248D37] focus:ring-2 focus:ring-[#248D37]/15 w-44 sm:w-52"
+                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-[#DCE8CE] rounded-full text-[#15241A] placeholder:text-[#849589] focus:outline-none focus:border-[#248D37] focus:ring-2 focus:ring-[#248D37]/15 w-full sm:w-52"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => navigateWithTransition("/projects", "Projects", FolderKanban)}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#1D632B] hover:text-[#104A1B] px-2.5 py-1.5 rounded-full hover:bg-[#EBF7DC] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#1D632B] hover:text-[#104A1B] px-2.5 py-1.5 rounded-full hover:bg-[#EBF7DC] transition-colors cursor-pointer shrink-0"
               >
                 <span>Registry</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -655,53 +644,47 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Mobile Stage Tabs (< md) */}
-          <div className="md:hidden mt-3.5 space-y-3">
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
-              {KANBAN_COLUMNS.map((col) => {
-                const count = filteredProjects.filter((p) => p.status === col.key).length;
-                const isSelected = activeMobileStage === col.key;
-                return (
-                  <button
-                    key={col.key}
-                    type="button"
-                    onClick={() => setActiveMobileStage(col.key)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer border ${
-                      isSelected
-                        ? "bg-[#248D37] text-white border-[#196A29] shadow-sm"
-                        : "bg-[#F5F8F0] text-[#425448] border-[#DCE8CE]"
+          {/* Unified Stage Tabs Strip */}
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-3">
+            {KANBAN_STAGES.map((stage) => {
+              const count = stageCounts[stage.key] ?? 0;
+              const isSelected = activeStageTab === stage.key;
+              return (
+                <button
+                  key={stage.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveStageTab(stage.key);
+                    setShowAllProjects(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer border ${
+                    isSelected
+                      ? "bg-[#248D37] text-white border-[#196A29] shadow-sm"
+                      : "bg-[#F5F8F0] text-[#425448] border-[#DCE8CE] hover:bg-[#EBF4E2]"
+                  }`}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: isSelected ? "#FFFFFF" : stage.dotColor }}
+                  />
+                  <span>{stage.title}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                      isSelected ? "bg-white/20 text-white" : "bg-white text-[#15241A]"
                     }`}
                   >
-                    <span
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: isSelected ? "#FFFFFF" : col.dotColor }}
-                    />
-                    <span>{col.title}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                        isSelected ? "bg-white/20 text-white" : "bg-white text-[#15241A]"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-            <div className="space-y-2.5">
-              {(() => {
-                const mobileColProjects = filteredProjects.filter(
-                  (p) => p.status === activeMobileStage
-                );
-                if (mobileColProjects.length === 0) {
-                  return (
-                    <div className="h-24 rounded-2xl border border-dashed border-[#D3E1C7] flex items-center justify-center bg-[#F8FBF4]">
-                      <span className="text-xs font-semibold text-[#7A8D80]">Empty</span>
-                    </div>
-                  );
-                }
-                return mobileColProjects.map((project) => (
+          {/* Full-Width Responsive Multi-Column Project Grid */}
+          {visibleBoardProjects.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                {visibleBoardProjects.map((project) => (
                   <KanbanProjectCard
                     key={project.id}
                     project={project}
@@ -711,88 +694,30 @@ export default function DashboardPage() {
                     }
                     onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
                   />
-                ));
-              })()}
-            </div>
-          </div>
+                ))}
+              </div>
 
-          {/* Desktop / Tablet 4-Column Kanban Grid (>= md) */}
-          <div className="hidden md:grid md:grid-cols-2 xl:grid-cols-4 gap-3.5 mt-4 items-start">
-            {KANBAN_COLUMNS.map((col) => {
-              const colProjects = filteredProjects.filter((p) => p.status === col.key);
-              const isExpanded = Boolean(expandedCols[col.key]);
-              const visibleProjects = isExpanded ? colProjects : colProjects.slice(0, 4);
-              const hiddenCount = colProjects.length - visibleProjects.length;
-
-              return (
-                <div
-                  key={col.key}
-                  className="botanical-kanban-col p-3 flex flex-col"
-                >
-                  {/* Column Header */}
-                  <div
-                    className={`flex items-center justify-between px-2.5 py-2 rounded-xl mb-2.5 ${col.headerTint}`}
+              {filteredProjects.length > 6 && (
+                <div className="mt-3.5 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllProjects((v) => !v)}
+                    className="px-4 py-1.5 rounded-full text-xs font-bold text-[#1D632B] bg-[#EFF7E5] hover:bg-[#E1F1D0] border border-[#D4E9BC] transition-colors cursor-pointer"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: col.dotColor }}
-                      />
-                      <span className="text-xs font-extrabold text-[#15241A]">
-                        {col.title}
-                      </span>
-                    </div>
-                    <span
-                      className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full border tabular-nums ${col.badgeBg}`}
-                    >
-                      {colProjects.length}
-                    </span>
-                  </div>
-
-                  {/* Column Cards (No mid-card clipping) */}
-                  <div className="space-y-2.5">
-                    {colProjects.length > 0 ? (
-                      <>
-                        {visibleProjects.map((project) => (
-                          <KanbanProjectCard
-                            key={project.id}
-                            project={project}
-                            isUpdating={statusMutation.isPending}
-                            onOpen={(id) =>
-                              navigateWithTransition(`/projects/${id}`, project.name, FolderKanban)
-                            }
-                            onStatusChange={(id, status) =>
-                              statusMutation.mutate({ id, status })
-                            }
-                          />
-                        ))}
-                        {colProjects.length > 4 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedCols((prev) => ({
-                                ...prev,
-                                [col.key]: !prev[col.key],
-                              }))
-                            }
-                            className="w-full py-1.5 rounded-xl text-[11px] font-bold text-[#1D632B] bg-[#EFF7E5] hover:bg-[#E1F1D0] border border-[#D4E9BC] transition-colors cursor-pointer"
-                          >
-                            {isExpanded ? "Show less" : `Show ${hiddenCount} more`}
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <div className="h-24 rounded-xl border border-dashed border-[#D3E1C7] flex items-center justify-center text-center px-3">
-                        <span className="text-[11px] font-semibold text-[#7A8D80]">
-                          Empty
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                    {showAllProjects
+                      ? "Show fewer"
+                      : `Show all ${filteredProjects.length} projects`}
+                  </button>
                 </div>
-              );
-            })}
-          </div>
+              )}
+            </>
+          ) : (
+            <div className="h-24 rounded-2xl border border-dashed border-[#D3E1C7] flex items-center justify-center bg-[#F8FBF4]">
+              <span className="text-xs font-semibold text-[#7A8D80]">
+                No projects in this stage
+              </span>
+            </div>
+          )}
 
           {/* On-Hold / Low Activity Strip (shown when present) */}
           {holdProjects.length > 0 && (
