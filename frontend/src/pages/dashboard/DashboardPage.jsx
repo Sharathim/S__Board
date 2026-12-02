@@ -180,10 +180,10 @@ function KanbanProjectCard({ project, onOpen, onStatusChange, isUpdating }) {
   return (
     <div
       onClick={() => onOpen(project.id)}
-      className="botanical-kanban-card p-3.5 cursor-pointer group"
+      className="botanical-kanban-card p-3 cursor-pointer group"
     >
       {/* Top Row: Health Chip + Quick Stage Switcher */}
-      <div className="flex items-center justify-between gap-2 mb-2">
+      <div className="flex items-center justify-between gap-2 mb-1.5">
         {isStale ? (
           <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
             <AlertTriangle className="w-2.5 h-2.5" />
@@ -224,19 +224,19 @@ function KanbanProjectCard({ project, onOpen, onStatusChange, isUpdating }) {
         </select>
       </div>
 
-      {/* Title & Description */}
-      <h4 className="text-[13.5px] font-bold text-[#15241A] group-hover:text-[#196A29] transition-colors leading-snug line-clamp-1">
+      {/* Title & Optional Brief */}
+      <h4 className="text-[13px] font-bold text-[#15241A] group-hover:text-[#196A29] transition-colors leading-snug line-clamp-1">
         {project.name}
       </h4>
       {project.description?.trim() && (
-        <p className="text-[11.5px] text-[#5E6F63] mt-1 line-clamp-2 leading-relaxed">
+        <p className="text-[11px] text-[#5E6F63] mt-0.5 line-clamp-1 leading-relaxed">
           {project.description.trim()}
         </p>
       )}
 
       {/* Mentor / Lead tag if present */}
       {(facultyLead || project.created_by) && (
-        <div className="mt-2.5 flex items-center gap-1.5 text-[10.5px] text-[#536659] font-medium">
+        <div className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-[#536659] font-medium">
           <GraduationCap className="w-3 h-3 text-[#2A7C39] shrink-0" />
           <span className="truncate">
             {facultyLead
@@ -247,13 +247,13 @@ function KanbanProjectCard({ project, onOpen, onStatusChange, isUpdating }) {
       )}
 
       {/* Footer: Member Avatar Stack + Last Activity */}
-      <div className="mt-3 pt-2.5 border-t border-[#EDF3E6] flex items-center justify-between gap-2">
+      <div className="mt-2 pt-2 border-t border-[#EDF3E6] flex items-center justify-between gap-2">
         <div className="flex items-center -space-x-1.5">
           {members.slice(0, 3).map((m) => (
             <div
               key={m.id}
               title={`${m.name} (${m.role})`}
-              className="w-6 h-6 rounded-full ring-2 ring-white bg-[#248D37] text-white text-[9px] font-bold flex items-center justify-center overflow-hidden shrink-0"
+              className="w-5 h-5 rounded-full ring-2 ring-white bg-[#248D37] text-white text-[8.5px] font-bold flex items-center justify-center overflow-hidden shrink-0"
             >
               {m.profile_picture ? (
                 <img src={m.profile_picture} alt={m.name} className="w-full h-full object-cover" />
@@ -263,11 +263,11 @@ function KanbanProjectCard({ project, onOpen, onStatusChange, isUpdating }) {
             </div>
           ))}
           {members.length > 3 && (
-            <div className="w-6 h-6 rounded-full ring-2 ring-white bg-[#EBF7DC] text-[#1D632B] text-[9px] font-bold flex items-center justify-center shrink-0">
+            <div className="w-5 h-5 rounded-full ring-2 ring-white bg-[#EBF7DC] text-[#1D632B] text-[8.5px] font-bold flex items-center justify-center shrink-0">
               +{members.length - 3}
             </div>
           )}
-          <span className="pl-2.5 text-[10px] font-semibold text-[#647769]">
+          <span className="pl-2 text-[10px] font-semibold text-[#647769]">
             {members.length} {members.length === 1 ? "member" : "members"}
           </span>
         </div>
@@ -293,6 +293,8 @@ export default function DashboardPage() {
   const [isMailModalOpen, setIsMailModalOpen] = useState(false);
   const [kanbanSearch, setKanbanSearch] = useState("");
   const [kanbanFilter, setKanbanFilter] = useState("ALL"); // ALL | STALE
+  const [activeMobileStage, setActiveMobileStage] = useState("IN_PROGRESS");
+  const [expandedCols, setExpandedCols] = useState({});
 
   /* Real backend queries */
   const { data: stats, isLoading: statsLoading } = useQuery({
@@ -421,13 +423,13 @@ export default function DashboardPage() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="flex items-start sm:items-center justify-between gap-3"
         >
-          <div>
-            <h1 className="text-[26px] md:text-[30px] font-extrabold text-[#15241A] tracking-[-0.03em] leading-tight">
+          <div className="min-w-0">
+            <h1 className="text-[22px] sm:text-[26px] md:text-[30px] font-extrabold text-[#15241A] tracking-[-0.03em] leading-tight truncate">
               {getGreeting()}, {user?.name?.split(" ")[0] ?? "Administrator"}
             </h1>
-            <p className="text-[11.5px] font-semibold text-[#607266] mt-1.5 uppercase tracking-[0.08em]">
+            <p className="text-[11px] sm:text-[11.5px] font-semibold text-[#607266] mt-1 uppercase tracking-[0.08em]">
               {new Date().toLocaleDateString("en-IN", {
                 weekday: "long",
                 day: "numeric",
@@ -437,7 +439,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Unified Email & Notification Box inside Dashboard View */}
-          <div className="botanical-action-box p-1 flex items-center gap-1 self-start sm:self-center shrink-0 relative">
+          <div className="botanical-action-box p-1 flex items-center gap-1 shrink-0 relative">
             <button
               type="button"
               onClick={() => setIsMailModalOpen(true)}
@@ -482,7 +484,7 @@ export default function DashboardPage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.32, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"
+          className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-3.5"
         >
           {/* KPI 1: Active Projects */}
           <div
@@ -653,14 +655,79 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* 4-Column Kanban Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 mt-4">
+          {/* Mobile Stage Tabs (< md) */}
+          <div className="md:hidden mt-3.5 space-y-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+              {KANBAN_COLUMNS.map((col) => {
+                const count = filteredProjects.filter((p) => p.status === col.key).length;
+                const isSelected = activeMobileStage === col.key;
+                return (
+                  <button
+                    key={col.key}
+                    type="button"
+                    onClick={() => setActiveMobileStage(col.key)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer border ${
+                      isSelected
+                        ? "bg-[#248D37] text-white border-[#196A29] shadow-sm"
+                        : "bg-[#F5F8F0] text-[#425448] border-[#DCE8CE]"
+                    }`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: isSelected ? "#FFFFFF" : col.dotColor }}
+                    />
+                    <span>{col.title}</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                        isSelected ? "bg-white/20 text-white" : "bg-white text-[#15241A]"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2.5">
+              {(() => {
+                const mobileColProjects = filteredProjects.filter(
+                  (p) => p.status === activeMobileStage
+                );
+                if (mobileColProjects.length === 0) {
+                  return (
+                    <div className="h-24 rounded-2xl border border-dashed border-[#D3E1C7] flex items-center justify-center bg-[#F8FBF4]">
+                      <span className="text-xs font-semibold text-[#7A8D80]">Empty</span>
+                    </div>
+                  );
+                }
+                return mobileColProjects.map((project) => (
+                  <KanbanProjectCard
+                    key={project.id}
+                    project={project}
+                    isUpdating={statusMutation.isPending}
+                    onOpen={(id) =>
+                      navigateWithTransition(`/projects/${id}`, project.name, FolderKanban)
+                    }
+                    onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                  />
+                ));
+              })()}
+            </div>
+          </div>
+
+          {/* Desktop / Tablet 4-Column Kanban Grid (>= md) */}
+          <div className="hidden md:grid md:grid-cols-2 xl:grid-cols-4 gap-3.5 mt-4 items-start">
             {KANBAN_COLUMNS.map((col) => {
               const colProjects = filteredProjects.filter((p) => p.status === col.key);
+              const isExpanded = Boolean(expandedCols[col.key]);
+              const visibleProjects = isExpanded ? colProjects : colProjects.slice(0, 4);
+              const hiddenCount = colProjects.length - visibleProjects.length;
+
               return (
                 <div
                   key={col.key}
-                  className="botanical-kanban-col p-3 flex flex-col min-h-[220px]"
+                  className="botanical-kanban-col p-3 flex flex-col"
                 >
                   {/* Column Header */}
                   <div
@@ -682,24 +749,40 @@ export default function DashboardPage() {
                     </span>
                   </div>
 
-                  {/* Column Cards */}
-                  <div className="flex-1 space-y-2.5 max-h-[420px] overflow-y-auto scrollbar-none pr-0.5">
+                  {/* Column Cards (No mid-card clipping) */}
+                  <div className="space-y-2.5">
                     {colProjects.length > 0 ? (
-                      colProjects.map((project) => (
-                        <KanbanProjectCard
-                          key={project.id}
-                          project={project}
-                          isUpdating={statusMutation.isPending}
-                          onOpen={(id) =>
-                            navigateWithTransition(`/projects/${id}`, project.name, FolderKanban)
-                          }
-                          onStatusChange={(id, status) =>
-                            statusMutation.mutate({ id, status })
-                          }
-                        />
-                      ))
+                      <>
+                        {visibleProjects.map((project) => (
+                          <KanbanProjectCard
+                            key={project.id}
+                            project={project}
+                            isUpdating={statusMutation.isPending}
+                            onOpen={(id) =>
+                              navigateWithTransition(`/projects/${id}`, project.name, FolderKanban)
+                            }
+                            onStatusChange={(id, status) =>
+                              statusMutation.mutate({ id, status })
+                            }
+                          />
+                        ))}
+                        {colProjects.length > 4 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedCols((prev) => ({
+                                ...prev,
+                                [col.key]: !prev[col.key],
+                              }))
+                            }
+                            className="w-full py-1.5 rounded-xl text-[11px] font-bold text-[#1D632B] bg-[#EFF7E5] hover:bg-[#E1F1D0] border border-[#D4E9BC] transition-colors cursor-pointer"
+                          >
+                            {isExpanded ? "Show less" : `Show ${hiddenCount} more`}
+                          </button>
+                        )}
+                      </>
                     ) : (
-                      <div className="h-32 rounded-xl border border-dashed border-[#D3E1C7] flex items-center justify-center text-center px-3">
+                      <div className="h-24 rounded-xl border border-dashed border-[#D3E1C7] flex items-center justify-center text-center px-3">
                         <span className="text-[11px] font-semibold text-[#7A8D80]">
                           Empty
                         </span>

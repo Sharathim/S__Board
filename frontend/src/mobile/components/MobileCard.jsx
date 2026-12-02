@@ -5,7 +5,7 @@ export default function MobileCard({ children, className = "", onClick, noPaddin
   return (
     <div
       onClick={onClick}
-      className={`w-full bg-white border border-gray-200/70 rounded-2xl shadow-sm ${
+      className={`w-full bg-white border border-[#DCE8CE] rounded-2xl shadow-[0_4px_16px_-8px_rgba(20,48,26,0.08)] ${
         noPadding ? "" : "p-3.5"
       } ${onClick ? "mobile-tappable cursor-pointer active:scale-[0.98]" : ""} ${className}`}
     >
