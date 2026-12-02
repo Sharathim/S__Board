@@ -375,7 +375,10 @@ export default function MobileDashboardPage() {
 
                   <p className="text-sm font-bold text-[#15241A] truncate">{p.name}</p>
                   <div className="flex items-center justify-between text-[10.5px] text-[#5E6F63] mt-1.5">
-                    <span>{(p.members || []).length} members</span>
+                    <span>
+                      {(p.members || []).length}{" "}
+                      {(p.members || []).length === 1 ? "member" : "members"}
+                    </span>
                     <span className="inline-flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {timeAgo(activityIso)}

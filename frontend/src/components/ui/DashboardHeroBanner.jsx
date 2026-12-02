@@ -187,13 +187,13 @@ export function DashboardHeroBanner({
       >
         <BackgroundLeaves mobile={isMobileOnly} />
 
-      {/* ── MOBILE / COMPACT CARD LAYOUT (matches reference mobile card) ── */}
-      <div className={isMobileOnly ? "relative z-10 flex items-stretch min-h-[154px]" : "md:hidden relative z-10 flex items-stretch min-h-[156px]"}>
-        <div className="w-[57%] py-4 pl-4 pr-1 flex flex-col justify-center">
-          <p className="text-[11px] font-semibold text-[#4B5F50] tracking-[-0.01em]">
+      {/* ── MOBILE / COMPACT CARD LAYOUT (clean & uncluttered, zero text-image overlap) ── */}
+      <div className={isMobileOnly ? "relative z-10 flex items-stretch min-h-[132px]" : "md:hidden relative z-10 flex items-stretch min-h-[134px]"}>
+        <div className="w-[54%] py-4 pl-4 pr-2 flex flex-col justify-center">
+          <p className="text-[11px] font-semibold text-[#4B5F50] tracking-[-0.01em] truncate">
             {dateLabel}
           </p>
-          <h1 className="text-[20px] sm:text-[22px] font-extrabold text-[#102617] tracking-[-0.03em] leading-[1.14] mt-1">
+          <h1 className="text-[22px] sm:text-[24px] font-extrabold text-[#102617] tracking-[-0.03em] leading-[1.12] mt-1.5">
             {greeting},
             <br />
             <span className="inline-flex items-center gap-1.5">
@@ -208,19 +208,16 @@ export function DashboardHeroBanner({
               </motion.span>
             </span>
           </h1>
-          <p className="text-[10.5px] sm:text-[11px] font-medium text-[#465A4B] leading-[1.38] mt-2 max-w-[200px]">
-            {subtitle}
-          </p>
         </div>
 
         {/* Flush bottom-right 3D desk illustration */}
-        <div className={`w-[43%] relative flex items-end justify-end pointer-events-none ${rightSlot ? "pt-12" : ""}`}>
+        <div className={`w-[46%] relative flex items-end justify-end pointer-events-none ${rightSlot ? "pt-12" : "pt-2"}`}>
           <img
             src="/dashboard-hero-desk.png"
             alt=""
             aria-hidden="true"
             className={`${
-              rightSlot ? "w-[165px] sm:w-[195px]" : "w-[195px] sm:w-[225px]"
+              rightSlot ? "w-[160px] sm:w-[190px]" : "w-[178px] sm:w-[210px]"
             } max-w-none h-auto object-contain object-bottom translate-x-2 translate-y-0.5 drop-shadow-[0_6px_14px_rgba(18,46,24,0.14)]`}
           />
         </div>
