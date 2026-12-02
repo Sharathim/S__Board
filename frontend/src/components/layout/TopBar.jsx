@@ -221,12 +221,13 @@ export function TopBar() {
   }, [drawerOpen]);
 
   const isDashboard = location.pathname === "/dashboard";
+  const hideDesktopTopBar = isDashboard || location.pathname.startsWith("/projects");
 
   return (
     <>
       <header
         className={`w-full h-16 pl-4 pr-4 lg:pl-[266px] lg:pr-5 z-30 flex items-center justify-between gap-4 transition-all duration-300 bg-[var(--background)] shrink-0 select-none ${
-          isDashboard ? "lg:hidden" : ""
+          hideDesktopTopBar ? "lg:hidden" : ""
         }`}
       >
         {/* ── Left Brand: Mobile/Tablet only (Desktop uses expanded Sidebar) ── */}

@@ -30,16 +30,18 @@ export default function PageLayout() {
         {/* Main Content Area */}
         <main
           ref={pageContentRef}
-          className={`flex-1 relative z-10 page-content-animated px-4 lg:pl-[266px] lg:pr-4 ${
+          className={`flex-1 relative z-10 page-content-animated ${
             isProjectsWorkspace
-              ? "overflow-hidden flex flex-col pb-4"
-              : "overflow-y-auto pb-4"
+              ? "px-3.5 pb-3.5 lg:pt-3.5 lg:pl-[264px] lg:pr-3.5 overflow-hidden flex flex-col"
+              : "px-4 pb-4 lg:pl-[266px] lg:pr-4 overflow-y-auto"
           }`}
         >
           <div
-            className={`page-content-container max-w-none w-full ${
-              isProjectsWorkspace ? "flex-1 min-h-0 flex flex-col" : ""
-            }`}
+            className={
+              isProjectsWorkspace
+                ? "flex-1 min-h-0 w-full flex flex-col"
+                : "page-content-container max-w-none w-full"
+            }
           >
             <ErrorBoundary>
               <Outlet />

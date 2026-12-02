@@ -88,12 +88,12 @@ export default function ProjectsPage() {
 
   return (
     <>
-      <div className="flex-1 min-h-0 w-full rounded-[24px] border border-[#DCE8CE] bg-white shadow-[0_12px_36px_-14px_rgba(20,48,26,0.12)] overflow-hidden flex font-['Plus_Jakarta_Sans','Inter',sans-serif] select-none">
+      <div className="flex-1 min-h-0 w-full rounded-[24px] border border-[#DCE8CE] bg-white shadow-[0_12px_34px_-12px_rgba(20,48,26,0.10),0_2px_8px_rgba(20,48,26,0.04)] overflow-hidden flex font-['Plus_Jakarta_Sans','Inter',sans-serif] select-none">
         {/* ── LEFT: WHATSAPP CHAT LIST ── */}
         <aside
           className={`${
             selectedId ? "hidden md:flex" : "flex"
-          } w-full md:w-[320px] xl:w-[360px] border-r border-[#DCE8CE] bg-[#FBFDF8] flex-col shrink-0`}
+          } w-full md:w-[300px] xl:w-[332px] border-r border-[#DCE8CE] bg-[#FBFDF8] flex-col shrink-0`}
         >
           {/* Chat List Header */}
           <div className="h-[62px] px-4 border-b border-[#E6EFE0] flex items-center justify-between gap-2 shrink-0 bg-[#F7FAF3]">
@@ -192,7 +192,7 @@ export default function ProjectsPage() {
                     key={p.id}
                     type="button"
                     onClick={() => handleSelectChat(p.id)}
-                    className={`w-full px-3.5 py-3 flex items-center gap-3 text-left transition-colors cursor-pointer relative ${
+                    className={`w-full px-3.5 py-3 flex items-center gap-3 text-left transition-colors cursor-pointer relative focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#248D37]/40 ${
                       isSelected
                         ? "bg-[#E9F5DA]"
                         : "bg-transparent hover:bg-[#F3F7EE]"
