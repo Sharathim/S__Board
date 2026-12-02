@@ -1,326 +1,349 @@
-import { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { usePageTransition } from "../../context/TransitionContext";
-import {
-  listProjects, getProjectStats, deleteProject,
-} from "../../api/projects";
+import { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useParams } from "react-router-dom";
+import { listProjects } from "../../api/projects";
 import { useAuth } from "../../context/AuthContext";
 import { Spinner } from "../../components/ui/Spinner";
-import { EmptyState } from "../../components/ui/EmptyState";
-import { SearchFilter, StatusFilter } from "../../components/shared/SearchFilter";
-import { Pagination } from "../../components/shared/Pagination";
-import {
-  FolderKanban, Plus, Users,
-  MoreVertical, ExternalLink, Pencil, Trash2, MessageSquare, GraduationCap,
-  Clock,
-} from "lucide-react";
-import { format } from "date-fns";
-import { parseUTCDate } from "../../utils/dateUtils";
-import { Avatar } from "../../components/ui/Avatar";
-import BottomSheet from "../../mobile/layout/BottomSheet";
+import { Modal } from "../../components/ui/Modal";
+import { ProjectChatRoom } from "../../components/projects/ProjectChatRoom";
 import { ProjectFormCard } from "./ProjectWorkflowPage";
+import { parseUTCDate } from "../../utils/dateUtils";
+import { format, isToday, isYesterday } from "date-fns";
+import {
+  Search,
+  Plus,
+  MessageSquare,
+  Paperclip,
+  Users,
+  X,
+} from "lucide-react";
 
-const statusOptions = [
-  { value: "IN_PROGRESS", label: "In Progress", color: "#F05A2B" },
-  { value: "NOT_STARTED", label: "Not Started", color: "#9ca3af" },
-  { value: "REVIEW", label: "Review", color: "#A855F7" },
-  { value: "COMPLETED", label: "Completed", color: "#10b981" },
-  { value: "ON_HOLD", label: "On Hold", color: "#F59E0B" },
-  { value: "CANCELLED", label: "Cancelled", color: "#EF4444" },
+const STATUS_FILTERS = [
+  { value: "", label: "All" },
+  { value: "IN_PROGRESS", label: "Active", dot: "#248D37" },
+  { value: "REVIEW", label: "Review", dot: "#D97706" },
+  { value: "COMPLETED", label: "Done", dot: "#059669" },
+  { value: "NOT_STARTED", label: "New", dot: "#64748B" },
 ];
 
-const filterStatusOptions = [
-  { value: "IN_PROGRESS", label: "In Progress", color: "#F05A2B" },
-  { value: "COMPLETED", label: "Completed", color: "#10b981" },
-];
-
-// ─── Kebab dropdown ──────────────────────────────────────────────────────────
-function ProjectKebab({ project, isHOD }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  
-  const deleteMutation = useMutation({
-    mutationFn: deleteProject,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
-      queryClient.invalidateQueries({ queryKey: ["project-stats"] });
-    },
-  });
-
-  useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
-        className="p-2 rounded-xl hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-700"
-      >
-        <MoreVertical className="w-4 h-4" />
-      </button>
-
-      {open && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-9 z-50 min-w-[168px] rounded-2xl bg-white border border-gray-100 shadow-xl shadow-black/10 overflow-hidden py-1.5"
-        >
-          <button
-            onClick={() => { setOpen(false); navigate(`/projects/${project.id}`); }}
-            className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-          >
-            <ExternalLink className="w-4 h-4 text-[#F05A2B]" /> View Details
-          </button>
-          {isHOD && (
-            <>
-              <button
-                onClick={() => navigate(`/projects/${project.id}/workflow`)}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                <Pencil className="w-4 h-4 text-amber-555" /> Edit
-              </button>
-              <div className="my-1 border-t border-gray-100"/>
-              <button
-                onClick={() => { setOpen(false); if (window.confirm(`Delete "${project.name}"?`)) deleteMutation.mutate(project.id); }}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" /> Delete
-              </button>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const getStatusTheme = (status) => {
-  const map = {
-    NOT_STARTED: { bg:"bg-slate-100 text-slate-700 border border-slate-200", dot:"bg-slate-400"},
-    IN_PROGRESS: { bg:"bg-[#FFEEE9] text-[#F05A2B] border border-[#FFDBD2]", dot:"bg-[#F05A2B]"},
-    REVIEW: { bg:"bg-purple-50 text-purple-700 border border-purple-200", dot:"bg-purple-500"},
-    COMPLETED: { bg:"bg-emerald-50 text-emerald-700 border border-emerald-200", dot:"bg-emerald-500"},
-    ON_HOLD: { bg:"bg-amber-50 text-amber-700 border border-amber-200", dot:"bg-amber-500"},
-    CANCELLED: { bg:"bg-rose-50 text-rose-700 border border-rose-200", dot:"bg-rose-500"},
-  };
-  return map[status] || { bg:"bg-slate-100 text-slate-700 border border-slate-200", dot:"bg-slate-400"};
+const STATUS_DOTS = {
+  NOT_STARTED: "#64748B",
+  IN_PROGRESS: "#248D37",
+  REVIEW: "#D97706",
+  COMPLETED: "#059669",
+  ON_HOLD: "#EA580C",
+  LOW_ACTIVITY: "#E11D48",
+  CANCELLED: "#64748B",
 };
 
-// ─── Main Page Component ──────────────────────────────────────────────────────
-export default function ProjectsPage() {
-  const { user } = useAuth();
-  const isHOD = user?.role === "HOD";
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const { navigateWithTransition } = usePageTransition();
+function getInitials(name = "?") {
+  const parts = String(name).trim().split(" ");
+  return parts.length >= 2
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : parts[0].charAt(0).toUpperCase();
+}
 
-  const [page, setPage] = useState(1);
+function formatChatTime(isoStr) {
+  if (!isoStr) return "";
+  const d = parseUTCDate(isoStr);
+  if (isToday(d)) return format(d, "hh:mm a");
+  if (isYesterday(d)) return "Yesterday";
+  return format(d, "dd MMM");
+}
+
+function formatLastPreview(lastMessage) {
+  if (!lastMessage) return "No messages yet";
+  const sender = lastMessage.sender_name ? `${lastMessage.sender_name.split(" ")[0]}: ` : "";
+  const raw = lastMessage.content ? String(lastMessage.content).trim() : "";
+  let text = raw;
+  if (raw.startsWith("{") && raw.endsWith("}")) {
+    try {
+      const parsed = JSON.parse(raw);
+      text =
+        parsed.accomplishment ||
+        parsed.completed_this_week ||
+        parsed.summary ||
+        lastMessage.title ||
+        "";
+    } catch {
+      text = raw;
+    }
+  }
+  if (!text && lastMessage.title) text = lastMessage.title;
+  if (!text && lastMessage.has_attachment) return `${sender}Attachment`;
+  return `${sender}${text || "Update"}`;
+}
+
+export default function ProjectsPage() {
+  const { id: routeProjectId } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const isHOD = user?.role === "HOD";
+  const canCreateProject =
+    isHOD ||
+    (user?.role === "STUDENT" &&
+      user?.student?.forum_role?.toLowerCase() === "placement coordinator");
+
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState(routeProjectId ? Number(routeProjectId) : null);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
 
-  const openCreate = () => {
-    if (window.innerWidth < 768) {
-      setCreateSheetOpen(true);
-    } else {
-      navigate("/projects/new");
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 180);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
+    if (routeProjectId) {
+      setSelectedId(Number(routeProjectId));
+    }
+  }, [routeProjectId]);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["projects", { search: debouncedSearch, status }],
+    queryFn: () =>
+      listProjects({ page: 1, per_page: 100, search: debouncedSearch, status }).then(
+        (r) => r.data
+      ),
+  });
+
+  const projects = data?.projects || [];
+
+  // Auto-select first chat on desktop when none selected
+  useEffect(() => {
+    if (!selectedId && projects.length > 0 && window.innerWidth >= 768) {
+      setSelectedId(projects[0].id);
+    }
+  }, [selectedId, projects]);
+
+  const handleSelectChat = (projectId) => {
+    setSelectedId(projectId);
+    if (routeProjectId) {
+      navigate(`/projects/${projectId}`, { replace: true });
     }
   };
 
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearch(search);
-      setPage(1);
-    }, 200);
-    return () => clearTimeout(handler);
-  }, [search]);
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["projects", { page, search: debouncedSearch, status }],
-    queryFn: () => listProjects({ page, search: debouncedSearch, status, per_page: 10 }).then(r => r.data),
-  });
-
-  const canCreateProject = isHOD || (user?.role === "STUDENT" && user?.student?.forum_role?.toLowerCase() === "placement coordinator");
-
-  if (isLoading) return <div className="flex justify-center py-20"><Spinner /></div>;
-  const projects = data?.projects || [];
+  const handleDeleted = () => {
+    setSelectedId(null);
+    if (routeProjectId) {
+      navigate("/projects", { replace: true });
+    }
+    queryClient.invalidateQueries({ queryKey: ["projects"] });
+  };
 
   return (
-    <div className="space-y-5">
-      {/* ─── Premium Header & Actions (Using clamp padding & spacing) ─── */}
-      <div className="flex flex-row items-center justify-between gap-4 mb-4 flex-wrap">
-        <div>
-          <h1 className="font-black text-gray-900 tracking-tight leading-none"style={{ fontSize:"clamp(1.4rem, 2.5vw, 1.85rem)"}}>
-            Projects Registry
-          </h1>
-          <p className="text-gray-400 mt-1.5 font-medium"style={{ fontSize:"clamp(0.68rem, 1.1vw, 0.8rem)"}}>
-            Track allocations, status milestones, and latest department updates.
-          </p>
-        </div>
-        
-        {/* Filters */}
-        <div className="flex items-center gap-3">
-          <div className="w-40 sm:w-56">
-            <SearchFilter value={search} onChange={v => { setSearch(v); setPage(1); }} placeholder="Search projects..." />
+    <>
+      <div className="h-[calc(100vh-88px)] min-h-[520px] rounded-[24px] border border-[#DCE8CE] bg-white shadow-[0_12px_34px_-14px_rgba(20,48,26,0.12)] overflow-hidden flex font-['Plus_Jakarta_Sans','Inter',sans-serif] select-none">
+        {/* ── LEFT: WHATSAPP CHAT LIST ── */}
+        <aside
+          className={`${
+            selectedId ? "hidden md:flex" : "flex"
+          } w-full md:w-[310px] xl:w-[350px] border-r border-[#E2EBD9] bg-[#FBFDF8] flex-col shrink-0`}
+        >
+          {/* Chat List Header */}
+          <div className="h-[62px] px-4 border-b border-[#E6EFE0] flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2">
+              <h1 className="text-[18px] font-extrabold text-[#15241A] tracking-tight">
+                Projects
+              </h1>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EBF7DC] text-[#1D632B] border border-[#D4E9BC] tabular-nums">
+                {projects.length}
+              </span>
+            </div>
+
+            {canCreateProject && (
+              <button
+                type="button"
+                onClick={() => setCreateModalOpen(true)}
+                title="New Project Chat"
+                className="botanical-emerald-btn w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+              </button>
+            )}
           </div>
-          <StatusFilter value={status} onChange={v => { setStatus(v); setPage(1); }} options={filterStatusOptions} />
+
+          {/* Search & Status Filters */}
+          <div className="p-3 space-y-2.5 border-b border-[#E6EFE0] shrink-0">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[#647769] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search project chats..."
+                className="w-full bg-white border border-[#DCE8CE] focus:border-[#248D37] rounded-full py-2 pl-9 pr-8 text-xs font-medium text-[#15241A] placeholder:text-[#849589] focus:outline-none"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7A8D80] hover:text-[#15241A] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+              {STATUS_FILTERS.map((opt) => {
+                const active = status === opt.value;
+                return (
+                  <button
+                    key={opt.value || "all"}
+                    type="button"
+                    onClick={() => setStatus(opt.value)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 shrink-0 border transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#248D37] text-white border-[#196A29]"
+                        : "bg-white text-[#4D5F53] border-[#DCE8CE] hover:bg-[#EFF7E5]"
+                    }`}
+                  >
+                    {opt.dot && (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: active ? "#FFFFFF" : opt.dot }}
+                      />
+                    )}
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Scrollable Chat List */}
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#EDF3E6]">
+            {isLoading ? (
+              <div className="flex justify-center py-12">
+                <Spinner />
+              </div>
+            ) : projects.length === 0 ? (
+              <div className="py-16 px-4 text-center space-y-2">
+                <MessageSquare className="w-8 h-8 text-[#96AA9A] mx-auto" />
+                <p className="text-xs font-bold text-[#5E6F63]">No project chats</p>
+              </div>
+            ) : (
+              projects.map((p) => {
+                const isSelected = selectedId === p.id;
+                const dotColor = STATUS_DOTS[p.status] || "#248D37";
+                const lastTime = p.last_message?.created_at || p.updated_at;
+                const preview = formatLastPreview(p.last_message);
+                const memberCount = (p.members || []).length;
+
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleSelectChat(p.id)}
+                    className={`w-full px-3.5 py-3 flex items-center gap-3 text-left transition-colors cursor-pointer relative ${
+                      isSelected
+                        ? "bg-[#EBF7DC]"
+                        : "bg-transparent hover:bg-[#F3F7EE]"
+                    }`}
+                  >
+                    {isSelected && (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#248D37]" />
+                    )}
+
+                    {/* Avatar */}
+                    <div className="relative shrink-0">
+                      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#4AB45B] to-[#0E6620] text-white font-extrabold text-xs flex items-center justify-center shadow-2xs">
+                        {getInitials(p.name)}
+                      </div>
+                      <span
+                        className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#FBFDF8]"
+                        style={{ backgroundColor: dotColor }}
+                      />
+                    </div>
+
+                    {/* Chat Preview Info */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13.5px] font-bold text-[#15241A] truncate">
+                          {p.name}
+                        </span>
+                        <span className="text-[10.5px] font-semibold text-[#647769] shrink-0 tabular-nums">
+                          {formatChatTime(lastTime)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 mt-0.5">
+                        <span className="text-xs text-[#5E6F63] truncate flex items-center gap-1">
+                          {p.last_message?.has_attachment && (
+                            <Paperclip className="w-3 h-3 text-[#248D37] shrink-0" />
+                          )}
+                          <span className="truncate">{preview}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/90 border border-[#DCE8CE] text-[#425448] shrink-0">
+                          <Users className="w-2.5 h-2.5 text-[#248D37]" />
+                          {memberCount}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* ── RIGHT: WHATSAPP CHAT ROOM ── */}
+        <div
+          className={`${
+            selectedId ? "flex" : "hidden md:flex"
+          } flex-1 min-w-0 h-full`}
+        >
+          {selectedId ? (
+            <ProjectChatRoom
+              projectId={selectedId}
+              isMobile={false}
+              onBack={() => setSelectedId(null)}
+              onDeleted={handleDeleted}
+            />
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center bg-[#F2F6EC] text-center p-6 space-y-3">
+              <div className="w-16 h-16 rounded-full bg-[#EBF7DC] border border-[#D4E9BC] flex items-center justify-center text-[#1E6E2D]">
+                <MessageSquare className="w-7 h-7" />
+              </div>
+              <h2 className="text-base font-extrabold text-[#15241A]">
+                Select a project chat
+              </h2>
+              {canCreateProject && projects.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCreateModalOpen(true)}
+                  className="botanical-emerald-btn px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" /> Create Project
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* ─── Upgraded Projects Table ─── */}
-      {projects.length === 0 ? (
-        <EmptyState
-          icon={FolderKanban}
-          title="No projects found"
-          description="Create a new project to get started."
-        />
-      ) : (
-        <div className="overflow-x-auto rounded-[24px] border border-gray-200/80 bg-white shadow-sm">
-          <table className="w-full text-left border-collapse min-w-[950px]">
-            <thead>
-              <tr className="border-b border-gray-200/80 bg-gray-50/50 text-gray-400 uppercase tracking-widest font-extrabold"style={{ fontSize:"clamp(9px, 1.1vw, 10.5px)"}}>
-                <th className="py-4 px-6">Project Name</th>
-                <th className="py-4 px-5">Faculty</th>
-                <th className="py-4 px-5">Forum Member</th>
-                <th className="py-4 px-5">Students</th>
-                <th className="py-4 px-5">Status</th>
-                <th className="py-4 px-5">Last Updated</th>
-                <th className="py-4 px-6 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {projects.map((project, idx) => {
-                const facultyMembers = project.members?.filter(m => m.role_in_project === "faculty") || [];
-                const forumMembers = project.members?.filter(m => m.role_in_project === "forum_member") || [];
-                const studentMembers = project.members?.filter(m => m.role_in_project === "student") || [];
-                
-                const indexVal = (page - 1) * 10 + idx + 1;
-
-                return (
-                  <tr
-                    key={project.id}
-                    onClick={() => navigateWithTransition(`/projects/${project.id}`, project.name, FolderKanban)}
-                    className="hover:bg-slate-50/60 cursor-pointer transition-all duration-150"
-                  >
-                    {/* Project Name (Index styled as a rounded pill) */}
-                    <td className="px-6" style={{ paddingTop: "clamp(12px, 1.8vw, 17px)", paddingBottom: "clamp(12px, 1.8vw, 17px)" }}>
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-orange-50 text-[#F05A2B] flex items-center justify-center shrink-0 font-mono text-[11px] font-bold border border-orange-100/30">
-                          {indexVal}
-                        </div>
-                        <span className="font-bold text-gray-900 hover:text-[#F05A2B] transition-colors leading-tight line-clamp-1 max-w-[240px]"style={{ fontSize:"clamp(12.5px, 1.4vw, 14px)"}}>
-                          {project.name}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* Faculty Advisor */}
-                    <td className="px-5 text-xs font-semibold text-slate-700">
-                      {facultyMembers.length > 0 ? (
-                        <div className="flex items-center gap-1.5 py-1 px-2.5 rounded-full bg-indigo-50/50 text-[#6366F1] border border-indigo-100/30 w-fit">
-                          <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                          <span>{facultyMembers.map(m => m.name).join(", ")}</span>
-                        </div>
-                      ) : (
-                        <span className="text-gray-400">—</span>
-                      )}
-                    </td>
-
-                    {/* Forum Coordinator */}
-                    <td className="px-5 text-xs font-semibold text-slate-700">
-                      {forumMembers.length > 0 ? (
-                        <div className="flex items-center gap-1.5 py-1 px-2.5 rounded-full bg-amber-50/50 text-amber-600 border border-amber-100/30 w-fit">
-                          <MessageSquare className="w-3.5 h-3.5 shrink-0 animate-pulse" />
-                          <span>{forumMembers.map(m => m.name).join(", ")}</span>
-                        </div>
-                      ) : (
-                        <span className="text-gray-400">—</span>
-                      )}
-                    </td>
-
-                    {/* Students Team */}
-                    <td className="px-5 text-xs font-semibold text-slate-700">
-                      {studentMembers.length > 0 ? (
-                        <div className="flex items-center gap-1.5 py-1 px-2.5 rounded-full bg-emerald-50/50 text-emerald-600 border border-emerald-100/30 w-fit">
-                          <Users className="w-3.5 h-3.5 shrink-0" />
-                          <span>{studentMembers.map(m => m.name).join(", ")}</span>
-                        </div>
-                      ) : (
-                        <span className="text-gray-400">—</span>
-                      )}
-                    </td>
-
-                    {/* Status Pill */}
-                    <td className="px-5">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${getStatusTheme(project.status).bg}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${getStatusTheme(project.status).dot}`} />
-                        {project.status.replace("_", " ")}
-                      </span>
-                    </td>
-
-                    {/* Last Updated */}
-                    <td className="px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-3.5 h-3.5 text-gray-400" />
-                        <div>
-                          <div className="font-bold text-gray-800">{format(parseUTCDate(project.updated_at),"dd MMM, yyyy")}</div>
-                          <div className="text-[10px] font-medium text-gray-400 mt-0.5">{format(parseUTCDate(project.updated_at), "hh:mm a")}</div>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Action dropdown */}
-                    <td className="px-6 text-center" onClick={e => e.stopPropagation()}>
-                      <ProjectKebab
-                        project={project}
-                        isHOD={isHOD || canCreateProject}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Pagination */}
-      {projects.length > 0 && (
-        <div className="pt-2">
-          <Pagination page={data?.page || 1} pages={data?.pages || 1} onPageChange={setPage} />
-        </div>
-      )}
-
-
-      {/* Floating Plus Button for Project Creation (Terracotta Orange themed) */}
-      {canCreateProject && createPortal(
-        <button
-          onClick={openCreate}
-          className="fixed bottom-6 right-6 z-[90] w-14 h-14 rounded-full bg-gradient-to-r from-[#F05A2B] to-[#C93D14] text-white flex items-center justify-center shadow-xl shadow-orange-500/30 hover:shadow-orange-500/40 hover:scale-105 active:scale-95 transition-all cursor-pointer"
-          title="Create New Project"
-        >
-          <Plus className="w-6 h-6" />
-        </button>,
-        document.body
-      )}
-
-      {/* Mobile Project Creation Bottom Sheet */}
-      <BottomSheet
-        open={createSheetOpen}
-        onClose={() => setCreateSheetOpen(false)}
+      {/* Create Project Modal */}
+      <Modal
+        open={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        hideHeader
+        size="lg"
       >
         <ProjectFormCard
-          onSuccess={() => setCreateSheetOpen(false)}
-          onCancel={() => setCreateSheetOpen(false)}
+          onCancel={() => setCreateModalOpen(false)}
+          onSuccess={(created) => {
+            setCreateModalOpen(false);
+            queryClient.invalidateQueries({ queryKey: ["projects"] });
+            queryClient.invalidateQueries({ queryKey: ["project-stats"] });
+            if (created?.id) setSelectedId(created.id);
+          }}
         />
-      </BottomSheet>
-    </div>
+      </Modal>
+    </>
   );
 }

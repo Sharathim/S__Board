@@ -27,6 +27,7 @@ def _serialize_project(project):
 
     last_msg = project.messages.filter_by(is_deleted=False).order_by(
         ProjectMessage.created_at.desc()).first()
+    msg_count = project.messages.filter_by(is_deleted=False).count()
 
     creator = User.query.get(project.created_by) if project.created_by else None
 
@@ -38,6 +39,16 @@ def _serialize_project(project):
         "created_at": project.created_at.isoformat(),
         "updated_at": project.updated_at.isoformat(),
         "last_message_time": project.last_message_time().isoformat(),
+        "message_count": msg_count,
+        "last_message": {
+            "id": last_msg.id,
+            "title": last_msg.title,
+            "content": last_msg.content,
+            "sender_name": last_msg.sender.name if last_msg.sender else "Unknown",
+            "sender_role": last_msg.sender.role.value if last_msg.sender else None,
+            "has_attachment": bool(last_msg.attachment_url),
+            "created_at": last_msg.created_at.isoformat(),
+        } if last_msg else None,
         "created_by": {
             "id": creator.id,
             "name": creator.name,
@@ -330,12 +341,13 @@ def get_messages(project_id):
         return jsonify({"error": "Access denied"}), 403
 
     page = request.args.get("page", 1, type=int)
+    per_page = min(request.args.get("per_page", 100, type=int), 200)
     msgs = project.messages.order_by(ProjectMessage.created_at.asc()).paginate(
-        page=page, per_page=50, error_out=False
+        page=page, per_page=per_page, error_out=False
     )
 
     return jsonify({
-        "messages": [_serialize_message(m) for m in msgs.items],
+        "messages": [_serialize_message(m, g.current_user) for m in msgs.items],
         "total": msgs.total,
         "pages": msgs.pages,
     })
@@ -349,11 +361,6 @@ def post_message(project_id):
 
     if not _is_project_member(project, user):
         return jsonify({"error": "Access denied"}), 403
-
-    # Only STUDENT members can post progress updates.
-    # HOD and Faculty should use the feedback/comment system instead.
-    if user.role in (UserRole.HOD, UserRole.FACULTY):
-        return jsonify({"error": "HOD and Faculty cannot post progress updates. Use the feedback system to comment on existing posts."}), 403
 
     title = request.form.get("title", "").strip()
     content = request.form.get("content", "").strip()
@@ -440,7 +447,7 @@ def edit_message(project_id, message_id):
 def delete_message(project_id, message_id):
     msg = ProjectMessage.query.filter_by(id=message_id, project_id=project_id).first_or_404()
 
-    if msg.sender_id != g.current_user.id:
+    if msg.sender_id != g.current_user.id and g.current_user.role != UserRole.HOD:
         return jsonify({"error": "Cannot delete others' messages"}), 403
     if msg.is_deleted:
         return jsonify({"error": "Already deleted"}), 400

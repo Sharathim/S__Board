@@ -1,7 +1,14 @@
 import { useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 
-export function useSocket(projectId, onNewMessage, onMessageUpdated, onMessageDeleted) {
+export function useSocket(
+  projectId,
+  onNewMessage,
+  onMessageUpdated,
+  onMessageDeleted,
+  onProgressComment,
+  onCommentReaction
+) {
   const socketRef = useRef(null);
 
   useEffect(() => {
@@ -15,26 +22,38 @@ export function useSocket(projectId, onNewMessage, onMessageUpdated, onMessageDe
     }
 
     return () => {
-      if (projectId) {
+      if (projectId && socketRef.current) {
         socketRef.current.emit("leave_project", { project_id: projectId });
       }
-      socketRef.current.disconnect();
+      socketRef.current?.disconnect();
     };
   }, [projectId]);
 
   useEffect(() => {
     if (!socketRef.current || !projectId) return;
 
-    socketRef.current.on(`new_message_${projectId}`, onNewMessage);
-    socketRef.current.on(`message_updated_${projectId}`, onMessageUpdated);
-    socketRef.current.on(`message_deleted_${projectId}`, onMessageDeleted);
+    const socket = socketRef.current;
+    if (onNewMessage) socket.on(`new_message_${projectId}`, onNewMessage);
+    if (onMessageUpdated) socket.on(`message_updated_${projectId}`, onMessageUpdated);
+    if (onMessageDeleted) socket.on(`message_deleted_${projectId}`, onMessageDeleted);
+    if (onProgressComment) socket.on(`progress_comment_${projectId}`, onProgressComment);
+    if (onCommentReaction) socket.on(`comment_reaction_${projectId}`, onCommentReaction);
 
     return () => {
-      socketRef.current.off(`new_message_${projectId}`);
-      socketRef.current.off(`message_updated_${projectId}`);
-      socketRef.current.off(`message_deleted_${projectId}`);
+      socket.off(`new_message_${projectId}`);
+      socket.off(`message_updated_${projectId}`);
+      socket.off(`message_deleted_${projectId}`);
+      socket.off(`progress_comment_${projectId}`);
+      socket.off(`comment_reaction_${projectId}`);
     };
-  }, [projectId, onNewMessage, onMessageUpdated, onMessageDeleted]);
+  }, [
+    projectId,
+    onNewMessage,
+    onMessageUpdated,
+    onMessageDeleted,
+    onProgressComment,
+    onCommentReaction,
+  ]);
 
   return socketRef;
 }
