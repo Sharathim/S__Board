@@ -17,6 +17,7 @@ import { parseUTCDate } from "../../../utils/dateUtils";
 import MobileStatGrid, { MobileStatCell } from "../../components/MobileStatGrid";
 import MobileCard from "../../components/MobileCard";
 import MobileSectionHeader from "../../components/MobileSectionHeader";
+import { DashboardHeroBanner } from "../../../components/ui/DashboardHeroBanner";
 import {
   FolderKanban,
   CheckCircle,
@@ -213,49 +214,48 @@ export default function MobileDashboardPage() {
     completed: "bg-emerald-50 text-emerald-700",
   };
 
-  return (
-    <div className="mobile-fade-in pb-6 space-y-5 font-['Plus_Jakarta_Sans','Inter',sans-serif]">
-      {/* Greeting */}
-      <div className="pt-1">
-        <h1 className="text-xl font-extrabold text-[#15241A] tracking-tight leading-tight">
-          {getGreeting()}, {user?.name?.split(" ")[0] ?? "Admin"}
-        </h1>
-        <p className="text-[10.5px] font-bold text-[#607266] uppercase tracking-[0.08em] mt-1">
-          {new Date().toLocaleDateString("en-IN", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-          })}
-        </p>
-      </div>
+  const formattedDate = new Date().toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
 
-      {/* Botanical Emerald Hero Stat Card */}
+  return (
+    <div className="mobile-fade-in pb-6 space-y-4 font-['Plus_Jakarta_Sans','Inter',sans-serif]">
+      {/* Botanical Mobile Hero Card (Matches Mobile Reference) */}
+      <DashboardHeroBanner
+        variant="mobile"
+        greeting={getGreeting()}
+        firstName={user?.name?.split(" ")[0] ?? "Admin"}
+        dateLabel={formattedDate}
+      />
+
+      {/* Compact Active WIP Strip */}
       <div
         onClick={() => navigate("/projects")}
-        className="mobile-tappable rounded-2xl p-4 relative overflow-hidden"
+        className="mobile-tappable rounded-2xl px-4 py-3 relative overflow-hidden flex items-center justify-between"
         style={{
           background: "linear-gradient(145deg, #4AB45B 0%, #248D37 48%, #0E6620 100%)",
           boxShadow:
-            "0 10px 24px -6px rgba(16, 108, 35, 0.42), inset 0 1px 0 rgba(255,255,255,0.35)",
+            "0 8px 20px -6px rgba(16, 108, 35, 0.38), inset 0 1px 0 rgba(255,255,255,0.35)",
         }}
       >
-        <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/15 blur-2xl pointer-events-none" />
-        <div className="relative flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/20 flex items-center justify-center shrink-0">
+            <FolderKanban className="w-5 h-5 text-white" />
+          </div>
           <div>
             <p className="text-[10px] font-bold uppercase tracking-widest text-white/85">
               Active Projects
             </p>
-            <p className="text-3xl font-black text-white leading-none mt-1 tabular-nums">
-              {activeWip}
+            <p className="text-[11px] font-semibold text-white/80">
+              {activeWip} of {total} total
             </p>
-            <p className="text-[10.5px] font-semibold text-white/80 mt-1.5">
-              of {total} total
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-white/20 border border-white/20 flex items-center justify-center">
-            <FolderKanban className="w-6 h-6 text-white" />
           </div>
         </div>
+        <p className="text-3xl font-black text-white leading-none tabular-nums">
+          {activeWip}
+        </p>
       </div>
 
       {/* 2x2 Stats Grid */}

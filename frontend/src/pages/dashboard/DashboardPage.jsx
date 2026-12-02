@@ -36,6 +36,7 @@ import { usePageTransition } from "../../context/TransitionContext";
 import { useAuth } from "../../context/AuthContext";
 import { useNotificationContext } from "../../context/NotificationContext";
 import { NotificationsPanel } from "../../components/layout/NotificationsPanel";
+import { DashboardHeroBanner } from "../../components/ui/DashboardHeroBanner";
 import MailComposerModal from "./MailComposerModal";
 import { parseUpdateContent } from "../../utils/updateContent";
 import { parseUTCDate } from "../../utils/dateUtils";
@@ -427,70 +428,64 @@ export default function DashboardPage() {
     );
   }
 
+  const formattedDate = new Date().toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+  const actionBox = (
+    <div className="botanical-action-box p-1 flex items-center gap-1 relative">
+      <button
+        type="button"
+        onClick={() => setIsMailModalOpen(true)}
+        className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+        title="Compose Department Mail"
+        aria-label="Compose Department Mail"
+      >
+        <Mail className="w-[18px] h-[18px] stroke-[1.9]" />
+      </button>
+
+      <div className="w-px h-5 bg-[#DCE8CE]" />
+
+      <div className="relative flex items-center">
+        <button
+          id="navbar-notif-btn"
+          type="button"
+          onClick={() => setNotifOpen((o) => !o)}
+          className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+          title="Notifications"
+          aria-label="Notifications"
+        >
+          <Bell
+            className={`w-[18px] h-[18px] stroke-[1.9] ${
+              unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""
+            }`}
+          />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#1F7D31] text-[9px] px-1 shadow-sm border-2 border-[#FBFDF8]">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </button>
+        <NotificationsPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
+      </div>
+    </div>
+  );
+
   return (
     <>
       {/* ── Root: Naturally Scrollable Botanical Kanban Dashboard ── */}
-      <div className="pt-6 pb-6 space-y-5 select-none font-['Plus_Jakarta_Sans','Inter',sans-serif]">
+      <div className="pt-3.5 pb-6 space-y-5 select-none font-['Plus_Jakarta_Sans','Inter',sans-serif]">
         {/* ═══════════════════════════════════════════════════
-             ROW 1 — Hero Section + Unified Email & Notification Box
+             ROW 1 — Botanical 3D Hero Banner + Unified Mail/Bell Box
            ═══════════════════════════════════════════════════ */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="flex items-start sm:items-center justify-between gap-3"
-        >
-          <div className="min-w-0">
-            <h1 className="text-[22px] sm:text-[26px] md:text-[30px] font-extrabold text-[#15241A] tracking-[-0.03em] leading-tight truncate">
-              {getGreeting()}, {user?.name?.split(" ")[0] ?? "Administrator"}
-            </h1>
-            <p className="text-[11px] sm:text-[11.5px] font-semibold text-[#607266] mt-1 uppercase tracking-[0.08em]">
-              {new Date().toLocaleDateString("en-IN", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}
-            </p>
-          </div>
-
-          {/* Unified Email & Notification Box inside Dashboard View */}
-          <div className="botanical-action-box p-1 flex items-center gap-1 shrink-0 relative">
-            <button
-              type="button"
-              onClick={() => setIsMailModalOpen(true)}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
-              title="Compose Department Mail"
-              aria-label="Compose Department Mail"
-            >
-              <Mail className="w-[18px] h-[18px] stroke-[1.9]" />
-            </button>
-
-            <div className="w-px h-5 bg-[#DCE8CE]" />
-
-            <div className="relative flex items-center">
-              <button
-                id="navbar-notif-btn"
-                type="button"
-                onClick={() => setNotifOpen((o) => !o)}
-                className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
-                title="Notifications"
-                aria-label="Notifications"
-              >
-                <Bell
-                  className={`w-[18px] h-[18px] stroke-[1.9] ${
-                    unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""
-                  }`}
-                />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#1F7D31] text-[9px] px-1 shadow-sm border-2 border-[#FBFDF8]">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </button>
-              <NotificationsPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
-            </div>
-          </div>
-        </motion.div>
+        <DashboardHeroBanner
+          greeting={getGreeting()}
+          firstName={user?.name?.split(" ")[0] ?? "Administrator"}
+          dateLabel={formattedDate}
+          rightSlot={actionBox}
+        />
 
         {/* ═══════════════════════════════════════════════════
              ROW 2 — 4 Botanical KPI Cards
