@@ -23,39 +23,35 @@ import { ProjectFormCard } from "../../pages/projects/ProjectWorkflowPage";
 import { parseUTCDate } from "../../utils/dateUtils";
 import { format, isToday, isYesterday } from "date-fns";
 import {
+  STATUS_META,
+  getInitials,
+  getProjectAvatarStyle,
+  getSenderColor,
+  WHATSAPP_WALLPAPER_STYLE,
+} from "./chatTheme";
+import {
   ArrowLeft,
-  Send,
+  SendHorizontal,
   Paperclip,
   X,
   CheckCheck,
   MoreVertical,
-  Users,
   Info,
-  Map,
   Edit2,
   Trash2,
   Eye,
   Download,
   FileText,
   File,
-  Image as ImageIcon,
-  MessageSquare,
   CheckCircle,
   Flag,
   ExternalLink,
   Smile,
   Reply,
+  Search,
+  ChevronDown,
+  PanelRightClose,
 } from "lucide-react";
-
-const STATUS_META = {
-  NOT_STARTED: { label: "Backlog", dot: "#64748B", chip: "bg-slate-100 text-slate-700 border-slate-200" },
-  IN_PROGRESS: { label: "In Progress", dot: "#248D37", chip: "bg-[#EBF7DC] text-[#1D632B] border-[#CBE2B8]" },
-  REVIEW: { label: "In Review", dot: "#D97706", chip: "bg-amber-50 text-amber-800 border-amber-200" },
-  COMPLETED: { label: "Completed", dot: "#059669", chip: "bg-emerald-50 text-emerald-800 border-emerald-200" },
-  ON_HOLD: { label: "On Hold", dot: "#EA580C", chip: "bg-orange-50 text-orange-800 border-orange-200" },
-  LOW_ACTIVITY: { label: "Low Activity", dot: "#E11D48", chip: "bg-rose-50 text-rose-700 border-rose-200" },
-  CANCELLED: { label: "Cancelled", dot: "#64748B", chip: "bg-slate-100 text-slate-600 border-slate-200" },
-};
 
 const STATUS_OPTIONS = [
   { value: "IN_PROGRESS", label: "In Progress" },
@@ -66,6 +62,7 @@ const STATUS_OPTIONS = [
 ];
 
 const REACTION_EMOJIS = ["👍", "❤️", "🔥"];
+const QUICK_EMOJIS = ["👍", "✅", "🔥", "🚀", "👏", "📌", "🎉", "💡", "⚡", "👀", "🙌", "❤️"];
 
 function getFileExt(name) {
   if (!name) return "";
@@ -76,13 +73,6 @@ function isImageExt(ext) {
 }
 function isPdfExt(ext) {
   return ext === "pdf";
-}
-
-function getInitials(name = "?") {
-  const parts = String(name).trim().split(" ");
-  return parts.length >= 2
-    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-    : parts[0].charAt(0).toUpperCase();
 }
 
 function formatDateDivider(isoStr) {
@@ -119,7 +109,7 @@ function parseChatMessageContent(rawContent) {
   return { text: rawContent, percentage: null, structuredTitle: "" };
 }
 
-function AvatarBadge({ name = "?", picture, size = "md" }) {
+function AvatarBadge({ name = "?", picture, size = "md", seed = 0 }) {
   const sizes = {
     xs: "w-6 h-6 text-[9px]",
     sm: "w-7 h-7 text-[10px]",
@@ -138,10 +128,28 @@ function AvatarBadge({ name = "?", picture, size = "md" }) {
   }
   return (
     <div
-      className={`${cls} rounded-full bg-gradient-to-br from-[#3B9A48] to-[#135F22] text-white font-bold flex items-center justify-center shrink-0`}
+      className={`${cls} rounded-full text-white font-bold flex items-center justify-center shrink-0 shadow-2xs`}
+      style={getProjectAvatarStyle(seed)}
     >
       {getInitials(name)}
     </div>
+  );
+}
+
+function HighlightText({ text, query }) {
+  const q = query ? query.trim() : "";
+  if (!q || !text) return text;
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = String(text).split(new RegExp(`(${escaped})`, "gi"));
+  const lowerQ = q.toLowerCase();
+  return parts.map((part, i) =>
+    part.toLowerCase() === lowerQ ? (
+      <mark key={i} className="bg-[#FEF08A] text-[#15241A] rounded px-0.5">
+        {part}
+      </mark>
+    ) : (
+      part
+    )
   );
 }
 
@@ -232,7 +240,7 @@ function AttachmentPreviewModal({ attachment, onClose }) {
   );
 }
 
-/* ─── Group Info / Roadmap / Media Drawer Content ────────────────────────── */
+/* ─── Group Info / Roadmap / Media Content ───────────────────────────────── */
 function GroupInfoContent({
   project,
   messages,
@@ -247,6 +255,10 @@ function GroupInfoContent({
   const [infoTab, setInfoTab] = useState(defaultTab);
   const members = project?.members || [];
   const statusInfo = STATUS_META[project?.status] || STATUS_META.IN_PROGRESS;
+
+  useEffect(() => {
+    setInfoTab(defaultTab);
+  }, [defaultTab]);
 
   const mediaAttachments = useMemo(() => {
     const list = [];
@@ -284,10 +296,10 @@ function GroupInfoContent({
 
   return (
     <div className="space-y-4 font-['Plus_Jakarta_Sans','Inter',sans-serif]">
-      {/* Sub-tabs */}
-      <div className="flex items-center gap-1 p-1 rounded-full bg-[#EFF4E8] border border-[#DCE8CE]">
+      {/* Segmented Sub-tabs */}
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#EEF4E7] border border-[#DCE8CE]">
         {[
-          { key: "info", label: "Group Info" },
+          { key: "info", label: "Overview" },
           { key: "media", label: `Media (${mediaAttachments.length})` },
           { key: "milestones", label: `Milestones (${milestones.length})` },
         ].map((t) => (
@@ -295,10 +307,10 @@ function GroupInfoContent({
             key={t.key}
             type="button"
             onClick={() => setInfoTab(t.key)}
-            className={`flex-1 py-1.5 px-2.5 rounded-full text-[11.5px] font-bold transition-all cursor-pointer ${
+            className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer truncate ${
               infoTab === t.key
-                ? "bg-[#248D37] text-white shadow-sm"
-                : "text-[#4D5F53] hover:text-[#15241A]"
+                ? "bg-white text-[#176B2A] shadow-xs border border-[#DCE8CE]"
+                : "text-[#54665A] hover:text-[#15241A]"
             }`}
           >
             {t.label}
@@ -310,14 +322,26 @@ function GroupInfoContent({
         <div className="space-y-4">
           {/* Header summary */}
           <div className="p-4 rounded-2xl bg-[#F7FAF3] border border-[#DCE8CE] text-center space-y-2">
-            <div className="w-14 h-14 mx-auto rounded-full bg-gradient-to-br from-[#4AB45B] to-[#0E6620] text-white font-black text-xl flex items-center justify-center shadow-sm">
+            <div
+              className="w-16 h-16 mx-auto rounded-full text-white font-black text-xl flex items-center justify-center shadow-sm"
+              style={getProjectAvatarStyle(project.id)}
+            >
               {getInitials(project.name)}
             </div>
-            <h3 className="text-base font-extrabold text-[#15241A]">{project.name}</h3>
+            <div>
+              <h3 className="text-[15px] font-extrabold text-[#15241A]">{project.name}</h3>
+              {project.created_by && (
+                <p className="text-[11px] font-medium text-[#647769] mt-0.5">
+                  Created by {project.created_by.name}
+                </p>
+              )}
+            </div>
             {project.description && (
-              <p className="text-xs text-[#5E6F63] leading-relaxed">{project.description}</p>
+              <p className="text-xs text-[#4F6255] leading-relaxed bg-white/80 rounded-xl p-2.5 border border-[#E5EEDB] text-left">
+                {project.description}
+              </p>
             )}
-            <div className="pt-1 flex items-center justify-center gap-2 flex-wrap">
+            <div className="pt-0.5 flex items-center justify-center gap-2 flex-wrap">
               <span
                 className={`inline-flex items-center gap-1.5 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border ${statusInfo.chip}`}
               >
@@ -327,22 +351,17 @@ function GroupInfoContent({
                 />
                 {statusInfo.label}
               </span>
-              {project.created_by && (
-                <span className="text-[11px] font-medium text-[#647769]">
-                  Created by {project.created_by.name}
-                </span>
-              )}
             </div>
           </div>
 
           {/* Stage Switcher for HOD */}
           {isHOD && (
-            <div className="p-3.5 rounded-2xl bg-white border border-[#DCE8CE] flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-[#15241A]">Stage</span>
+            <div className="p-3 rounded-2xl bg-white border border-[#DCE8CE] flex items-center justify-between gap-3">
+              <span className="text-xs font-bold text-[#15241A]">Project Stage</span>
               <select
                 value={project.status}
                 onChange={(e) => onStatusChange(e.target.value)}
-                className="text-xs font-bold text-[#1D632B] bg-[#EBF7DC] border border-[#CBE2B8] rounded-xl px-3 py-1.5 focus:outline-none cursor-pointer"
+                className="text-xs font-bold text-[#1D632B] bg-[#EBF7DC] border border-[#CBE2B8] rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer"
               >
                 {STATUS_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -355,17 +374,22 @@ function GroupInfoContent({
 
           {/* Participants */}
           <div className="space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#5E6F63] px-1">
-              Participants ({members.length})
+            <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#5E6F63] px-1">
+              Group Members ({members.length})
             </div>
-            <div className="space-y-1.5 max-h-[260px] overflow-y-auto pr-0.5">
+            <div className="space-y-1.5 max-h-[250px] overflow-y-auto pr-0.5">
               {members.map((m, idx) => (
                 <div
                   key={m.id || idx}
-                  className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-[#E3ECD9]"
+                  className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-white border border-[#E3ECD9]"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <AvatarBadge name={m.name} picture={m.profile_picture} size="sm" />
+                    <AvatarBadge
+                      name={m.name}
+                      picture={m.profile_picture}
+                      size="sm"
+                      seed={m.id || idx}
+                    />
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#15241A] truncate">{m.name}</p>
                       <p className="text-[10px] text-[#647769] capitalize">
@@ -390,7 +414,7 @@ function GroupInfoContent({
                 className="flex-1 py-2.5 px-3 rounded-xl bg-[#EFF7E5] hover:bg-[#E1F1D0] border border-[#D4E9BC] text-[#1D632B] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Edit2 className="w-3.5 h-3.5" />
-                Edit Project
+                Edit Group
               </button>
               {isHOD && (
                 <button
@@ -408,9 +432,9 @@ function GroupInfoContent({
       )}
 
       {infoTab === "media" && (
-        <div className="space-y-2 max-h-[380px] overflow-y-auto pr-0.5">
+        <div className="space-y-2 max-h-[420px] overflow-y-auto pr-0.5">
           {mediaAttachments.length === 0 ? (
-            <p className="text-xs text-[#647769] text-center py-8">No shared files yet</p>
+            <p className="text-xs text-[#647769] text-center py-10">No shared media or files yet</p>
           ) : (
             mediaAttachments.map((att, idx) => {
               const ext = getFileExt(att.name);
@@ -419,17 +443,17 @@ function GroupInfoContent({
                 <div
                   key={idx}
                   onClick={() => onPreviewAttachment(att)}
-                  className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-[#E3ECD9] hover:border-[#BFE0AD] cursor-pointer"
+                  className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-[#E3ECD9] hover:border-[#BFE0AD] cursor-pointer transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {isImg ? (
                       <img
                         src={att.url}
                         alt={att.name}
-                        className="w-9 h-9 rounded-lg object-cover border border-[#DCE8CE] shrink-0"
+                        className="w-10 h-10 rounded-lg object-cover border border-[#DCE8CE] shrink-0"
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded-lg bg-[#EFF7E5] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-lg bg-[#EFF7E5] flex items-center justify-center shrink-0">
                         <FileText className="w-4 h-4 text-[#1E6E2D]" />
                       </div>
                     )}
@@ -451,9 +475,9 @@ function GroupInfoContent({
       )}
 
       {infoTab === "milestones" && (
-        <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-0.5">
+        <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-0.5">
           {milestones.length === 0 ? (
-            <p className="text-xs text-[#647769] text-center py-8">No milestones logged yet</p>
+            <p className="text-xs text-[#647769] text-center py-10">No milestones logged yet</p>
           ) : (
             milestones.map((m, idx) => (
               <div
@@ -503,9 +527,12 @@ export function ProjectChatRoom({
   const [editingMsg, setEditingMsg] = useState(null);
   const [replyTargetMsgId, setReplyTargetMsgId] = useState(null);
   const [replyText, setReplyText] = useState("");
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const [sendError, setSendError] = useState("");
 
-  // UI states
+  // Search & UI states
+  const [chatSearchOpen, setChatSearchOpen] = useState(false);
+  const [chatSearchQuery, setChatSearchQuery] = useState("");
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoDefaultTab, setInfoDefaultTab] = useState("info");
   const [editProjectOpen, setEditProjectOpen] = useState(false);
@@ -514,7 +541,9 @@ export function ProjectChatRoom({
   const [previewAttachment, setPreviewAttachment] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeBubbleMenuId, setActiveBubbleMenuId] = useState(null);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
 
+  const scrollContainerRef = useRef(null);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
@@ -537,7 +566,7 @@ export function ProjectChatRoom({
 
   const messages = messagesData?.messages || [];
 
-  // Reset composer when switching chats
+  // Reset states when switching chats
   useEffect(() => {
     setMessageText("");
     setMilestoneMode(false);
@@ -547,13 +576,17 @@ export function ProjectChatRoom({
     setEditingMsg(null);
     setReplyTargetMsgId(null);
     setReplyText("");
+    setEmojiOpen(false);
     setSendError("");
+    setChatSearchOpen(false);
+    setChatSearchQuery("");
     setInfoOpen(false);
     setMenuOpen(false);
     setActiveBubbleMenuId(null);
+    if (textareaRef.current) textareaRef.current.style.height = "auto";
   }, [projectId]);
 
-  // Auto scroll to bottom on messages load / new message
+  // Auto scroll to bottom on initial load or new message
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, projectId]);
@@ -563,10 +596,27 @@ export function ProjectChatRoom({
     const close = () => {
       setMenuOpen(false);
       setActiveBubbleMenuId(null);
+      setEmojiOpen(false);
     };
     window.addEventListener("click", close);
     return () => window.removeEventListener("click", close);
   }, []);
+
+  // Track scroll position for Scroll-to-Bottom FAB
+  const handleMessagesScroll = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollBottom(distanceFromBottom > 140);
+  };
+
+  // Auto-grow textarea height smoothly
+  const handleTextareaChange = (e) => {
+    setMessageText(e.target.value);
+    const el = e.target;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+  };
 
   // Real-time Socket handlers
   const onNewMessage = useCallback(
@@ -643,6 +693,7 @@ export function ProjectChatRoom({
       setMilestoneMode(false);
       setQueuedFiles([]);
       setSendError("");
+      if (textareaRef.current) textareaRef.current.style.height = "auto";
       refetchMessages();
       queryClient.invalidateQueries({ queryKey: ["projects"] });
       queryClient.invalidateQueries({ queryKey: ["project", String(projectId)] });
@@ -660,6 +711,7 @@ export function ProjectChatRoom({
       setEditingMsg(null);
       setMessageText("");
       setSendError("");
+      if (textareaRef.current) textareaRef.current.style.height = "auto";
       refetchMessages();
       queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
@@ -773,9 +825,53 @@ export function ProjectChatRoom({
     e.target.value = "";
   };
 
+  const handlePaste = (e) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const pastedFiles = items
+      .filter((item) => item.kind === "file")
+      .map((item) => item.getAsFile())
+      .filter((f) => f && f.size <= 10 * 1024 * 1024);
+    if (pastedFiles.length > 0 && !editingMsg) {
+      setQueuedFiles((prev) => [...prev, ...pastedFiles]);
+    }
+  };
+
+  const insertEmoji = (emoji) => {
+    setMessageText((prev) => `${prev}${emoji}`);
+    setEmojiOpen(false);
+    textareaRef.current?.focus();
+  };
+
+  const toggleInfoPanel = (tabKey) => {
+    if (!isMobile && infoOpen && infoDefaultTab === tabKey) {
+      setInfoOpen(false);
+    } else {
+      setInfoDefaultTab(tabKey);
+      setInfoOpen(true);
+    }
+  };
+
+  const rawVisibleMessages = useMemo(
+    () => messages.filter((m) => !m.is_deleted),
+    [messages]
+  );
+
+  const visibleMessages = useMemo(() => {
+    const q = chatSearchQuery.trim().toLowerCase();
+    if (!q) return rawVisibleMessages;
+    return rawVisibleMessages.filter((m) => {
+      const parsed = parseChatMessageContent(m.content);
+      return (
+        (parsed.text && parsed.text.toLowerCase().includes(q)) ||
+        (m.title && m.title.toLowerCase().includes(q)) ||
+        (m.sender?.name && m.sender.name.toLowerCase().includes(q))
+      );
+    });
+  }, [rawVisibleMessages, chatSearchQuery]);
+
   if (projectLoading || messagesLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center h-full bg-[#F2F6EC]">
+      <div className="flex-1 flex items-center justify-center h-full bg-[#EFEFE6]">
         <Spinner />
       </div>
     );
@@ -786,455 +882,327 @@ export function ProjectChatRoom({
   const members = project.members || [];
   const statusInfo = STATUS_META[project.status] || STATUS_META.IN_PROGRESS;
   const canEditProject = isHOD || project.created_by?.id === user?.id;
-  const visibleMessages = messages.filter((m) => !m.is_deleted);
+  const canSend =
+    !sendMutation.isPending &&
+    !editMutation.isPending &&
+    Boolean(messageText.trim() || queuedFiles.length > 0 || milestoneTitle.trim());
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#F2F6EC] relative overflow-hidden font-['Plus_Jakarta_Sans','Inter',sans-serif]">
-      {/* ── 1. WHATSAPP CHAT HEADER ── */}
-      <div className="h-[62px] px-3 sm:px-5 bg-[#FBFDF8] border-b border-[#DCE8CE] flex items-center justify-between gap-2 shrink-0 z-20">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          {isMobile && onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              className="p-1.5 -ml-1 rounded-full text-[#2B4232] hover:bg-[#E7F0DF] transition-colors shrink-0 cursor-pointer"
-              aria-label="Back to chats"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              setInfoDefaultTab("info");
-              setInfoOpen(true);
-            }}
-            className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer"
-          >
-            <div className="relative shrink-0">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#4AB45B] to-[#0E6620] text-white font-extrabold text-xs flex items-center justify-center shadow-xs">
-                {getInitials(project.name)}
-              </div>
-              <span
-                className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#FBFDF8]"
-                style={{ backgroundColor: statusInfo.dot }}
-              />
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-extrabold text-[#15241A] group-hover:text-[#1D632B] truncate transition-colors">
-                  {project.name}
-                </h2>
-                <span
-                  className={`hidden sm:inline-flex items-center gap-1 text-[9.5px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${statusInfo.chip}`}
-                >
-                  {statusInfo.label}
-                </span>
-              </div>
-              <p className="text-[11px] font-medium text-[#5E6F63] truncate">
-                {members.length} {members.length === 1 ? "member" : "members"}
-                {members.length > 0 &&
-                  ` · ${members
-                    .slice(0, 3)
-                    .map((m) => m.name.split(" ")[0])
-                    .join(", ")}${members.length > 3 ? ` +${members.length - 3}` : ""}`}
-              </p>
-            </div>
-          </button>
-        </div>
-
-        {/* Header Right Actions */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {isHOD && !isMobile && (
-            <select
-              aria-label="Project status"
-              value={project.status}
-              onChange={(e) => statusMutation.mutate(e.target.value)}
-              className="text-[11px] font-bold text-[#1D632B] bg-[#EFF7E5] hover:bg-[#E1F1D0] border border-[#D4E9BC] rounded-full px-2.5 py-1.5 focus:outline-none cursor-pointer"
-            >
-              {STATUS_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              setInfoDefaultTab("milestones");
-              setInfoOpen(true);
-            }}
-            title="Milestones"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
-          >
-            <Map className="w-[18px] h-[18px]" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setInfoDefaultTab("info");
-              setInfoOpen(true);
-            }}
-            title="Group Info & Members"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
-          >
-            <Info className="w-[18px] h-[18px]" />
-          </button>
-
-          {(isHOD || canEditProject) && (
-            <div className="relative" onClick={(e) => e.stopPropagation()}>
+    <div className="flex h-full w-full bg-[#EFEFE6] relative overflow-hidden font-['Plus_Jakarta_Sans','Inter',sans-serif]">
+      {/* ── CENTER CHAT COLUMN ── */}
+      <div className="flex-1 min-w-0 flex flex-col h-full relative overflow-hidden">
+        {/* ── 1. WHATSAPP CHAT HEADER ── */}
+        <header className="h-[62px] px-3 sm:px-5 bg-[#F7FAF3] border-b border-[#DCE8CE] flex items-center justify-between gap-2 shrink-0 z-20">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {isMobile && onBack && (
               <button
                 type="button"
-                onClick={() => setMenuOpen((v) => !v)}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] transition-colors cursor-pointer"
-                aria-label="More options"
+                onClick={onBack}
+                className="p-2 -ml-1.5 rounded-full text-[#2B4232] hover:bg-[#E7F0DF] active:bg-[#DCE8CE] transition-colors shrink-0 cursor-pointer"
+                aria-label="Back to chats"
               >
-                <MoreVertical className="w-[18px] h-[18px]" />
+                <ArrowLeft className="w-5 h-5" />
               </button>
+            )}
 
-              {menuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-44 rounded-2xl bg-white border border-[#DCE8CE] shadow-xl py-1.5 z-50">
-                  {isHOD && project.status !== "COMPLETED" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        statusMutation.mutate("COMPLETED");
-                      }}
-                      className="w-full px-3.5 py-2 text-left text-xs font-bold text-[#1D632B] hover:bg-[#EFF7E5] flex items-center gap-2 cursor-pointer"
-                    >
-                      <CheckCircle className="w-3.5 h-3.5" /> Mark Completed
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setEditProjectOpen(true);
-                    }}
-                    className="w-full px-3.5 py-2 text-left text-xs font-bold text-[#15241A] hover:bg-[#F5F8F0] flex items-center gap-2 cursor-pointer"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" /> Edit Project
-                  </button>
-                  {isHOD && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setDeleteProjectConfirm(true);
-                      }}
-                      className="w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" /> Delete Project
-                    </button>
-                  )}
+            <button
+              type="button"
+              onClick={() => toggleInfoPanel("info")}
+              className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer"
+            >
+              <div className="relative shrink-0">
+                <div
+                  className="w-10 h-10 rounded-full text-white font-extrabold text-xs flex items-center justify-center shadow-xs"
+                  style={getProjectAvatarStyle(project.id)}
+                >
+                  {getInitials(project.name)}
                 </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#F7FAF3]"
+                  style={{ backgroundColor: statusInfo.dot }}
+                />
+              </div>
 
-      {/* ── 2. CHAT MESSAGES AREA (WhatsApp Botanical Wallpaper) ── */}
-      <div
-        className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 space-y-2 relative"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(36, 141, 55, 0.06) 1px, transparent 1px)",
-          backgroundSize: "20px 20px",
-        }}
-      >
-        {visibleMessages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center py-12">
-            <div className="px-4 py-2 rounded-full bg-white/90 border border-[#DCE8CE] shadow-2xs text-xs font-semibold text-[#5E6F63]">
-              No messages yet — say hello to start the project chat
-            </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[14.5px] font-extrabold text-[#15241A] group-hover:text-[#1D632B] truncate transition-colors leading-tight">
+                    {project.name}
+                  </h2>
+                  <span
+                    className={`hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${statusInfo.chip}`}
+                  >
+                    {statusInfo.label}
+                  </span>
+                </div>
+                <p className="text-[11px] font-medium text-[#5E6F63] truncate mt-0.5">
+                  {members.length === 0
+                    ? "Tap for project info"
+                    : `${members
+                        .slice(0, 3)
+                        .map((m) => m.name.split(" ")[0])
+                        .join(", ")}${
+                        members.length > 3 ? ` +${members.length - 3}` : ""
+                      }`}
+                </p>
+              </div>
+            </button>
           </div>
-        ) : (
-          visibleMessages.map((msg, idx) => {
-            const prevMsg = visibleMessages[idx - 1];
-            const dateLabel = formatDateDivider(msg.created_at);
-            const prevDateLabel = prevMsg ? formatDateDivider(prevMsg.created_at) : null;
-            const showDatePill = dateLabel !== prevDateLabel;
 
-            const isOwn = msg.sender?.id === user?.id;
-            const canEdit = Boolean(msg.can_edit && isOwn);
-            const canDelete = isOwn || isHOD;
-            const parsed = parseChatMessageContent(msg.content);
-            const displayTitle = msg.title || parsed.structuredTitle;
-            const attachments =
-              msg.attachments && msg.attachments.length > 0
-                ? msg.attachments
-                : msg.attachment_url
-                  ? [
-                      {
-                        url: msg.attachment_url,
-                        type: msg.attachment_type,
-                        name: msg.attachment_name,
-                      },
-                    ]
-                  : [];
-            const comments = (msg.comments || []).filter((c) => !c.is_deleted);
+          {/* Header Right Actions */}
+          <div className="flex items-center gap-1 shrink-0">
+            {isHOD && !isMobile && (
+              <select
+                aria-label="Project status"
+                value={project.status}
+                onChange={(e) => statusMutation.mutate(e.target.value)}
+                className="text-[11px] font-bold text-[#1D632B] bg-white hover:bg-[#EFF7E5] border border-[#D4E9BC] rounded-full px-3 py-1.5 focus:outline-none cursor-pointer transition-colors mr-1"
+              >
+                {STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            )}
 
-            return (
-              <div key={msg.id} className="space-y-2">
-                {showDatePill && (
-                  <div className="flex justify-center py-1.5">
-                    <span className="px-3 py-1 rounded-full bg-[#FBFDF8]/95 border border-[#DCE8CE] text-[10.5px] font-bold text-[#5E6F63] shadow-2xs">
-                      {dateLabel}
-                    </span>
+            <button
+              type="button"
+              onClick={() => {
+                setChatSearchOpen((v) => !v);
+                if (chatSearchOpen) setChatSearchQuery("");
+              }}
+              title="Search in chat"
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                chatSearchOpen
+                  ? "bg-[#E2F2D5] text-[#176B2A]"
+                  : "text-[#395040] hover:bg-[#E7F0DF] hover:text-[#155C23]"
+              }`}
+            >
+              <Search className="w-[18px] h-[18px]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => toggleInfoPanel("info")}
+              title="Group Info, Media & Milestones"
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                infoOpen && !isMobile
+                  ? "bg-[#E2F2D5] text-[#176B2A]"
+                  : "text-[#395040] hover:bg-[#E7F0DF] hover:text-[#155C23]"
+              }`}
+            >
+              <Info className="w-[18px] h-[18px]" />
+            </button>
+
+            {(isHOD || canEditProject) && (
+              <div className="relative" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((v) => !v)}
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#395040] hover:bg-[#E7F0DF] transition-colors cursor-pointer"
+                  aria-label="More options"
+                >
+                  <MoreVertical className="w-[18px] h-[18px]" />
+                </button>
+
+                {menuOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 w-48 rounded-2xl bg-white border border-[#DCE8CE] shadow-xl py-1.5 z-50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        toggleInfoPanel("milestones");
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold text-[#15241A] hover:bg-[#F5F8F0] flex items-center gap-2 cursor-pointer"
+                    >
+                      <Flag className="w-3.5 h-3.5 text-[#248D37]" /> View Milestones
+                    </button>
+                    {isHOD && project.status !== "COMPLETED" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          statusMutation.mutate("COMPLETED");
+                        }}
+                        className="w-full px-3.5 py-2 text-left text-xs font-bold text-[#1D632B] hover:bg-[#EFF7E5] flex items-center gap-2 cursor-pointer"
+                      >
+                        <CheckCircle className="w-3.5 h-3.5" /> Mark Completed
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setEditProjectOpen(true);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold text-[#15241A] hover:bg-[#F5F8F0] flex items-center gap-2 cursor-pointer"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" /> Edit Group
+                    </button>
+                    {isHOD && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setDeleteProjectConfirm(true);
+                        }}
+                        className="w-full px-3.5 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Delete Project
+                      </button>
+                    )}
                   </div>
                 )}
+              </div>
+            )}
+          </div>
+        </header>
 
-                <div className={`flex items-end gap-2 ${isOwn ? "justify-end" : "justify-start"}`}>
-                  {!isOwn && (
-                    <AvatarBadge
-                      name={msg.sender?.name || "?"}
-                      picture={msg.sender?.profile_picture}
-                      size="xs"
-                    />
+        {/* Slide-down In-Chat Search Bar */}
+        {chatSearchOpen && (
+          <div className="px-3 sm:px-5 py-2 bg-[#FBFDF8] border-b border-[#DCE8CE] flex items-center gap-2.5 shrink-0 z-10 animate-fade-in">
+            <div className="relative flex-1">
+              <Search className="w-3.5 h-3.5 text-[#647769] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                autoFocus
+                value={chatSearchQuery}
+                onChange={(e) => setChatSearchQuery(e.target.value)}
+                placeholder="Search messages or sender..."
+                className="w-full bg-white border border-[#DCE8CE] focus:border-[#248D37] rounded-full py-1.5 pl-8.5 pr-3 text-xs font-medium text-[#15241A] placeholder:text-[#849589] focus:outline-none"
+              />
+            </div>
+            {chatSearchQuery && (
+              <span className="text-[11px] font-bold text-[#1D632B] shrink-0 tabular-nums">
+                {visibleMessages.length} {visibleMessages.length === 1 ? "match" : "matches"}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setChatSearchOpen(false);
+                setChatSearchQuery("");
+              }}
+              className="p-1.5 rounded-full text-[#5E6F63] hover:bg-[#E7F0DF] cursor-pointer"
+              aria-label="Close search"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* ── 2. CHAT MESSAGES AREA (Botanical WhatsApp Doodle Canvas) ── */}
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleMessagesScroll}
+          className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 lg:px-10 py-4 relative"
+          style={WHATSAPP_WALLPAPER_STYLE}
+        >
+          {visibleMessages.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-center py-12">
+              <div className="px-4 py-2 rounded-2xl bg-[#FBFDF8]/95 border border-[#DCE8CE] shadow-xs text-xs font-semibold text-[#4D5F53] max-w-xs">
+                {chatSearchQuery
+                  ? `No messages matching "${chatSearchQuery}"`
+                  : "No messages yet — send a message to start collaborating"}
+              </div>
+            </div>
+          ) : (
+            visibleMessages.map((msg, idx) => {
+              const prevMsg = visibleMessages[idx - 1];
+              const nextMsg = visibleMessages[idx + 1];
+
+              const dateLabel = formatDateDivider(msg.created_at);
+              const prevDateLabel = prevMsg ? formatDateDivider(prevMsg.created_at) : null;
+              const showDatePill = dateLabel !== prevDateLabel;
+
+              const isOwn = msg.sender?.id === user?.id;
+              const sameSenderAsPrev =
+                prevMsg &&
+                !showDatePill &&
+                prevMsg.sender?.id === msg.sender?.id &&
+                Math.abs(
+                  parseUTCDate(msg.created_at) - parseUTCDate(prevMsg.created_at)
+                ) <
+                  3 * 60 * 1000;
+              const sameSenderAsNext =
+                nextMsg &&
+                formatDateDivider(nextMsg.created_at) === dateLabel &&
+                nextMsg.sender?.id === msg.sender?.id &&
+                Math.abs(
+                  parseUTCDate(nextMsg.created_at) - parseUTCDate(msg.created_at)
+                ) <
+                  3 * 60 * 1000;
+
+              const isFirstInCluster = !sameSenderAsPrev;
+              const isLastInCluster = !sameSenderAsNext;
+
+              const canEdit = Boolean(msg.can_edit && isOwn);
+              const canDelete = isOwn || isHOD;
+              const parsed = parseChatMessageContent(msg.content);
+              const displayTitle = msg.title || parsed.structuredTitle;
+              const attachments =
+                msg.attachments && msg.attachments.length > 0
+                  ? msg.attachments
+                  : msg.attachment_url
+                    ? [
+                        {
+                          url: msg.attachment_url,
+                          type: msg.attachment_type,
+                          name: msg.attachment_name,
+                        },
+                      ]
+                    : [];
+              const comments = (msg.comments || []).filter((c) => !c.is_deleted);
+              const hasAnyAction =
+                canEdit || canDelete || (canLeaveFeedback && msg.sender?.role === "STUDENT");
+
+              return (
+                <div key={msg.id} className={isFirstInCluster ? "mt-2.5" : "mt-0.5"}>
+                  {showDatePill && (
+                    <div className="flex justify-center py-2.5 sticky top-1 z-10 pointer-events-none">
+                      <span className="px-3.5 py-1 rounded-full bg-[#FBFDF8]/95 backdrop-blur-xs border border-[#DCE8CE] text-[11px] font-bold text-[#4F6255] shadow-[0_1px_3px_rgba(16,42,24,0.06)]">
+                        {dateLabel}
+                      </span>
+                    </div>
                   )}
 
                   <div
-                    className={`group relative max-w-[82%] sm:max-w-[70%] lg:max-w-[62%] px-3.5 py-2.5 shadow-[0_1px_3px_rgba(20,48,26,0.08)] ${
-                      isOwn
-                        ? "bg-[#DCF5CC] border border-[#C3E6AE] text-[#112416] rounded-2xl rounded-tr-[4px]"
-                        : "bg-white border border-[#DCE8CE] text-[#15241A] rounded-2xl rounded-tl-[4px]"
+                    className={`flex items-start gap-2 ${
+                      isOwn ? "justify-end" : "justify-start"
                     }`}
                   >
-                    {/* Sender Header (Incoming) */}
+                    {/* Incoming Sender Avatar aligned at top of cluster like WhatsApp Web */}
                     {!isOwn && (
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="text-[11px] font-extrabold text-[#1D632B]">
-                          {msg.sender?.name || "Member"}
-                        </span>
-                        {msg.sender?.role && (
-                          <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#EFF7E5] text-[#4D5F53]">
-                            {msg.sender.role}
-                          </span>
-                        )}
+                      <div className="w-7 shrink-0 pt-0.5">
+                        {isFirstInCluster ? (
+                          <AvatarBadge
+                            name={msg.sender?.name || "?"}
+                            picture={msg.sender?.profile_picture}
+                            size="sm"
+                            seed={msg.sender?.id || 0}
+                          />
+                        ) : null}
                       </div>
                     )}
 
-                    {/* Optional Structured Milestone Header */}
-                    {(displayTitle || parsed.percentage !== null) && (
-                      <div className="mb-1.5 pb-1.5 border-b border-black/10 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          {displayTitle && (
-                            <span className="text-xs font-extrabold text-[#15241A]">
-                              {displayTitle}
-                            </span>
-                          )}
-                          {parsed.percentage !== null && (
-                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#248D37] text-white shrink-0">
-                              {parsed.percentage}%
-                            </span>
-                          )}
-                        </div>
-                        {parsed.percentage !== null && (
-                          <div className="h-1.5 rounded-full bg-black/10 overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-[#248D37]"
-                              style={{ width: `${parsed.percentage}%` }}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Message Text */}
-                    {parsed.text && (
-                      <p className="text-[13px] leading-relaxed whitespace-pre-wrap break-words select-text">
-                        {parsed.text}
-                      </p>
-                    )}
-
-                    {/* Attachments */}
-                    {attachments.length > 0 && (
-                      <div className="mt-2 space-y-1.5">
-                        {attachments.map((att, aIdx) => {
-                          const ext = getFileExt(att.name);
-                          const isImg = isImageExt(ext);
-                          if (isImg) {
-                            return (
-                              <div
-                                key={aIdx}
-                                onClick={() => setPreviewAttachment(att)}
-                                className="rounded-xl overflow-hidden border border-black/10 cursor-pointer max-w-[260px]"
-                              >
-                                <img
-                                  src={att.url}
-                                  alt={att.name || "Image"}
-                                  className="w-full max-h-[200px] object-cover hover:opacity-95 transition-opacity"
-                                />
-                              </div>
-                            );
-                          }
-                          return (
-                            <div
-                              key={aIdx}
-                              className="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/[0.04] border border-black/[0.06]"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <FileText className="w-4 h-4 text-[#1E6E2D] shrink-0" />
-                                <span className="text-[11px] font-bold truncate">
-                                  {att.name || "Attachment"}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => setPreviewAttachment(att)}
-                                  className="p-1 rounded hover:bg-black/10 cursor-pointer"
-                                  title="Preview"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                </button>
-                                <a
-                                  href={att.url}
-                                  download={att.name || true}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="p-1 rounded hover:bg-black/10"
-                                  title="Download"
-                                >
-                                  <Download className="w-3.5 h-3.5" />
-                                </a>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Threaded Feedback / Replies */}
-                    {comments.length > 0 && (
-                      <div className="mt-2 pt-2 border-t border-black/10 space-y-1.5">
-                        {comments.map((c) => {
-                          const counts = c.reaction_counts || {};
-                          const userReacts = c.user_reactions || [];
-                          const canDelComment = isHOD || c.author?.id === user?.id;
-                          return (
-                            <div
-                              key={c.id}
-                              className="pl-2.5 border-l-2 border-[#248D37] bg-black/[0.03] rounded-r-lg py-1.5 pr-2 text-[11px] space-y-1"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-bold text-[#1D632B]">
-                                  {c.author?.name || "Faculty"}
-                                </span>
-                                {canDelComment && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      deleteCommentMutation.mutate({
-                                        msgId: msg.id,
-                                        commentId: c.id,
-                                      })
-                                    }
-                                    className="text-rose-500 hover:text-rose-700 cursor-pointer"
-                                  >
-                                    <X className="w-3 h-3" />
-                                  </button>
-                                )}
-                              </div>
-                              <p className="text-[#15241A] leading-snug">{c.content}</p>
-                              <div className="flex items-center gap-1 flex-wrap pt-0.5">
-                                {Object.entries(counts).map(([emoji, count]) => (
-                                  <span
-                                    key={emoji}
-                                    className="text-[10px] px-1.5 py-0.5 rounded-full bg-white border border-[#DCE8CE]"
-                                  >
-                                    {emoji} {count}
-                                  </span>
-                                ))}
-                                {isStudent &&
-                                  REACTION_EMOJIS.map((em) => (
-                                    <button
-                                      key={em}
-                                      type="button"
-                                      onClick={() =>
-                                        reactMutation.mutate({
-                                          msgId: msg.id,
-                                          commentId: c.id,
-                                          emoji: em,
-                                        })
-                                      }
-                                      className={`text-[10px] px-1.5 rounded-full border cursor-pointer transition-colors ${
-                                        userReacts.includes(em)
-                                          ? "bg-[#248D37] text-white border-[#248D37]"
-                                          : "bg-white/80 border-[#DCE8CE] hover:bg-[#EBF7DC]"
-                                      }`}
-                                    >
-                                      {em}
-                                    </button>
-                                  ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Inline Reply Box (HOD / Faculty) */}
-                    {replyTargetMsgId === msg.id && (
-                      <div className="mt-2 flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && replyText.trim()) {
-                              commentMutation.mutate({
-                                msgId: msg.id,
-                                content: replyText.trim(),
-                              });
-                            }
-                          }}
-                          placeholder="Write reply..."
-                          className="flex-1 bg-white border border-[#DCE8CE] rounded-full px-3 py-1 text-xs focus:outline-none focus:border-[#248D37]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (replyText.trim()) {
-                              commentMutation.mutate({
-                                msgId: msg.id,
-                                content: replyText.trim(),
-                              });
-                            }
-                          }}
-                          className="px-2.5 py-1 rounded-full bg-[#248D37] text-white text-[10.5px] font-bold cursor-pointer"
-                        >
-                          Send
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReplyTargetMsgId(null);
-                            setReplyText("");
-                          }}
-                          className="p-1 text-[#5E6F63] cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Footer: Time, Edited, Read Check + Quick Hover Actions */}
-                    <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-[#5E6F63]">
-                      {msg.is_edited && <span>edited</span>}
-                      <span>{format(parseUTCDate(msg.created_at), "hh:mm a")}</span>
-                      {isOwn && <CheckCheck className="w-3.5 h-3.5 text-[#1D632B]" />}
-
-                      {(canEdit || canDelete || (canLeaveFeedback && msg.sender?.role === "STUDENT")) && (
+                    {/* Message Bubble */}
+                    <div
+                      className={`group relative max-w-[84%] sm:max-w-[70%] lg:max-w-[58%] min-w-[110px] px-3 py-2 shadow-[0_1px_1.5px_rgba(16,42,24,0.09)] transition-shadow ${
+                        isOwn
+                          ? `bg-[#DDF5CE] border border-[#C6E5B2] text-[#112416] rounded-[16px] ${
+                              isFirstInCluster ? "rounded-tr-[4px]" : ""
+                            }`
+                          : `bg-white border border-[#E2EBD9] text-[#15241A] rounded-[16px] ${
+                              isFirstInCluster ? "rounded-tl-[4px]" : ""
+                            }`
+                      }`}
+                    >
+                      {/* Floating WhatsApp Hover Action Trigger */}
+                      {hasAnyAction && (
                         <div
-                          className="relative ml-1"
+                          className={`absolute top-1.5 ${
+                            isOwn ? "right-1.5" : "right-1.5"
+                          } z-20`}
                           onClick={(e) => e.stopPropagation()}
                         >
                           <button
@@ -1242,17 +1210,21 @@ export function ProjectChatRoom({
                             onClick={() =>
                               setActiveBubbleMenuId((cur) => (cur === msg.id ? null : msg.id))
                             }
-                            className="p-0.5 rounded hover:bg-black/10 opacity-70 group-hover:opacity-100 cursor-pointer"
-                            aria-label="Message actions"
+                            className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                              activeBubbleMenuId === msg.id
+                                ? "opacity-100 bg-black/10"
+                                : "opacity-60 sm:opacity-0 sm:group-hover:opacity-100 bg-white/80 hover:bg-white shadow-2xs"
+                            }`}
+                            aria-label="Message options"
                           >
-                            <MoreVertical className="w-3 h-3" />
+                            <ChevronDown className="w-3.5 h-3.5 text-[#354B3C]" />
                           </button>
 
                           {activeBubbleMenuId === msg.id && (
                             <div
                               className={`absolute ${
-                                isOwn ? "right-0" : "left-0"
-                              } bottom-full mb-1 w-32 rounded-xl bg-white border border-[#DCE8CE] shadow-lg py-1 z-40`}
+                                isOwn ? "right-0" : "right-0 sm:left-0"
+                              } top-full mt-1 w-36 rounded-2xl bg-white border border-[#DCE8CE] shadow-xl py-1.5 z-40`}
                             >
                               {canLeaveFeedback && msg.sender?.role === "STUDENT" && (
                                 <button
@@ -1261,9 +1233,9 @@ export function ProjectChatRoom({
                                     setReplyTargetMsgId(msg.id);
                                     setActiveBubbleMenuId(null);
                                   }}
-                                  className="w-full px-3 py-1.5 text-left text-[11px] font-bold text-[#1D632B] hover:bg-[#EFF7E5] flex items-center gap-1.5 cursor-pointer"
+                                  className="w-full px-3 py-1.5 text-left text-xs font-bold text-[#1D632B] hover:bg-[#EFF7E5] flex items-center gap-2 cursor-pointer"
                                 >
-                                  <Reply className="w-3 h-3" /> Reply
+                                  <Reply className="w-3.5 h-3.5" /> Reply
                                 </button>
                               )}
                               {canEdit && (
@@ -1275,9 +1247,9 @@ export function ProjectChatRoom({
                                     setActiveBubbleMenuId(null);
                                     textareaRef.current?.focus();
                                   }}
-                                  className="w-full px-3 py-1.5 text-left text-[11px] font-bold text-[#15241A] hover:bg-[#F5F8F0] flex items-center gap-1.5 cursor-pointer"
+                                  className="w-full px-3 py-1.5 text-left text-xs font-bold text-[#15241A] hover:bg-[#F5F8F0] flex items-center gap-2 cursor-pointer"
                                 >
-                                  <Edit2 className="w-3 h-3" /> Edit
+                                  <Edit2 className="w-3.5 h-3.5" /> Edit
                                 </button>
                               )}
                               {canDelete && (
@@ -1287,170 +1259,510 @@ export function ProjectChatRoom({
                                     setDeleteMsgTarget(msg.id);
                                     setActiveBubbleMenuId(null);
                                   }}
-                                  className="w-full px-3 py-1.5 text-left text-[11px] font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-1.5 cursor-pointer"
+                                  className="w-full px-3 py-1.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
                                 >
-                                  <Trash2 className="w-3 h-3" /> Delete
+                                  <Trash2 className="w-3.5 h-3.5" /> Delete
                                 </button>
                               )}
                             </div>
                           )}
                         </div>
                       )}
+
+                      {/* Incoming Sender Header (first bubble in cluster) */}
+                      {!isOwn && isFirstInCluster && (
+                        <div className="flex items-center gap-1.5 mb-1 pr-6">
+                          <span
+                            className="text-[12px] font-extrabold tracking-tight"
+                            style={{ color: getSenderColor(msg.sender?.id || 0) }}
+                          >
+                            <HighlightText
+                              text={msg.sender?.name || "Member"}
+                              query={chatSearchQuery}
+                            />
+                          </span>
+                          {msg.sender?.role && (
+                            <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-[#EFF7E5] text-[#4D5F53]">
+                              {msg.sender.role}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Compact Milestone Progress Strip */}
+                      {(displayTitle || parsed.percentage !== null) && (
+                        <div className="mb-1.5 p-2 rounded-xl bg-[#F4F9EE] border border-[#D4E9BC] space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Flag className="w-3 h-3 text-[#248D37] shrink-0" />
+                              <span className="text-[11.5px] font-extrabold text-[#15241A] truncate">
+                                {displayTitle ? (
+                                  <HighlightText text={displayTitle} query={chatSearchQuery} />
+                                ) : (
+                                  "Milestone Update"
+                                )}
+                              </span>
+                            </div>
+                            {parsed.percentage !== null && (
+                              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#248D37] text-white shrink-0 tabular-nums">
+                                {parsed.percentage}%
+                              </span>
+                            )}
+                          </div>
+                          {parsed.percentage !== null && (
+                            <div className="h-1.5 rounded-full bg-[#DCE8CE] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-[#3FAF54] to-[#1D632B]"
+                                style={{ width: `${parsed.percentage}%` }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Attachments */}
+                      {attachments.length > 0 && (
+                        <div className="mb-1.5 space-y-1.5">
+                          {attachments.map((att, aIdx) => {
+                            const ext = getFileExt(att.name);
+                            const isImg = isImageExt(ext);
+                            if (isImg) {
+                              return (
+                                <div
+                                  key={aIdx}
+                                  onClick={() => setPreviewAttachment(att)}
+                                  className="rounded-xl overflow-hidden border border-black/10 cursor-pointer max-w-[260px]"
+                                >
+                                  <img
+                                    src={att.url}
+                                    alt={att.name || "Image"}
+                                    className="w-full max-h-[210px] object-cover hover:opacity-95 transition-opacity"
+                                  />
+                                </div>
+                              );
+                            }
+                            return (
+                              <div
+                                key={aIdx}
+                                className="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/[0.04] border border-black/[0.06]"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <FileText className="w-4 h-4 text-[#1E6E2D] shrink-0" />
+                                  <span className="text-[11.5px] font-bold truncate">
+                                    {att.name || "Attachment"}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewAttachment(att)}
+                                    className="p-1 rounded hover:bg-black/10 cursor-pointer"
+                                    title="Preview"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                  </button>
+                                  <a
+                                    href={att.url}
+                                    download={att.name || true}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="p-1 rounded hover:bg-black/10"
+                                    title="Download"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                  </a>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Message Text + Inline WhatsApp Timestamp & Double Check */}
+                      {parsed.text ? (
+                        <div className="text-[13.5px] leading-[1.42] whitespace-pre-wrap break-words select-text pr-1">
+                          <HighlightText text={parsed.text} query={chatSearchQuery} />
+                          <span className="inline-flex items-center gap-1 ml-2.5 translate-y-0.5 float-right text-[10px] font-medium text-[#5A6F60] select-none">
+                            {msg.is_edited && <span>edited</span>}
+                            <span className="tabular-nums">
+                              {format(parseUTCDate(msg.created_at), "hh:mm a")}
+                            </span>
+                            {isOwn && (
+                              <CheckCheck className="w-3.5 h-3.5 text-[#1D632B]" />
+                            )}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-end gap-1 text-[10px] font-medium text-[#5A6F60] mt-0.5 select-none">
+                          {msg.is_edited && <span>edited</span>}
+                          <span className="tabular-nums">
+                            {format(parseUTCDate(msg.created_at), "hh:mm a")}
+                          </span>
+                          {isOwn && <CheckCheck className="w-3.5 h-3.5 text-[#1D632B]" />}
+                        </div>
+                      )}
+
+                      {/* Threaded Replies / Faculty Feedback */}
+                      {comments.length > 0 && (
+                        <div className="mt-2 pt-2 border-t border-black/10 space-y-1.5 clear-both">
+                          {comments.map((c) => {
+                            const counts = c.reaction_counts || {};
+                            const userReacts = c.user_reactions || [];
+                            const canDelComment = isHOD || c.author?.id === user?.id;
+                            return (
+                              <div
+                                key={c.id}
+                                className="pl-2.5 border-l-2 border-[#248D37] bg-black/[0.035] rounded-r-xl py-1.5 pr-2 text-[11px] space-y-1"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold text-[#1D632B]">
+                                    {c.author?.name || "Faculty"}
+                                  </span>
+                                  {canDelComment && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        deleteCommentMutation.mutate({
+                                          msgId: msg.id,
+                                          commentId: c.id,
+                                        })
+                                      }
+                                      className="text-rose-500 hover:text-rose-700 cursor-pointer"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  )}
+                                </div>
+                                <p className="text-[#15241A] leading-snug">{c.content}</p>
+                                <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                                  {Object.entries(counts).map(([emoji, count]) => (
+                                    <span
+                                      key={emoji}
+                                      className="text-[10px] px-1.5 py-0.5 rounded-full bg-white border border-[#DCE8CE]"
+                                    >
+                                      {emoji} {count}
+                                    </span>
+                                  ))}
+                                  {isStudent &&
+                                    REACTION_EMOJIS.map((em) => (
+                                      <button
+                                        key={em}
+                                        type="button"
+                                        onClick={() =>
+                                          reactMutation.mutate({
+                                            msgId: msg.id,
+                                            commentId: c.id,
+                                            emoji: em,
+                                          })
+                                        }
+                                        className={`text-[10px] px-1.5 py-0.5 rounded-full border cursor-pointer transition-colors ${
+                                          userReacts.includes(em)
+                                            ? "bg-[#248D37] text-white border-[#248D37]"
+                                            : "bg-white/90 border-[#DCE8CE] hover:bg-[#EBF7DC]"
+                                        }`}
+                                      >
+                                        {em}
+                                      </button>
+                                    ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Inline Reply Input (HOD / Faculty) */}
+                      {replyTargetMsgId === msg.id && (
+                        <div className="mt-2 pt-2 border-t border-black/10 flex items-center gap-1.5 clear-both">
+                          <input
+                            type="text"
+                            autoFocus
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && replyText.trim()) {
+                                commentMutation.mutate({
+                                  msgId: msg.id,
+                                  content: replyText.trim(),
+                                });
+                              }
+                            }}
+                            placeholder="Write reply..."
+                            className="flex-1 bg-white border border-[#DCE8CE] rounded-full px-3 py-1.5 text-xs focus:outline-none focus:border-[#248D37]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (replyText.trim()) {
+                                commentMutation.mutate({
+                                  msgId: msg.id,
+                                  content: replyText.trim(),
+                                });
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded-full bg-[#248D37] text-white text-[11px] font-bold cursor-pointer"
+                          >
+                            Reply
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyTargetMsgId(null);
+                              setReplyText("");
+                            }}
+                            className="p-1 text-[#5E6F63] cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
-              </div>
-            );
-          })
-        )}
-        <div ref={messagesEndRef} />
-      </div>
+              );
+            })
+          )}
+          <div ref={messagesEndRef} />
 
-      {/* ── 3. BOTTOM WHATSAPP COMPOSER ── */}
-      <div className="bg-[#FBFDF8] border-t border-[#DCE8CE] shrink-0">
-        {sendError && (
-          <div className="px-4 py-1.5 bg-rose-50 text-rose-700 text-xs font-semibold flex items-center justify-between">
-            <span>{sendError}</span>
-            <button type="button" onClick={() => setSendError("")} className="cursor-pointer">
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
-        {/* Editing Banner */}
-        {editingMsg && (
-          <div className="px-4 py-2 bg-[#EFF7E5] border-b border-[#DCE8CE] flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-[#1D632B] truncate">Editing message</span>
+          {/* Floating Scroll-to-Bottom Button */}
+          {showScrollBottom && (
             <button
               type="button"
-              onClick={() => {
-                setEditingMsg(null);
-                setMessageText("");
-              }}
-              className="p-1 text-[#5E6F63] hover:text-[#15241A] cursor-pointer"
+              onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })}
+              className="sticky bottom-3 left-[calc(100%-44px)] w-9 h-9 rounded-full bg-white border border-[#DCE8CE] shadow-md flex items-center justify-center text-[#1D632B] hover:bg-[#EFF7E5] transition-all cursor-pointer z-20"
+              aria-label="Scroll to latest message"
             >
-              <X className="w-3.5 h-3.5" />
+              <ChevronDown className="w-4 h-4" />
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Optional Student Milestone Strip */}
-        {milestoneMode && isStudent && !editingMsg && (
-          <div className="px-4 py-2.5 bg-[#F4F8EE] border-b border-[#DCE8CE] flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <input
-              type="text"
-              value={milestoneTitle}
-              onChange={(e) => setMilestoneTitle(e.target.value)}
-              placeholder="Milestone title (optional)..."
-              className="flex-1 bg-white border border-[#DCE8CE] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#15241A] focus:outline-none focus:border-[#248D37]"
-            />
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-[11px] font-bold text-[#1D632B] tabular-nums w-9">
-                {milestonePct}%
-              </span>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                step="5"
-                value={milestonePct}
-                onChange={(e) => setMilestonePct(Number(e.target.value))}
-                className="w-24 accent-[#248D37] cursor-pointer"
-              />
+        {/* ── 3. BOTTOM WHATSAPP COMPOSER ── */}
+        <div
+          className={`bg-[#F7FAF3] border-t border-[#DCE8CE] shrink-0 relative ${
+            isMobile ? "pb-[env(safe-area-inset-bottom,0px)]" : ""
+          }`}
+        >
+          {sendError && (
+            <div className="px-4 py-1.5 bg-rose-50 text-rose-700 text-xs font-semibold flex items-center justify-between">
+              <span>{sendError}</span>
+              <button type="button" onClick={() => setSendError("")} className="cursor-pointer">
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Queued Attachments Preview */}
-        {queuedFiles.length > 0 && (
-          <div className="px-4 py-2 border-b border-[#E6EFE0] flex items-center gap-2 overflow-x-auto scrollbar-none">
-            {queuedFiles.map((f, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white border border-[#DCE8CE] text-[11px] font-semibold text-[#15241A] shrink-0"
-              >
-                <Paperclip className="w-3 h-3 text-[#248D37]" />
-                <span className="max-w-[120px] truncate">{f.name}</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setQueuedFiles((prev) => prev.filter((_, idx) => idx !== i))
-                  }
-                  className="p-0.5 rounded-full hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
+          {/* Editing Banner */}
+          {editingMsg && (
+            <div className="px-4 py-2 bg-[#EFF7E5] border-b border-[#DCE8CE] flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-[#1D632B] font-bold truncate">
+                <Edit2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Editing message</span>
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* Composer Row */}
-        <form onSubmit={handleSendSubmit} className="px-3 sm:px-4 py-2.5 flex items-end gap-2">
-          {!editingMsg && (
-            <>
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                className="hidden"
-                onChange={handlePickFiles}
-              />
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                title="Attach files"
-                className="w-10 h-10 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] transition-colors shrink-0 cursor-pointer"
+                onClick={() => {
+                  setEditingMsg(null);
+                  setMessageText("");
+                  if (textareaRef.current) textareaRef.current.style.height = "auto";
+                }}
+                className="p-1 text-[#5E6F63] hover:text-[#15241A] cursor-pointer"
               >
-                <Paperclip className="w-5 h-5" />
+                <X className="w-3.5 h-3.5" />
               </button>
-            </>
+            </div>
           )}
 
-          {isStudent && !editingMsg && (
-            <button
-              type="button"
-              onClick={() => setMilestoneMode((v) => !v)}
-              title="Attach milestone progress"
-              className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
-                milestoneMode
-                  ? "bg-[#248D37] text-white"
-                  : "text-[#2B4232] hover:bg-[#E7F0DF]"
-              }`}
+          {/* Optional Student Milestone Strip */}
+          {milestoneMode && isStudent && !editingMsg && (
+            <div className="px-4 py-2.5 bg-[#F2F7EB] border-b border-[#DCE8CE] flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="flex items-center gap-2 flex-1">
+                <Flag className="w-3.5 h-3.5 text-[#248D37] shrink-0" />
+                <input
+                  type="text"
+                  value={milestoneTitle}
+                  onChange={(e) => setMilestoneTitle(e.target.value)}
+                  placeholder="Milestone title (optional)..."
+                  className="flex-1 bg-white border border-[#DCE8CE] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#15241A] focus:outline-none focus:border-[#248D37]"
+                />
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-[11px] font-extrabold text-[#1D632B] tabular-nums w-9">
+                  {milestonePct}%
+                </span>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={milestonePct}
+                  onChange={(e) => setMilestonePct(Number(e.target.value))}
+                  className="w-24 accent-[#248D37] cursor-pointer"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Queued Attachments Preview */}
+          {queuedFiles.length > 0 && (
+            <div className="px-4 py-2 border-b border-[#E6EFE0] flex items-center gap-2 overflow-x-auto scrollbar-none">
+              {queuedFiles.map((f, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white border border-[#DCE8CE] text-[11px] font-semibold text-[#15241A] shrink-0 shadow-2xs"
+                >
+                  <Paperclip className="w-3 h-3 text-[#248D37]" />
+                  <span className="max-w-[130px] truncate">{f.name}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQueuedFiles((prev) => prev.filter((_, idx) => idx !== i))
+                    }
+                    className="p-0.5 rounded-full hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Quick Emoji Popover */}
+          {emojiOpen && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute bottom-full left-3 mb-2 p-2 rounded-2xl bg-white border border-[#DCE8CE] shadow-xl flex items-center gap-1 flex-wrap max-w-[290px] z-40"
             >
-              <Flag className="w-[18px] h-[18px]" />
-            </button>
+              {QUICK_EMOJIS.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => insertEmoji(em)}
+                  className="w-8 h-8 rounded-xl hover:bg-[#EFF7E5] flex items-center justify-center text-base transition-transform hover:scale-110 cursor-pointer"
+                >
+                  {em}
+                </button>
+              ))}
+            </div>
           )}
 
-          <div className="flex-1 bg-white border border-[#DCE8CE] focus-within:border-[#248D37] rounded-3xl px-4 py-2 flex items-center">
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={messageText}
-              onChange={(e) => setMessageText(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Type a message"
-              className="w-full bg-transparent text-[13.5px] text-[#15241A] placeholder:text-[#7D8F82] focus:outline-none resize-none max-h-28 leading-snug select-text"
-            />
-          </div>
+          {/* Elevated WhatsApp Composer Row */}
+          <form onSubmit={handleSendSubmit} className="px-3 sm:px-4 py-2.5 flex items-end gap-2">
+            <div className="flex-1 bg-white border border-[#DCE8CE] focus-within:border-[#248D37] focus-within:ring-2 focus-within:ring-[#248D37]/10 rounded-[26px] px-2.5 py-1.5 flex items-end gap-1 shadow-[0_2px_8px_-3px_rgba(20,48,26,0.06)] transition-all">
+              {/* Emoji button */}
+              <div className="relative" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  onClick={() => setEmojiOpen((v) => !v)}
+                  title="Emoji"
+                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                    emojiOpen
+                      ? "bg-[#EFF7E5] text-[#1D632B]"
+                      : "text-[#586C5E] hover:bg-[#F2F7EB] hover:text-[#1D632B]"
+                  }`}
+                >
+                  <Smile className="w-[19px] h-[19px]" />
+                </button>
+              </div>
 
-          <button
-            type="submit"
-            disabled={
-              sendMutation.isPending ||
-              editMutation.isPending ||
-              (!messageText.trim() && queuedFiles.length === 0 && !milestoneTitle.trim())
-            }
-            className="botanical-emerald-btn w-10 h-10 rounded-full flex items-center justify-center shrink-0 disabled:opacity-45 cursor-pointer"
-            aria-label="Send message"
-          >
-            <Send className="w-[18px] h-[18px]" />
-          </button>
-        </form>
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={messageText}
+                onChange={handleTextareaChange}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                placeholder="Type a message"
+                className="flex-1 bg-transparent py-1.5 px-1 text-[13.5px] text-[#15241A] placeholder:text-[#7F9184] focus:outline-none resize-none max-h-28 leading-[1.4] select-text"
+              />
+
+              {/* Milestone toggle inside pill for students */}
+              {isStudent && !editingMsg && (
+                <button
+                  type="button"
+                  onClick={() => setMilestoneMode((v) => !v)}
+                  title="Attach milestone progress"
+                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                    milestoneMode
+                      ? "bg-[#248D37] text-white"
+                      : "text-[#586C5E] hover:bg-[#F2F7EB] hover:text-[#1D632B]"
+                  }`}
+                >
+                  <Flag className="w-[17px] h-[17px]" />
+                </button>
+              )}
+
+              {/* Paperclip inside pill */}
+              {!editingMsg && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    className="hidden"
+                    onChange={handlePickFiles}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Attach files"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#586C5E] hover:bg-[#F2F7EB] hover:text-[#1D632B] transition-colors shrink-0 cursor-pointer"
+                  >
+                    <Paperclip className="w-[18px] h-[18px]" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Crisp Send Button */}
+            <button
+              type="submit"
+              disabled={!canSend}
+              className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                canSend
+                  ? "botanical-emerald-btn cursor-pointer"
+                  : "bg-[#E2EAD9] text-[#7D8F82] cursor-default border border-[#D4E2C6]"
+              }`}
+              aria-label="Send message"
+            >
+              <SendHorizontal className="w-[19px] h-[19px] translate-x-0.5" />
+            </button>
+          </form>
+        </div>
       </div>
 
-      {/* ── MODALS / SHEETS ── */}
-      {isMobile ? (
+      {/* ── DESKTOP INLINE 3RD PANE GROUP INFO DRAWER ── */}
+      {!isMobile && infoOpen && (
+        <aside className="w-[320px] xl:w-[340px] border-l border-[#DCE8CE] bg-[#FBFDF8] flex flex-col h-full shrink-0 z-20">
+          <div className="h-[62px] px-4 border-b border-[#E6EFE0] flex items-center justify-between gap-2 shrink-0">
+            <span className="text-sm font-extrabold text-[#15241A]">Group Info</span>
+            <button
+              type="button"
+              onClick={() => setInfoOpen(false)}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[#4D5F53] hover:bg-[#E7F0DF] cursor-pointer"
+              aria-label="Close group info"
+            >
+              <PanelRightClose className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto p-4">
+            <GroupInfoContent
+              project={project}
+              messages={messages}
+              isHOD={isHOD}
+              canEditProject={canEditProject}
+              defaultTab={infoDefaultTab}
+              onStatusChange={(s) => statusMutation.mutate(s)}
+              onEditProject={() => setEditProjectOpen(true)}
+              onDeleteProject={() => setDeleteProjectConfirm(true)}
+              onPreviewAttachment={(att) => setPreviewAttachment(att)}
+            />
+          </div>
+        </aside>
+      )}
+
+      {/* ── MOBILE GROUP INFO BOTTOM SHEET ── */}
+      {isMobile && (
         <BottomSheet
           open={infoOpen}
           onClose={() => setInfoOpen(false)}
@@ -1479,33 +1791,6 @@ export function ProjectChatRoom({
             }}
           />
         </BottomSheet>
-      ) : (
-        <Modal
-          open={infoOpen}
-          onClose={() => setInfoOpen(false)}
-          title={project.name}
-        >
-          <GroupInfoContent
-            project={project}
-            messages={messages}
-            isHOD={isHOD}
-            canEditProject={canEditProject}
-            defaultTab={infoDefaultTab}
-            onStatusChange={(s) => statusMutation.mutate(s)}
-            onEditProject={() => {
-              setInfoOpen(false);
-              setEditProjectOpen(true);
-            }}
-            onDeleteProject={() => {
-              setInfoOpen(false);
-              setDeleteProjectConfirm(true);
-            }}
-            onPreviewAttachment={(att) => {
-              setInfoOpen(false);
-              setPreviewAttachment(att);
-            }}
-          />
-        </Modal>
       )}
 
       {/* Edit Project Modal / Sheet */}

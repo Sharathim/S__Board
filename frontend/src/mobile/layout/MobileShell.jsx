@@ -36,26 +36,36 @@ export default function MobileShell() {
     await new Promise((r) => setTimeout(r, 400));
   }, [queryClient]);
 
+  const isProjectChatRoom = /^\/projects\/\d+$/.test(location.pathname);
+
   return (
     <TransitionProvider pageContentRef={pageContentRef}>
-      <div className="h-[100dvh] min-h-screen w-full flex flex-col overflow-hidden bg-[#F4F7F0] transition-colors duration-300 relative">
-        <MobileTopBar />
+      <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#F4F7F0] transition-colors duration-300 relative">
+        {!isProjectChatRoom && <MobileTopBar />}
 
-        {/* Page content — inner scrollable */}
-        <main
-          ref={pageContentRef}
-          className="flex-1 overflow-y-auto w-full mobile-page-enter page-content-animated relative z-10 mobile-hide-scrollbar overscroll-y-contain pb-[calc(64px+env(safe-area-inset-bottom,0px))]"
-        >
-          <div className="px-4 py-3 page-content-container">
-            <PullToRefresh onRefresh={handleRefresh}>
-              <ErrorBoundary>
-                <Outlet />
-              </ErrorBoundary>
-            </PullToRefresh>
-          </div>
-        </main>
+        {/* Page content — inner scrollable (fullscreen without pull-to-refresh inside active chat room) */}
+        {isProjectChatRoom ? (
+          <main ref={pageContentRef} className="flex-1 min-h-0 w-full relative z-10 overflow-hidden">
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
+          </main>
+        ) : (
+          <main
+            ref={pageContentRef}
+            className="flex-1 overflow-y-auto w-full mobile-page-enter page-content-animated relative z-10 mobile-hide-scrollbar overscroll-y-contain pb-[calc(64px+env(safe-area-inset-bottom,0px))]"
+          >
+            <div className="px-4 py-3 page-content-container">
+              <PullToRefresh onRefresh={handleRefresh}>
+                <ErrorBoundary>
+                  <Outlet />
+                </ErrorBoundary>
+              </PullToRefresh>
+            </div>
+          </main>
+        )}
 
-        <BottomTabBar />
+        {!isProjectChatRoom && <BottomTabBar />}
 
         {/* Page Transition Overlay */}
         <PageTransitionOverlay />

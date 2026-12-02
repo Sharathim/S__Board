@@ -10,8 +10,14 @@ import MobileEmptyState from "../../components/MobileEmptyState";
 import MobileFAB from "../../components/MobileFAB";
 import BottomSheet from "../../layout/BottomSheet";
 import { ProjectFormCard } from "../../../pages/projects/ProjectWorkflowPage";
-import { parseUTCDate } from "../../../utils/dateUtils";
-import { format, isToday, isYesterday } from "date-fns";
+import {
+  STATUS_FILTERS,
+  STATUS_DOTS,
+  getInitials,
+  getProjectAvatarStyle,
+  formatChatTime,
+  formatLastPreview,
+} from "../../../components/projects/chatTheme";
 import {
   FolderKanban,
   Users,
@@ -22,62 +28,6 @@ import {
   Pencil,
   Paperclip,
 } from "lucide-react";
-
-const STATUS_OPTIONS = [
-  { value: "", label: "All" },
-  { value: "IN_PROGRESS", label: "Active", dot: "#248D37" },
-  { value: "REVIEW", label: "Review", dot: "#D97706" },
-  { value: "COMPLETED", label: "Done", dot: "#059669" },
-  { value: "NOT_STARTED", label: "New", dot: "#64748B" },
-];
-
-const STATUS_DOTS = {
-  NOT_STARTED: "#64748B",
-  IN_PROGRESS: "#248D37",
-  REVIEW: "#D97706",
-  COMPLETED: "#059669",
-  ON_HOLD: "#EA580C",
-  LOW_ACTIVITY: "#E11D48",
-  CANCELLED: "#64748B",
-};
-
-function getInitials(name = "?") {
-  const parts = String(name).trim().split(" ");
-  return parts.length >= 2
-    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-    : parts[0].charAt(0).toUpperCase();
-}
-
-function formatChatTime(isoStr) {
-  if (!isoStr) return "";
-  const d = parseUTCDate(isoStr);
-  if (isToday(d)) return format(d, "hh:mm a");
-  if (isYesterday(d)) return "Yesterday";
-  return format(d, "dd MMM");
-}
-
-function formatLastPreview(lastMessage) {
-  if (!lastMessage) return "No messages yet";
-  const sender = lastMessage.sender_name ? `${lastMessage.sender_name.split(" ")[0]}: ` : "";
-  const raw = lastMessage.content ? String(lastMessage.content).trim() : "";
-  let text = raw;
-  if (raw.startsWith("{") && raw.endsWith("}")) {
-    try {
-      const parsed = JSON.parse(raw);
-      text =
-        parsed.accomplishment ||
-        parsed.completed_this_week ||
-        parsed.summary ||
-        lastMessage.title ||
-        "";
-    } catch {
-      text = raw;
-    }
-  }
-  if (!text && lastMessage.title) text = lastMessage.title;
-  if (!text && lastMessage.has_attachment) return `${sender}Attachment`;
-  return `${sender}${text || "Update"}`;
-}
 
 export default function MobileProjectsPage() {
   const { user } = useAuth();
@@ -134,7 +84,7 @@ export default function MobileProjectsPage() {
   const projects = data?.projects || [];
 
   return (
-    <div className="mobile-fade-in pt-2 pb-10 space-y-3 font-['Plus_Jakarta_Sans','Inter',sans-serif]">
+    <div className="mobile-fade-in pt-1 pb-24 space-y-3 font-['Plus_Jakarta_Sans','Inter',sans-serif]">
       {/* Search */}
       <MobileSearchBar
         value={search}
@@ -143,17 +93,17 @@ export default function MobileProjectsPage() {
       />
 
       {/* Botanical Status Filter Chips */}
-      <div className="flex gap-1.5 overflow-x-auto mobile-hide-scrollbar pb-0.5">
-        {STATUS_OPTIONS.map((opt) => {
+      <div className="-mx-4 px-4 flex gap-1.5 overflow-x-auto mobile-hide-scrollbar pb-0.5">
+        {STATUS_FILTERS.map((opt) => {
           const active = status === opt.value;
           return (
             <button
               key={opt.value || "all"}
               type="button"
               onClick={() => setStatus(opt.value)}
-              className={`mobile-tappable whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all shrink-0 flex items-center gap-1.5 ${
+              className={`mobile-tappable whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold border transition-all shrink-0 flex items-center gap-1.5 ${
                 active
-                  ? "bg-[#248D37] text-white border-[#196A29] shadow-sm"
+                  ? "bg-[#248D37] text-white border-[#196A29] shadow-xs"
                   : "bg-white text-[#425448] border-[#DCE8CE]"
               }`}
             >
@@ -169,15 +119,15 @@ export default function MobileProjectsPage() {
         })}
       </div>
 
-      {/* WhatsApp-Style Chat List */}
+      {/* Edge-to-Edge Native WhatsApp Chat List */}
       {projects.length === 0 ? (
         <MobileEmptyState
           icon={FolderKanban}
           title="No project chats"
-          description={search ? "Try a different search" : "Create a project to start chatting."}
+          description={search ? "Try a different search" : "Tap + to create a project."}
         />
       ) : (
-        <div className="rounded-2xl bg-white border border-[#DCE8CE] overflow-hidden divide-y divide-[#EDF3E6] shadow-[0_4px_16px_-8px_rgba(20,48,26,0.08)]">
+        <div className="-mx-4 bg-white border-y border-[#E2EBD9] divide-y divide-[#EEF4E7]">
           {projects.map((project) => {
             const dotColor = STATUS_DOTS[project.status] || "#248D37";
             const lastTime = project.last_message?.created_at || project.updated_at;
@@ -188,40 +138,48 @@ export default function MobileProjectsPage() {
               <div
                 key={project.id}
                 onClick={() => navigate(`/projects/${project.id}`)}
-                className="mobile-tappable px-3.5 py-3 flex items-center gap-3 active:bg-[#EFF7E5] transition-colors cursor-pointer"
+                className="mobile-tappable px-4 py-3.5 flex items-center gap-3.5 active:bg-[#EFF7E5] transition-colors cursor-pointer"
               >
                 {/* Avatar */}
                 <div className="relative shrink-0">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#4AB45B] to-[#0E6620] text-white font-extrabold text-sm flex items-center justify-center shadow-2xs">
+                  <div
+                    className="w-12 h-12 rounded-full text-white font-extrabold text-sm flex items-center justify-center shadow-xs"
+                    style={getProjectAvatarStyle(project.id)}
+                  >
                     {getInitials(project.name)}
                   </div>
                   <span
-                    className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white"
+                    className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white"
                     style={{ backgroundColor: dotColor }}
                   />
                 </div>
 
-                {/* Middle Chat Preview */}
+                {/* Chat Content */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[14.5px] font-bold text-[#15241A] truncate leading-snug">
+                    <h3 className="text-[15px] font-bold text-[#15241A] truncate leading-snug">
                       {project.name}
                     </h3>
-                    <span className="text-[10.5px] font-semibold text-[#647769] shrink-0 tabular-nums">
+                    <span className="text-[11px] font-semibold text-[#647769] shrink-0 tabular-nums">
                       {formatChatTime(lastTime)}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 mt-1">
-                    <span className="text-xs text-[#5E6F63] truncate flex items-center gap-1">
+                    <span className="text-[13px] text-[#55685B] truncate flex items-center gap-1">
                       {project.last_message?.has_attachment && (
-                        <Paperclip className="w-3 h-3 text-[#248D37] shrink-0" />
+                        <Paperclip className="w-3.5 h-3.5 text-[#248D37] shrink-0" />
                       )}
                       <span className="truncate">{preview}</span>
                     </span>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#EFF7E5] text-[#1D632B] border border-[#D4E9BC]">
+                      {project.message_count > 0 && (
+                        <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-full bg-[#248D37] text-white tabular-nums">
+                          {project.message_count}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-0.5 text-[10.5px] font-bold px-1.5 py-0.5 rounded-full bg-[#EFF7E5] text-[#1D632B] border border-[#D4E9BC]">
                         <Users className="w-2.5 h-2.5" />
                         {memberCount}
                       </span>
@@ -233,7 +191,7 @@ export default function MobileProjectsPage() {
                             e.stopPropagation();
                             setActionSheet(project);
                           }}
-                          className="p-1 -mr-1 rounded-full text-[#647769] hover:bg-[#EBF7DC]"
+                          className="p-1 -mr-1.5 rounded-full text-[#647769] hover:bg-[#EBF7DC]"
                           aria-label="Chat options"
                         >
                           <MoreVertical className="w-4 h-4" />
@@ -248,13 +206,13 @@ export default function MobileProjectsPage() {
         </div>
       )}
 
-      {/* Botanical Emerald FAB */}
+      {/* Glossy Emerald FAB */}
       {canCreateProject && (
         <MobileFAB
           onClick={() => setCreateSheetOpen(true)}
           icon={Plus}
           label="New Project Chat"
-          className="!bg-none botanical-emerald-btn"
+          variant="emerald"
         />
       )}
 

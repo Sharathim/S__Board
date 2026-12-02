@@ -9,7 +9,7 @@ export default function MobileProjectDetailPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="-mx-4 -my-3 h-[calc(100dvh-120px-env(safe-area-inset-bottom,0px))] flex flex-col overflow-hidden">
+    <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#EFEBE0]">
       <ProjectChatRoom
         projectId={id}
         isMobile
