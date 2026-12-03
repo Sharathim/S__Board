@@ -67,14 +67,20 @@ const AVATAR_GRADIENTS = [
 ];
 
 const SENDER_COLORS = [
-  "#176B2A",
+  "#1565A8",
   "#0F766E",
+  "#176B2A",
   "#B45309",
-  "#0369A1",
-  "#7C2D12",
   "#4338CA",
+  "#7C2D12",
   "#BE185D",
 ];
+
+export const ROLE_BADGE_META = {
+  STUDENT: "bg-[#E6F4E7] text-[#266E38] border border-[#CEE7D1]",
+  FACULTY: "bg-[#E7F0FD] text-[#1D55B2] border border-[#C9DDFB]",
+  HOD: "bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]",
+};
 
 export function getProjectAvatarStyle(id = 0) {
   const idx = Math.abs(Number(id) || 0) % AVATAR_GRADIENTS.length;
@@ -125,30 +131,44 @@ export function formatLastPreview(lastMessage) {
   return `${sender}${text || "Update"}`;
 }
 
-// Crisp WhatsApp-inspired subtle botanical SVG doodle wallpaper
-const DOODLE_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none'>
-  <g stroke='%23248D37' stroke-opacity='0.065' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'>
-    <path d='M22 30c6-8 16-8 20-2-4 8-14 10-20 2Z'/>
-    <path d='M22 30c6-1 12-4 16-7'/>
-    <rect x='94' y='18' width='22' height='16' rx='5'/>
-    <path d='M99 34l-3 5 7-5'/>
-    <circle cx='140' cy='48' r='7'/>
-    <path d='M137 48l2 2 4-4'/>
-    <path d='M48 76l-5 5 5 5M58 76l5 5-5 5'/>
-    <path d='M104 82c4-6 12-6 15-1-3 6-11 7-15 1Z'/>
-    <path d='M24 126l4-8 4 8M25.5 123h5'/>
-    <circle cx='80' cy='128' r='8'/>
-    <path d='M80 124v4l3 2'/>
-    <path d='M126 118h16a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-10l-5 4v-4h-1a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4Z'/>
-    <circle cx='66' cy='38' r='1.5' fill='%23248D37' fill-opacity='0.07'/>
-    <circle cx='132' cy='86' r='1.5' fill='%23248D37' fill-opacity='0.07'/>
-    <circle cx='50' cy='144' r='1.5' fill='%23248D37' fill-opacity='0.07'/>
+// Crisp WhatsApp-inspired subtle tech & project collaboration SVG doodle wallpaper
+const DOODLE_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200' fill='none'>
+  <g stroke='%234A5D4E' stroke-opacity='0.065' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'>
+    <!-- Code brackets </> -->
+    <path d='M26 28l-6 6 6 6M36 28l6 6-6 6M32 26l-2 16'/>
+    <!-- Chat bubble -->
+    <rect x='98' y='16' width='26' height='18' rx='5'/>
+    <path d='M104 34l-3 5 7-5'/>
+    <path d='M104 23h14M104 28h9'/>
+    <!-- Laptop -->
+    <rect x='152' y='22' width='24' height='15' rx='2'/>
+    <path d='M148 40h32'/>
+    <!-- Document -->
+    <path d='M22 86h13l5 5v15a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V88a2 2 0 0 1 2-2Z'/>
+    <path d='M35 86v5h5M25 97h10M25 102h7'/>
+    <!-- Milestone flag -->
+    <path d='M86 112V86'/>
+    <path d='M86 87h14l-3 5 3 5H86'/>
+    <!-- Folder -->
+    <path d='M142 90h10l3 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-27a2 2 0 0 1-2-2V92a2 2 0 0 1 2-2Z'/>
+    <!-- Checkmark circle -->
+    <circle cx='34' cy='158' r='10'/>
+    <path d='M29 158l3.5 3.5 6.5-7'/>
+    <!-- Paperclip -->
+    <path d='M98 156v11a5 5 0 0 0 10 0v-13a3.5 3.5 0 0 0-7 0v11a2 2 0 0 0 4 0v-9'/>
+    <!-- Sparkle / Rocket star -->
+    <path d='M158 148l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5 2.5-6Z'/>
+    <!-- Subtle dots & mini brackets -->
+    <circle cx='68' cy='54' r='1.6' fill='%234A5D4E' fill-opacity='0.065'/>
+    <circle cx='126' cy='68' r='1.6' fill='%234A5D4E' fill-opacity='0.065'/>
+    <circle cx='66' cy='132' r='1.6' fill='%234A5D4E' fill-opacity='0.065'/>
+    <circle cx='134' cy='176' r='1.6' fill='%234A5D4E' fill-opacity='0.065'/>
   </g>
 </svg>`;
 
 export const WHATSAPP_WALLPAPER_STYLE = {
-  backgroundColor: "#EFEFE6",
+  backgroundColor: "#F2F1EA",
   backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(DOODLE_SVG)}")`,
   backgroundRepeat: "repeat",
-  backgroundSize: "160px 160px",
+  backgroundSize: "200px 200px",
 };
