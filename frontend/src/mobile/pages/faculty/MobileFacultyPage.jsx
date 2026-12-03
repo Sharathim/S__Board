@@ -49,6 +49,7 @@ export default function MobileFacultyPage() {
   const { data: facultyData, isLoading } = useQuery({
     queryKey: ["faculty"],
     queryFn: () => listFaculty().then(r => r.data.faculty),
+    staleTime: 0,
   });
 
   const { data: inviteData } = useQuery({

@@ -272,6 +272,7 @@ export default function FacultyPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["faculty"],
     queryFn: () => listFaculty().then((r) => r.data.faculty),
+    staleTime: 0,
   });
 
   const { data: invite } = useQuery({

@@ -10,41 +10,61 @@ import { Logo } from "../../components/ui/Logo";
 const ALL_CLASSES = ["UG_1A", "UG_1B", "UG_2A", "UG_2B", "UG_3A", "UG_3B", "PG_1A", "PG_2A"];
 
 export default function FacultyOnboarding() {
-  const { user, firebaseUser, setOnboardingData, setUser } = useAuth();
+  const { user, loading: authLoading, onboardingData, setOnboardingData, setUser } = useAuth();
   const navigate = useNavigate();
 
-  const [department, setDepartment] = useState("");
-  const [designation, setDesignation] = useState("Assistant Professor");
-  const [assignedClasses, setAssignedClasses] = useState([]);
-  const [submitting, setSubmitting] = useState(false);
+  useEffect(() => {
+    if (!authLoading) {
+      if (user) {
+        navigate("/faculty", { replace: true });
+      } else if (!onboardingData) {
+        navigate("/", { replace: true });
+      }
+    }
+  }, [user, onboardingData, authLoading, navigate]);
+
+  const [name, setName] = useState(onboardingData?.prefill?.name || "");
+  const [designation, setDesignation] = useState("Professor");
+  const [classes, setClasses] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (user?.role && user.role !== "STUDENT" && user.role !== "FACULTY") {
-      // Role already resolved — redirect
+    if (onboardingData?.prefill?.name) {
+      setName((prev) => prev || onboardingData.prefill.name);
     }
-  }, [user]);
+  }, [onboardingData]);
+
+  if (!onboardingData || onboardingData.invite_type !== "faculty") {
+    return <Spinner fullScreen />;
+  }
 
   const toggleClass = (cls) => {
-    setAssignedClasses(prev =>
-      prev.includes(cls) ? prev.filter(c => c !== cls) : [...prev, cls]
-    );
+    setClasses(prev => prev.includes(cls) ? prev.filter(c => c !== cls) : [...prev, cls]);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!department) { setError("Please specify your department."); return; }
-    setSubmitting(true);
+    if (!name.trim()) { setError("Name is required"); return; }
+    setLoading(true);
     setError(null);
     try {
-      const data = await onboardFaculty({ department, designation, assignedClasses });
+      const res = await onboardFaculty({
+        uid: onboardingData.prefill.uid,
+        email: onboardingData.prefill.email,
+        name: name.trim(),
+        profile_picture: onboardingData.prefill.profile_picture,
+        designation: designation.trim() || "Professor",
+        classes_handling: classes,
+      });
       setOnboardingData(null);
-      if (data.user) setUser(data.user);
-      navigate("/dashboard");
+      setUser(res.data.user);
+      sessionStorage.removeItem("loginRole");
+      navigate("/faculty");
     } catch (err) {
-      setError(err.response?.data?.message || err.message || "Onboarding failed");
+      setError(err.response?.data?.error || err.message || "Onboarding failed");
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 

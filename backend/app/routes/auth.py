@@ -115,13 +115,14 @@ def onboard_faculty():
     if not invite:
         return jsonify({"error": "New faculty registration is not currently accepted."}), 403
 
-    if User.query.filter_by(email=data["email"]).first():
+    email = str(data["email"]).strip().lower()
+    if User.query.filter((User.email.ilike(email)) | (User.firebase_uid == data["uid"])).first():
         return jsonify({"error": "Account already exists"}), 409
 
     user = User(
         firebase_uid=data["uid"],
-        email=data["email"],
-        name=data["name"],
+        email=email,
+        name=str(data["name"]).strip(),
         profile_picture=data.get("profile_picture", ""),
         role=UserRole.FACULTY,
     )
