@@ -1,3 +1,4 @@
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   listFaculty,
@@ -9,264 +10,78 @@ import {
 } from "../../api/faculty";
 import { useAuth } from "../../context/AuthContext";
 import { Spinner } from "../../components/ui/Spinner";
-import { Button } from "../../components/ui/Button";
 import { Switch } from "../../components/ui/Switch";
 import { Modal } from "../../components/ui/Modal";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import FacultyIdCard from "../../components/faculty/FacultyIdCard";
 import {
-  Users, ToggleLeft, ToggleRight, MoreVertical, Trash2,
-  UserCheck, UserX, Pencil, Mail, GraduationCap, BookOpen,
-  FolderKanban, Search, Link2, Copy, CheckCheck, ChevronDown,
-  ShieldCheck, Star, TrendingUp, X, LayoutGrid, List
+  CLASSES,
+  DESIGNATION_OPTIONS,
+  getDesignationMeta,
+  getInitials,
+  formatFacultyCode,
+  formatClassCode,
+  isCurrentUserFaculty,
+  sortFacultyWithMeFirst,
+} from "../../components/faculty/facultyUtils";
+import {
+  MoreVertical,
+  Trash2,
+  UserCheck,
+  UserX,
+  Pencil,
+  Mail,
+  GraduationCap,
+  Search,
+  CheckCheck,
+  ShieldCheck,
+  X,
+  LayoutGrid,
+  List,
+  BadgeCheck,
+  FolderKanban,
+  Users,
+  Link2,
 } from "lucide-react";
-import { useState, useEffect, useMemo } from "react";
 
-const CLASSES = ["UG_1A", "UG_1B", "UG_2A", "UG_2B", "UG_3A", "UG_3B", "PG_1A", "PG_2A"];
+const FILTER_TABS = [
+  { id: "ALL", label: "All" },
+  { id: "Professor", label: "Professor" },
+  { id: "Associate Professor", label: "Associate" },
+  { id: "Assistant Professor", label: "Assistant" },
+  { id: "INCHARGE", label: "Incharges" },
+];
 
-const DESIGNATION_OPTIONS = ["Professor", "Associate Professor", "Assistant Professor"];
-
-// ─── Avatar helpers ───────────────────────────────────────────────────────────
-function getInitials(name) {
-  if (!name) return "?";
-  const parts = name.trim().split(" ");
-  return parts.length >= 2
-    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-    : (parts[0]?.[0] || "?").toUpperCase();
-}
-
-function Avatar({ fac, size = "lg", className = "" }) {
-  const sizeClass = size === "lg" ? "w-[52px] h-[52px] text-base" : "w-10 h-10 text-sm";
-
-  if (fac.profile_picture) {
-    return (
-      <img
-        src={fac.profile_picture}
-        alt={fac.name}
-        className={`${sizeClass} rounded-2xl object-cover ring-2 ring-[#5B5CEB] shrink-0 ${className}`}
-      />
-    );
-  }
-
-  return (
-    <div className={`${sizeClass} rounded-2xl bg-indigo-50 flex items-center justify-center font-bold text-[#5B5CEB] ring-2 ring-[#5B5CEB] shrink-0 ${className}`}>
-      {getInitials(fac.name)}
-    </div>
-  );
-}
-
-// ─── Gmail Icon ───────────────────────────────────────────────────────────────
-function GmailIcon({ className }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none">
-      <path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4Z" fill="#F2F2F2"/>
-      <path d="M22 6V18C22 19.1 21.1 20 20 20H18V8.5L12 13L6 8.5V20H4C2.9 20 2 19.1 2 18V6C2 5.23 2.44 4.57 3.07 4.25L12 11L20.93 4.25C21.56 4.57 22 5.23 22 6Z" fill="#EA4335"/>
-    </svg>
-  );
-}
-
-// ─── Designation Badge ────────────────────────────────────────────────────────
-function DesignationBadge({ designation }) {
-  const map = {
-"Professor": { color:"bg-purple-50 text-purple-700 border-purple-200", icon: Star },
-"Associate Professor": { color:"bg-blue-50 text-blue-700 border-blue-200", icon: TrendingUp },
-"Assistant Professor": { color:"bg-[#FFF5F2] text-[#F05A2B] border-[#FFDBD2]", icon: GraduationCap },
-  };
-  const style = map[designation] || map["Professor"];
-  const Icon = style.icon;
-  return (
-    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider border ${style.color}`}>
-      <Icon className="w-2.5 h-2.5 opacity-90" />
-      {designation}
-    </span>
-  );
-}
-
-// ─── Class Chip ───────────────────────────────────────────────────────────────
-function ClassChip({ label }) {
-  return (
-    <span className="inline-flex items-center justify-center px-[12px] h-[28px] rounded-full text-[11px] font-semibold border bg-white border-[#DDE3ED] text-[#4F46E5] shrink-0">
-      {label.replace("_", " ")}
-    </span>
-  );
-}
-
-
-// ─── Invite Banner ────────────────────────────────────────────────────────────
-function InviteBanner() {
-  return null;
-}
-
-// ─── Faculty Card ─────────────────────────────────────────────────────────────
-function FacultyCard({ fac, isHOD, userId, userRole, user, onEdit, onDelete, onAssignIncharge, onRemoveIncharge }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const isMe = user && (fac.user_id === user.id || fac.id === user.id || (fac.email && user.email && fac.email.toLowerCase() === user.email.toLowerCase()));
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handler = (e) => { if (!e.target.closest(".kebab-container")) setMenuOpen(false); };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [menuOpen]);
-
-  return (
-    <div className={`group rounded-[20px] shadow-[0_8px_24px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_32px_rgba(15,23,42,0.12)] transition-all duration-200 ease-out flex flex-col justify-between h-full relative p-[20px] ${
-      isMe
-        ?"ring-2 ring-indigo-500/50 border-2 border-indigo-500/60 bg-gradient-to-b from-indigo-50/40 via-white to-white"
-        :"bg-white border border-[#E5E7EB] hover:border-[#5B5CEB] hover:-translate-y-[2px]"
-    } ${menuOpen ? "z-30" : "z-10"}`}>
-      {/* Top half container that will grow to fill space */}
-      <div className="flex flex-col flex-1">
-        {/* Top Section (Avatar & Actions) */}
-        <div className="flex justify-between items-start">
-          <Avatar fac={fac} size="lg" />
-
-          {/* Actions button strip */}
-          <div className="flex items-center gap-2">
-            <a
-              href={`mailto:${fac.email}`}
-              className="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-gray-200 shadow-sm text-gray-500 hover:text-[#5B5CEB] transition-colors"
-              title={`Email ${fac.name}`}
-            >
-              <GmailIcon className="w-3.5 h-3.5" />
-            </a>
-
-            {isHOD ? (
-              <div className="relative kebab-container">
-                <button
-                  onClick={(e) => { e.stopPropagation(); setMenuOpen((o) => !o); }}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-gray-200 shadow-sm text-gray-500 hover:text-gray-900 transition-colors"
-                >
-                  <MoreVertical className="w-3.5 h-3.5" />
-                </button>
-                {menuOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-2xl shadow-lg border border-gray-150/80 py-1.5 z-30 animate-fade-in">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        if (fac.class_incharge_of) {
-                          onRemoveIncharge(fac);
-                        } else {
-                          onAssignIncharge(fac);
-                        }
-                        setMenuOpen(false);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-emerald-605 hover:bg-emerald-50 font-medium transition-colors text-left"
-                    >
-                      {fac.class_incharge_of
-                        ? <><UserX className="w-4 h-4" />Remove as Incharge</>
-                        : <><UserCheck className="w-4 h-4" />Assign as Incharge</>
-                      }
-                    </button>
-                    <div className="my-1.5 h-px bg-gray-100 mx-3"/>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        onDelete(fac);
-                        setMenuOpen(false);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-655 hover:bg-red-50 font-medium transition-colors text-left"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Remove Faculty
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              (userRole === "FACULTY" && (userId === fac.user_id || userId === fac.id)) && (
-                <button
-                  onClick={() => onEdit(fac)}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-gray-200 shadow-sm text-indigo-500 hover:text-indigo-655 transition-all"
-                  title="Edit your profile"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-              )
-            )}
-          </div>
-        </div>
-
-        {/* Faculty Name & YOU Badge */}
-        <div className="mt-[8px] flex items-center justify-between gap-2">
-          <h3 className="text-[24px] lg:text-[26px] font-bold text-[#1E293B] leading-tight tracking-tight group-hover:text-[#5B5CEB] transition-colors truncate">
-            {fac.name}
-          </h3>
-          {isMe && (
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs shrink-0">
-              YOU
-            </span>
-          )}
-        </div>
-
-        {/* Email Address */}
-        <div className="mt-[8px]">
-          <p className="text-[14px] font-medium text-[#64748B] truncate leading-none">
-            {fac.email}
-          </p>
-        </div>
-
-        {/* Designation Badge */}
-        <div className="mt-[10px]">
-          <DesignationBadge designation={fac.designation || "Professor"} />
-        </div>
-
-        {/* Class Chips */}
-        <div className="mt-[8px] flex flex-wrap gap-1.5 flex-1 align-content-start">
-          {fac.classes_handling?.length > 0 ? (
-            fac.classes_handling.map((cls) => (
-              <ClassChip key={cls} label={cls} />
-            ))
-          ) : (
-            <span className="text-[11px] text-gray-400 italic mt-1">No classes</span>
-          )}
-          {fac.class_incharge_of && (
-            <ClassChip label={`IC: ${fac.class_incharge_of}`} />
-          )}
-        </div>
-      </div>
-
-      {/* Divider */}
-      <div className="mt-[18px] border-t border-[#EEF2F7]"/>
-
-      {/* Bottom Section */}
-      <div className="mt-[16px] flex items-center justify-start gap-1.5">
-        <FolderKanban className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-        <span className="text-[12px] font-bold text-gray-550">Projects</span>
-        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-          fac.project_count > 0 
-            ?"bg-indigo-50 text-indigo-600 border border-indigo-100/30"
-            :"bg-slate-50 text-slate-400 border border-slate-100"
-        }`}>
-          {fac.project_count || 0} Active
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function FacultyPage() {
   const { user } = useAuth();
   const isHOD = user?.role === "HOD";
   const queryClient = useQueryClient();
 
-  const [assignModal,  setAssignModal]  = useState(null);
-  const [selectedClass,setSelectedClass]= useState("");
-  const [editModal,    setEditModal]    = useState(null);
-  const [editName,     setEditName]     = useState("");
-  const [editDesignation,setEditDesignation] = useState("Professor");
-  const [editClasses,  setEditClasses]  = useState([]);
-  const [deleteConfirm,setDeleteConfirm]= useState(null);
-  const [viewMode,     setViewMode]     = useState("grid");
-  const [openKebabId,  setOpenKebabId]  = useState(null);
+  const [search, setSearch] = useState("");
+  const [activeFilter, setActiveFilter] = useState("ALL");
+  const [viewMode, setViewMode] = useState("grid");
+  const [inviteCopied, setInviteCopied] = useState(false);
+
+  const [assignModal, setAssignModal] = useState(null);
+  const [selectedClass, setSelectedClass] = useState("");
+  const [editModal, setEditModal] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [editDesignation, setEditDesignation] = useState("Professor");
+  const [editClasses, setEditClasses] = useState([]);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [openKebabId, setOpenKebabId] = useState(null);
+  const listMenuRef = useRef(null);
 
   useEffect(() => {
-    const handler = (e) => { if (!e.target.closest(".kebab-container-list")) setOpenKebabId(null); };
+    if (!openKebabId) return;
+    const handler = (e) => {
+      if (listMenuRef.current && !listMenuRef.current.contains(e.target)) {
+        setOpenKebabId(null);
+      }
+    };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  }, [openKebabId]);
 
   // ── Queries ──
   const { data, isLoading } = useQuery({
@@ -277,43 +92,66 @@ export default function FacultyPage() {
 
   const { data: invite } = useQuery({
     queryKey: ["faculty-invite"],
-    queryFn: () => getFacultyInvite().then((r) => ({
-      ...r.data,
-      invite_link: `${window.location.origin}/invite/faculty/${r.data.token}`
-    })),
+    queryFn: () =>
+      getFacultyInvite().then((r) => ({
+        ...r.data,
+        invite_link: `${window.location.origin}/invite/faculty/${r.data.token}`,
+      })),
     enabled: isHOD,
   });
 
   const facultyList = data || [];
 
   // ── Derived stats ──
-  const stats = useMemo(() => ({
-    total: facultyList.length,
-    withIncharge: facultyList.filter((f) => f.class_incharge_of).length,
-    totalProjects: facultyList.reduce((s, f) => s + (f.project_count || 0), 0),
-    professors: facultyList.filter((f) => f.designation === "Professor").length,
-  }), [facultyList]);
+  const stats = useMemo(
+    () => ({
+      total: facultyList.length,
+      withIncharge: facultyList.filter((f) => Boolean(f.class_incharge_of)).length,
+      totalProjects: facultyList.reduce((s, f) => s + (f.project_count || 0), 0),
+    }),
+    [facultyList]
+  );
 
-  // ── Filtered & Sorted list (Logged in user sorted FIRST) ──
+  // ── Filtered & Sorted list (Logged-in user sorted first) ──
   const filtered = useMemo(() => {
-    if (!facultyList || facultyList.length === 0) return [];
-    const list = [...facultyList];
-    if (user) {
-      list.sort((a, b) => {
-        const aIsMe = a.user_id === user.id || a.id === user.id || (a.email && user.email && a.email.toLowerCase() === user.email.toLowerCase());
-        const bIsMe = b.user_id === user.id || b.id === user.id || (b.email && user.email && b.email.toLowerCase() === user.email.toLowerCase());
-        if (aIsMe && !bIsMe) return -1;
-        if (!aIsMe && bIsMe) return 1;
-        return 0;
+    let list = sortFacultyWithMeFirst(facultyList, user);
+
+    if (activeFilter === "INCHARGE") {
+      list = list.filter((f) => Boolean(f.class_incharge_of));
+    } else if (activeFilter !== "ALL") {
+      list = list.filter((f) => (f.designation || "Professor") === activeFilter);
+    }
+
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter((f) => {
+        const code = formatFacultyCode(f).toLowerCase();
+        const inClasses = (f.classes_handling || []).some((c) =>
+          c.toLowerCase().includes(q) || formatClassCode(c).toLowerCase().includes(q)
+        );
+        const incharge = (f.class_incharge_of || "").toLowerCase();
+        return (
+          f.name?.toLowerCase().includes(q) ||
+          f.email?.toLowerCase().includes(q) ||
+          f.designation?.toLowerCase().includes(q) ||
+          code.includes(q) ||
+          inClasses ||
+          incharge.includes(q)
+        );
       });
     }
+
     return list;
-  }, [facultyList, user]);
+  }, [facultyList, user, activeFilter, search]);
 
   // ── Mutations ──
   const assignMutation = useMutation({
     mutationFn: ({ id, className }) => assignIncharge(id, className),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["faculty"] }); setAssignModal(null); setSelectedClass(""); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["faculty"] });
+      setAssignModal(null);
+      setSelectedClass("");
+    },
   });
 
   const toggleInviteMutation = useMutation({
@@ -322,18 +160,24 @@ export default function FacultyPage() {
   });
 
   const editMutation = useMutation({
-    mutationFn: ({ id, data }) => updateFaculty(id, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["faculty"] }); setEditModal(null); },
+    mutationFn: ({ id, payload }) => updateFaculty(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["faculty"] });
+      setEditModal(null);
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => deleteFaculty(id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["faculty"] }); setDeleteConfirm(null); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["faculty"] });
+      setDeleteConfirm(null);
+    },
   });
 
   const handleOpenEdit = (fac) => {
     setEditModal(fac);
-    setEditName(fac.name);
+    setEditName(fac.name || "");
     setEditDesignation(fac.designation || "Professor");
     setEditClasses(fac.classes_handling || []);
   };
@@ -341,313 +185,562 @@ export default function FacultyPage() {
   const handleEditSubmit = (e) => {
     e.preventDefault();
     if (!editModal) return;
-    editMutation.mutate({ id: editModal.id, data: { name: editName, designation: editDesignation, classes_handling: editClasses } });
+    editMutation.mutate({
+      id: editModal.id,
+      payload: {
+        name: editName,
+        designation: editDesignation,
+        classes_handling: editClasses,
+      },
+    });
+  };
+
+  const handleCopyInviteLink = async () => {
+    if (!invite?.invite_link) return;
+    try {
+      await navigator.clipboard.writeText(invite.invite_link);
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors
+    }
   };
 
   if (isLoading) return <Spinner />;
 
   return (
-    <div className="space-y-6 animate-fade-in">
-
+    <div className="space-y-5 pb-8 animate-fade-in">
       {/* ── Page Header ── */}
-      <div className="flex flex-row items-center justify-between gap-2 mb-6">
-        <div className="flex items-center">
-          <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">Faculty</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-extrabold text-[#17241B] tracking-tight">
+              Faculty Directory
+            </h1>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E9F2E0] text-[#155C23] border border-[#CFE2BF]">
+              <BadgeCheck className="w-3.5 h-3.5" />
+              {stats.total} ID {stats.total === 1 ? "Pass" : "Passes"}
+            </span>
+          </div>
+          <p className="text-xs font-medium text-[#647769] mt-0.5">
+            Issued department credentials, class assignments &amp; incharge badges
+          </p>
         </div>
 
-        {/* Right side actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* HOD only: Invite toggle "Faculty Invite" */}
+        {/* Right Side Controls */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          {/* Micro summary pills */}
+          <div className="hidden xl:flex items-center gap-1.5 mr-1">
+            <span className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-white border border-[#DCE8CE] text-xs font-semibold text-[#2B4232]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#248D37]" />
+              {stats.withIncharge} Incharge
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-white border border-[#DCE8CE] text-xs font-semibold text-[#2B4232]">
+              <FolderKanban className="w-3.5 h-3.5 text-[#F05A2B]" />
+              {stats.totalProjects} Projects
+            </span>
+          </div>
+
+          {/* HOD Invite Toggle + Quick Copy Link */}
           {isHOD && invite && (
-            <div className="flex items-center gap-2.5 bg-white px-3 h-9 rounded-xl border border-gray-200/60 shadow-sm shrink-0">
-              <span className="text-xs font-bold text-gray-500">New Faculty</span>
+            <div className="flex items-center gap-2 bg-white px-3 h-9 rounded-xl border border-[#DCE8CE] shadow-sm shrink-0">
+              <span className="text-xs font-bold text-[#4A5A4E]">New Faculty</span>
               <Switch
                 checked={invite.is_active}
                 onChange={() => toggleInviteMutation.mutate()}
                 loading={toggleInviteMutation.isPending}
                 size="sm"
               />
+              {invite.is_active && (
+                <>
+                  <span className="w-px h-4 bg-[#DCE8CE]" />
+                  <button
+                    type="button"
+                    onClick={handleCopyInviteLink}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#155C23] hover:text-[#0E4419] cursor-pointer"
+                    title="Copy faculty registration invite link"
+                  >
+                    {inviteCopied ? (
+                      <>
+                        <CheckCheck className="w-3.5 h-3.5 text-[#248D37]" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="w-3.5 h-3.5" />
+                        Copy Link
+                      </>
+                    )}
+                  </button>
+                </>
+              )}
             </div>
           )}
 
-          {/* Grid / List Switcher */}
-          <div className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-gray-150 border border-gray-200/50 h-9 shrink-0">
+          {/* Grid / Ledger Switcher */}
+          <div className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[#EAF1E2] border border-[#D5E3C7] h-9 shrink-0">
             <button
+              type="button"
               onClick={() => setViewMode("grid")}
-              className={`p-1 rounded-lg transition-all ${
+              className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === "grid"
-                  ?"bg-white text-indigo-600 shadow-sm"
-                  :"text-gray-450 hover:text-gray-650"
+                  ? "bg-white text-[#155C23] shadow-sm"
+                  : "text-[#5B6B5E] hover:text-[#17241B]"
               }`}
-              title="Grid View"
+              title="ID Card Grid View"
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">ID Cards</span>
             </button>
             <button
+              type="button"
               onClick={() => setViewMode("list")}
-              className={`p-1 rounded-lg transition-all ${
+              className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === "list"
-                  ?"bg-white text-indigo-600 shadow-sm"
-                  :"text-gray-455 hover:text-gray-655"
+                  ? "bg-white text-[#155C23] shadow-sm"
+                  : "text-[#5B6B5E] hover:text-[#17241B]"
               }`}
-              title="List View"
+              title="Compact Ledger View"
             >
-              <List className="w-4 h-4" />
+              <List className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Ledger</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* HOD only: Invite Link Banner */}
-      {isHOD && invite && (
-        <div className="mb-4">
-          <InviteBanner
-            invite={invite}
-            onToggle={() => toggleInviteMutation.mutate()}
-            isToggling={toggleInviteMutation.isPending}
-          />
+      {/* ── Search & Filter Toolbar ── */}
+      {facultyList.length > 0 && (
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white/90 border border-[#DCE8CE] rounded-2xl p-2.5 shadow-[0_4px_16px_-10px_rgba(20,48,26,0.08)]">
+          {/* Search Input */}
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="w-4 h-4 text-[#7A8C7D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, email, class (e.g. UG 3B), or FAC-001..."
+              className="w-full h-9 pl-9 pr-8 rounded-xl bg-[#F7FAF3] border border-[#E2EBD9] text-xs font-medium text-[#17241B] placeholder:text-[#8B9B8E] focus:outline-none focus:bg-white focus:border-[#248D37] focus:ring-2 focus:ring-[#248D37]/15 transition-all"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#7A8C7D] hover:text-[#17241B] cursor-pointer"
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Filter Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
+            {FILTER_TABS.map((tab) => {
+              const active = activeFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveFilter(tab.id)}
+                  className={`px-3 h-8 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    active
+                      ? "bg-[#17241B] text-white shadow-sm"
+                      : "bg-[#F4F7F0] text-[#4A5A4E] hover:bg-[#E7F0DF] hover:text-[#155C23]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* ── Faculty Grid / List View ── */}
+      {/* ── Directory Content ── */}
       {facultyList.length === 0 ? (
-        /* Empty State */
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <div className="w-20 h-20 rounded-3xl bg-violet-50 border-2 border-dashed border-violet-200 flex items-center justify-center mb-5">
-            <GraduationCap className="w-9 h-9 text-violet-400"/>
+        <div className="flex flex-col items-center justify-center py-20 px-4 text-center bg-white/80 rounded-3xl border border-dashed border-[#CFE2BF]">
+          <div className="w-16 h-16 rounded-2xl bg-[#EEF6E7] border border-[#CFE2BF] flex items-center justify-center mb-4">
+            <GraduationCap className="w-8 h-8 text-[#248D37]" />
           </div>
-          <h3 className="text-lg font-bold text-gray-800 mb-2">No faculty members yet</h3>
-          <p className="text-sm text-gray-500 max-w-xs">
+          <h3 className="text-lg font-extrabold text-[#17241B] mb-1">
+            No faculty members yet
+          </h3>
+          <p className="text-xs text-[#647769] max-w-xs">
             {isHOD
-              ? "Enable the faculty invite link above to allow faculty to self-register."
-              : "Faculty members will appear here once they've been onboarded."}
+              ? "Turn on the New Faculty toggle above to allow faculty members to self-register and receive their ID pass."
+              : "Faculty ID cards will appear here once members are onboarded."}
           </p>
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white/80 rounded-3xl border border-[#DCE8CE]">
+          <Users className="w-9 h-9 text-[#7A8C7D] mb-3" />
+          <h3 className="text-base font-bold text-[#17241B]">
+            No matching faculty ID passes
+          </h3>
+          <p className="text-xs text-[#647769] mt-1">
+            Try adjusting your search query or selected role filter.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setActiveFilter("ALL");
+            }}
+            className="mt-4 px-4 py-1.5 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-black cursor-pointer"
+          >
+            Reset Filters
+          </button>
+        </div>
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        /* Compact Responsive ID Card Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 items-stretch">
           {filtered.map((fac) => (
-            <FacultyCard
+            <FacultyIdCard
               key={fac.id}
               fac={fac}
-              isHOD={isHOD}
-              userId={user?.id}
-              userRole={user?.role}
               user={user}
+              isHOD={isHOD}
+              variant="desktop"
               onEdit={handleOpenEdit}
               onDelete={setDeleteConfirm}
-              onAssignIncharge={(f) => { setAssignModal(f); setSelectedClass(""); }}
-              onRemoveIncharge={(f) => assignMutation.mutate({ id: f.id, className: "" })}
+              onAssignIncharge={(f) => {
+                setAssignModal(f);
+                setSelectedClass("");
+              }}
+              onRemoveIncharge={(f) =>
+                assignMutation.mutate({ id: f.id, className: "" })
+              }
             />
           ))}
         </div>
       ) : (
-        <div className="space-y-4">
-          {/* Header row for large screens */}
-          <div className="hidden lg:grid grid-cols-[minmax(200px,1.5fr)_140px_1fr_140px_80px_80px] gap-4 px-6 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-150">
+        /* Compact Credential Ledger View */
+        <div className="bg-white rounded-2xl border border-[#DCE8CE] shadow-[0_6px_20px_-10px_rgba(20,48,26,0.08)] overflow-visible">
+          <div className="hidden lg:grid grid-cols-[95px_minmax(210px,1.5fr)_155px_1fr_120px_90px_88px] gap-4 px-5 py-3 text-[10px] font-bold text-[#7A8C7D] uppercase tracking-wider border-b border-[#E7EFE0] bg-[#F8FBF4] rounded-t-2xl">
+            <span>Pass ID</span>
             <span>Faculty Member</span>
             <span>Designation</span>
             <span>Classes Handling</span>
-            <span>Class Incharge</span>
+            <span>Incharge</span>
             <span className="text-center">Projects</span>
-            <span className="text-center">Actions</span>
+            <span className="text-right">Actions</span>
           </div>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-[#EEF4E7]">
             {filtered.map((fac) => {
-              const isMe = user && (fac.user_id === user.id || fac.id === user.id || (fac.email && user.email && fac.email.toLowerCase() === user.email.toLowerCase()));
+              const isMe = isCurrentUserFaculty(fac, user);
+              const meta = getDesignationMeta(fac.designation);
+              const DesignationIcon = meta.icon;
+              const facultyCode = formatFacultyCode(fac);
+              const canSelfEdit =
+                user?.role === "FACULTY" &&
+                (user?.id === fac.user_id || user?.id === fac.id);
+
               return (
                 <div
                   key={fac.id}
-                  className={`group grid grid-cols-1 lg:grid-cols-[minmax(200px,1.5fr)_140px_1fr_140px_80px_80px] gap-4 items-center p-4 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.01)] hover:shadow-[0_12px_28px_rgba(99,102,241,0.06)] hover:-translate-y-0.5 transition-all duration-300 relative ${
-                    isMe
-                      ?"ring-2 ring-indigo-500/50 border-2 border-indigo-500/60 bg-gradient-to-r from-indigo-50/40 via-white to-white"
-                      :"bg-white border border-gray-150 hover:border-indigo-500/20"
+                  className={`grid grid-cols-1 lg:grid-cols-[95px_minmax(210px,1.5fr)_155px_1fr_120px_90px_88px] gap-3 lg:gap-4 items-center px-5 py-3.5 transition-colors relative ${
+                    isMe ? "bg-[#FFF9F7]" : "hover:bg-[#FAFDF7]"
                   } ${openKebabId === fac.id ? "z-30" : "z-10"}`}
                 >
-                  {/* Col 1: Avatar + Name */}
+                  {/* Pass ID */}
+                  <div className="flex items-center justify-between lg:justify-start">
+                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#17241B] text-white">
+                      {facultyCode}
+                    </span>
+                    {isMe && (
+                      <span className="lg:hidden px-2 py-0.5 rounded-md bg-[#F05A2B] text-white text-[9px] font-black uppercase">
+                        YOU
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Avatar + Name + Email */}
                   <div className="flex items-center gap-3 min-w-0">
-                    <Avatar fac={fac} size="sm" />
+                    <div
+                      className={`w-10 h-10 rounded-xl overflow-hidden shrink-0 ring-2 ${meta.photoRing} bg-[#F4F7F0] flex items-center justify-center`}
+                    >
+                      {fac.profile_picture ? (
+                        <img
+                          src={fac.profile_picture}
+                          alt={fac.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span
+                          className="text-xs font-extrabold"
+                          style={{ color: meta.accentText }}
+                        >
+                          {getInitials(fac.name)}
+                        </span>
+                      )}
+                    </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <p className="text-sm font-bold text-gray-900 leading-tight truncate">{fac.name}</p>
+                        <p className="text-sm font-bold text-[#17241B] truncate">
+                          {fac.name}
+                        </p>
                         {isMe && (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs shrink-0">
+                          <span className="hidden lg:inline-flex px-1.5 py-[1px] rounded bg-[#F05A2B] text-white text-[9px] font-black uppercase tracking-wider shrink-0">
                             YOU
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-gray-450 mt-0.5 truncate">{fac.email}</p>
+                      <p className="font-mono text-[11px] text-[#647769] truncate">
+                        {fac.email}
+                      </p>
                     </div>
                   </div>
 
-                {/* Col 2: Designation */}
-                <div className="flex items-center">
-                  <span className="lg:hidden text-[10px] font-bold text-gray-400 uppercase tracking-wider w-24 shrink-0">Role:</span>
-                  <DesignationBadge designation={fac.designation || "Professor"} />
-                </div>
+                  {/* Designation */}
+                  <div className="flex items-center">
+                    <span className="lg:hidden text-[10px] font-bold text-[#7A8C7D] uppercase w-24 shrink-0">
+                      Role:
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${meta.badgeBg} ${meta.badgeText} ${meta.badgeBorder}`}
+                    >
+                      <DesignationIcon className="w-3 h-3 shrink-0" />
+                      {meta.label}
+                    </span>
+                  </div>
 
-                {/* Col 3: Classes Handling */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="lg:hidden text-[10px] font-bold text-gray-400 uppercase tracking-wider w-24 shrink-0">Classes:</span>
-                  {fac.classes_handling?.length > 0 ? (
-                    fac.classes_handling.map((c) => (
-                      <ClassChip key={c} label={c} variant="default" />
-                    ))
-                  ) : (
-                    <span className="text-xs text-gray-400 italic">None</span>
-                  )}
-                </div>
+                  {/* Classes Handling */}
+                  <div className="flex items-center gap-1 flex-wrap">
+                    <span className="lg:hidden text-[10px] font-bold text-[#7A8C7D] uppercase w-24 shrink-0">
+                      Classes:
+                    </span>
+                    {fac.classes_handling?.length > 0 ? (
+                      fac.classes_handling.map((c) => (
+                        <span
+                          key={c}
+                          className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[#F4F7F0] border border-[#DCE8CE] text-[#223B29]"
+                        >
+                          {formatClassCode(c)}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-xs font-mono text-[#9AA99C] italic">
+                        None
+                      </span>
+                    )}
+                  </div>
 
-                {/* Col 4: Class Incharge */}
-                <div className="flex items-center">
-                  <span className="lg:hidden text-[10px] font-bold text-gray-400 uppercase tracking-wider w-24 shrink-0">Incharge:</span>
-                  {fac.class_incharge_of ? (
-                    <ClassChip label={fac.class_incharge_of} variant="incharge" />
-                  ) : (
-                    <span className="text-xs text-gray-400 italic">None</span>
-                  )}
-                </div>
+                  {/* Incharge */}
+                  <div className="flex items-center">
+                    <span className="lg:hidden text-[10px] font-bold text-[#7A8C7D] uppercase w-24 shrink-0">
+                      Incharge:
+                    </span>
+                    {fac.class_incharge_of ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-mono font-bold bg-[#ECF7EE] text-[#145A21] border border-[#B9DFC2]">
+                        <ShieldCheck className="w-3 h-3" />
+                        {formatClassCode(fac.class_incharge_of)}
+                      </span>
+                    ) : (
+                      <span className="text-xs font-mono text-[#9AA99C]">—</span>
+                    )}
+                  </div>
 
-                {/* Col 5: Projects count */}
-                <div className="flex items-center lg:justify-center">
-                  <span className="lg:hidden text-[10px] font-bold text-gray-400 uppercase tracking-wider w-24 shrink-0">Projects:</span>
-                  <span className={`text-sm font-extrabold px-2.5 py-0.5 rounded-full ${
-                    fac.project_count > 0
-                      ?"bg-indigo-50 text-indigo-600"
-                      :"text-gray-400"
-                  }`}>
-                    {fac.project_count || 0}
-                  </span>
-                </div>
+                  {/* Projects */}
+                  <div className="flex items-center lg:justify-center">
+                    <span className="lg:hidden text-[10px] font-bold text-[#7A8C7D] uppercase w-24 shrink-0">
+                      Projects:
+                    </span>
+                    <span
+                      className={`font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
+                        fac.project_count > 0
+                          ? "bg-[#FFF5F2] text-[#C93D14] border border-[#FFDBD2]"
+                          : "text-[#9AA99C]"
+                      }`}
+                    >
+                      {String(fac.project_count || 0).padStart(2, "0")}
+                    </span>
+                  </div>
 
-                {/* Col 6: Actions */}
-                <div className="flex items-center justify-end lg:justify-center gap-1.5">
-                  <a
-                    href={`mailto:${fac.email}`}
-                    className="p-1.5 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-500 transition-colors"
-                    title={`Email ${fac.name}`}
-                  >
-                    <GmailIcon className="w-4 h-4" />
-                  </a>
-                   {isHOD ? (
-                    <div className="relative kebab-container-list">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setOpenKebabId(openKebabId === fac.id ? null : fac.id); }}
-                        className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                  {/* Actions */}
+                  <div className="flex items-center justify-end gap-1.5">
+                    <a
+                      href={`mailto:${fac.email}`}
+                      className="w-8 h-8 rounded-full bg-[#F7FAF3] border border-[#DCE8CE] flex items-center justify-center text-[#2B4232] hover:text-[#F05A2B] transition-colors"
+                      title={`Email ${fac.name}`}
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                    </a>
+
+                    {isHOD ? (
+                      <div
+                        className="relative"
+                        ref={openKebabId === fac.id ? listMenuRef : null}
                       >
-                        <MoreVertical className="w-4 h-4" />
-                      </button>
-                      {openKebabId === fac.id && (
-                        <div className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-2xl shadow-lg border border-gray-150/80 py-1.5 z-30 animate-fade-in">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              e.preventDefault();
-                              if (fac.class_incharge_of) {
-                                assignMutation.mutate({ id: fac.id, className: "" });
-                              } else {
-                                setAssignModal(fac);
-                                setSelectedClass("");
-                              }
-                              setOpenKebabId(null);
-                            }}
-                            className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-emerald-600 hover:bg-emerald-50 font-medium transition-colors text-left"
-                          >
-                            {fac.class_incharge_of
-                              ? <><UserX className="w-4 h-4" />Remove as Incharge</>
-                              : <><UserCheck className="w-4 h-4" />Assign as Incharge</>
-                            }
-                          </button>
-                          <div className="my-1.5 h-px bg-gray-100 mx-3"/>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              e.preventDefault();
-                              setDeleteConfirm(fac);
-                              setOpenKebabId(null);
-                            }}
-                            className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 font-medium transition-colors text-left"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                            Remove Faculty
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    user?.role === "FACULTY" && user?.id === fac.user_id && (
-                      <button
-                        onClick={() => handleOpenEdit(fac)}
-                        className="p-1.5 rounded-lg hover:bg-indigo-50 text-gray-400 hover:text-indigo-500 transition-colors"
-                        title="Edit Profile"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                    )
-                  )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenKebabId(openKebabId === fac.id ? null : fac.id);
+                          }}
+                          className="w-8 h-8 rounded-full bg-[#F7FAF3] border border-[#DCE8CE] flex items-center justify-center text-[#2B4232] hover:text-[#17241B] transition-colors cursor-pointer"
+                        >
+                          <MoreVertical className="w-3.5 h-3.5" />
+                        </button>
+                        {openKebabId === fac.id && (
+                          <div className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-2xl shadow-xl border border-[#DCE8CE] py-1.5 z-50 animate-fade-in">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (fac.class_incharge_of) {
+                                  assignMutation.mutate({
+                                    id: fac.id,
+                                    className: "",
+                                  });
+                                } else {
+                                  setAssignModal(fac);
+                                  setSelectedClass("");
+                                }
+                                setOpenKebabId(null);
+                              }}
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#155C23] hover:bg-[#F2F8EC] transition-colors text-left cursor-pointer"
+                            >
+                              {fac.class_incharge_of ? (
+                                <>
+                                  <UserX className="w-4 h-4" />
+                                  Remove as Incharge
+                                </>
+                              ) : (
+                                <>
+                                  <UserCheck className="w-4 h-4" />
+                                  Assign as Incharge
+                                </>
+                              )}
+                            </button>
+                            <div className="my-1 h-px bg-[#EEF4E7] mx-3" />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeleteConfirm(fac);
+                                setOpenKebabId(null);
+                              }}
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors text-left cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                              Remove Faculty
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      canSelfEdit && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(fac)}
+                          className="w-8 h-8 rounded-full bg-[#F7FAF3] border border-[#DCE8CE] flex items-center justify-center text-[#1F7D31] hover:bg-[#ECF7EE] transition-colors cursor-pointer"
+                          title="Edit Profile"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────── */}
-      {/* Edit Faculty Modal */}
-      {/* ─────────────────────────────────────────────────────── */}
-      <Modal open={!!editModal} onClose={() => setEditModal(null)} title="Edit Faculty Profile">
+      {/* ── Edit Faculty Modal ── */}
+      <Modal
+        open={!!editModal}
+        onClose={() => setEditModal(null)}
+        title="Edit Faculty ID Details"
+      >
         <form onSubmit={handleEditSubmit} className="space-y-5 pt-1">
-          {/* Avatar preview row */}
           {editModal && (
-            <div className="flex items-center gap-4 p-4 bg-slate-50 rounded-2xl">
-              <Avatar fac={{ ...editModal, name: editName }} size="lg" />
-              <div>
-                <p className="text-sm font-bold text-gray-900">{editName || editModal.name}</p>
-                <p className="text-xs text-gray-400">{editModal.email}</p>
+            <div className="flex items-center gap-3.5 p-3.5 bg-[#F4F7F0] border border-[#DCE8CE] rounded-2xl">
+              <div className="w-12 h-12 rounded-xl overflow-hidden bg-white border border-[#DCE8CE] flex items-center justify-center shrink-0">
+                {editModal.profile_picture ? (
+                  <img
+                    src={editModal.profile_picture}
+                    alt={editName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-sm font-extrabold text-[#155C23]">
+                    {getInitials(editName || editModal.name)}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-extrabold text-[#17241B] truncate">
+                    {editName || editModal.name}
+                  </p>
+                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#17241B] text-white">
+                    {formatFacultyCode(editModal)}
+                  </span>
+                </div>
+                <p className="font-mono text-xs text-[#647769] truncate">
+                  {editModal.email}
+                </p>
               </div>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Full Name</label>
+            <label className="block text-xs font-bold text-[#4A5A4E] uppercase tracking-wider">
+              Full Name
+            </label>
             <input
               type="text"
               required
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="block w-full rounded-xl border border-gray-200 bg-white text-gray-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all"
+              className="block w-full rounded-xl border border-[#DCE8CE] bg-white text-[#17241B] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Designation</label>
+            <label className="block text-xs font-bold text-[#4A5A4E] uppercase tracking-wider">
+              Designation
+            </label>
             <select
               value={editDesignation}
               onChange={(e) => setEditDesignation(e.target.value)}
-              className="block w-full rounded-xl border border-gray-200 bg-white text-gray-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all cursor-pointer"
+              className="block w-full rounded-xl border border-[#DCE8CE] bg-white text-[#17241B] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all cursor-pointer"
             >
-              {DESIGNATION_OPTIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+              {DESIGNATION_OPTIONS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
             </select>
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Classes Handling</label>
-            <div className="grid grid-cols-4 gap-2">
+            <label className="block text-xs font-bold text-[#4A5A4E] uppercase tracking-wider">
+              Classes Handling
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {CLASSES.map((cls) => {
                 const isSelected = editClasses.includes(cls);
                 return (
                   <button
                     key={cls}
                     type="button"
-                    onClick={() => setEditClasses((prev) => prev.includes(cls) ? prev.filter((c) => c !== cls) : [...prev, cls])}
-                    className={`py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-all ${
+                    onClick={() =>
+                      setEditClasses((prev) =>
+                        prev.includes(cls)
+                          ? prev.filter((c) => c !== cls)
+                          : [...prev, cls]
+                      )
+                    }
+                    className={`py-2 px-3 text-xs font-mono font-bold rounded-xl border text-center transition-all cursor-pointer ${
                       isSelected
-                        ? "bg-primary-600 text-white border-primary-600 shadow-sm"
-                        :"bg-white text-gray-600 border-gray-200 hover:border-primary-300"
+                        ? "bg-[#17241B] text-white border-[#17241B] shadow-sm"
+                        : "bg-white text-[#4A5A4E] border-[#DCE8CE] hover:border-[#248D37]"
                     }`}
                   >
-                    {cls.replace("_", " ")}
+                    {formatClassCode(cls)}
                   </button>
                 );
               })}
@@ -658,76 +751,105 @@ export default function FacultyPage() {
             <button
               type="button"
               onClick={() => setEditModal(null)}
-              className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex-1 py-2.5 rounded-xl border border-[#DCE8CE] text-sm font-semibold text-[#4A5A4E] hover:bg-[#F4F7F0] transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={editMutation.isPending}
-              className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-primary-600 to-violet-600 text-white text-sm font-semibold hover:from-primary-700 hover:to-violet-700 transition-all disabled:opacity-60 shadow-sm"
+              className="flex-1 py-2.5 rounded-xl botanical-emerald-btn text-sm font-bold disabled:opacity-60 cursor-pointer"
             >
-              {editMutation.isPending ? "Saving…" : "Save Changes"}
+              {editMutation.isPending ? "Saving..." : "Save ID Details"}
             </button>
           </div>
         </form>
       </Modal>
 
-      {/* ─────────────────────────────────────────────────────── */}
-      {/* Assign Incharge Modal */}
-      {/* ─────────────────────────────────────────────────────── */}
-      <Modal open={!!assignModal} onClose={() => setAssignModal(null)} title="Assign Class Incharge">
+      {/* ── Assign Incharge Modal ── */}
+      <Modal
+        open={!!assignModal}
+        onClose={() => setAssignModal(null)}
+        title="Assign Class Incharge"
+      >
         <div className="space-y-5 pt-1">
           {assignModal && (
-            <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-2xl">
-              <Avatar fac={assignModal} size="sm" />
+            <div className="flex items-center gap-3 p-3.5 bg-[#F4F7F0] border border-[#DCE8CE] rounded-2xl">
+              <div className="w-11 h-11 rounded-xl overflow-hidden bg-white border border-[#DCE8CE] flex items-center justify-center shrink-0">
+                {assignModal.profile_picture ? (
+                  <img
+                    src={assignModal.profile_picture}
+                    alt={assignModal.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-xs font-extrabold text-[#155C23]">
+                    {getInitials(assignModal.name)}
+                  </span>
+                )}
+              </div>
               <div>
-                <p className="text-sm font-bold text-gray-900">{assignModal.name}</p>
-                <p className="text-xs text-gray-400">{assignModal.designation}</p>
+                <p className="text-sm font-extrabold text-[#17241B]">
+                  {assignModal.name}
+                </p>
+                <p className="text-xs text-[#647769]">
+                  {assignModal.designation}
+                </p>
               </div>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Select Class</label>
+            <label className="block text-xs font-bold text-[#4A5A4E] uppercase tracking-wider">
+              Select Class
+            </label>
             <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
-              className="block w-full rounded-xl border border-gray-200 bg-white text-gray-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all cursor-pointer"
+              className="block w-full rounded-xl border border-[#DCE8CE] bg-white text-[#17241B] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all cursor-pointer"
             >
               <option value="">— Select a class —</option>
-              {CLASSES.map((cls) => <option key={cls} value={cls}>{cls.replace("_", " ")}</option>)}
+              {CLASSES.map((cls) => (
+                <option key={cls} value={cls}>
+                  {formatClassCode(cls)}
+                </option>
+              ))}
             </select>
           </div>
 
           <div className="flex gap-3">
             <button
+              type="button"
               onClick={() => setAssignModal(null)}
-              className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex-1 py-2.5 rounded-xl border border-[#DCE8CE] text-sm font-semibold text-[#4A5A4E] hover:bg-[#F4F7F0] transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
-              onClick={() => assignMutation.mutate({ id: assignModal.id, className: selectedClass })}
+              type="button"
+              onClick={() =>
+                assignMutation.mutate({
+                  id: assignModal.id,
+                  className: selectedClass,
+                })
+              }
               disabled={!selectedClass || assignMutation.isPending}
-              className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-semibold hover:from-emerald-600 hover:to-teal-600 transition-all disabled:opacity-60 shadow-sm"
+              className="flex-1 py-2.5 rounded-xl botanical-emerald-btn text-sm font-bold disabled:opacity-60 cursor-pointer"
             >
-              {assignMutation.isPending ? "Assigning…" : "Assign Incharge"}
+              {assignMutation.isPending ? "Assigning..." : "Assign Incharge"}
             </button>
           </div>
         </div>
       </Modal>
 
-      {/* ─────────────────────────────────────────────────────── */}
-      {/* Delete Confirmation */}
-      {/* ─────────────────────────────────────────────────────── */}
+      {/* ── Delete Confirmation ── */}
       <ConfirmDialog
         open={!!deleteConfirm}
         onClose={() => setDeleteConfirm(null)}
         onConfirm={() => deleteMutation.mutate(deleteConfirm.id)}
         title="Remove Faculty Member"
         message={`Are you sure you want to remove ${deleteConfirm?.name}? Their profile and credentials will be permanently deleted. Historical posts and project messages will be preserved.`}
-        confirmText={deleteMutation.isPending ? "Removing…" : "Remove"}
+        confirmText={deleteMutation.isPending ? "Removing..." : "Remove"}
         danger
       />
     </div>

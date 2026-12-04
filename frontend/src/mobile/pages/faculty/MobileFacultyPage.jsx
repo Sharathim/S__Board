@@ -1,40 +1,57 @@
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  listFaculty, deleteFaculty, getFacultyInvite, toggleFacultyInvite,
+  listFaculty,
+  updateFaculty,
+  assignIncharge,
+  deleteFaculty,
+  getFacultyInvite,
+  toggleFacultyInvite,
 } from "../../../api/faculty";
 import { useAuth } from "../../../context/AuthContext";
 import { Spinner } from "../../../components/ui/Spinner";
-import { Avatar } from "../../../components/ui/Avatar";
 import { Switch } from "../../../components/ui/Switch";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import MobileSearchBar from "../../components/MobileSearchBar";
-import MobileCard from "../../components/MobileCard";
 import MobileEmptyState from "../../components/MobileEmptyState";
-import MobileSectionHeader from "../../components/MobileSectionHeader";
 import BottomSheet from "../../layout/BottomSheet";
+import FacultyIdCard, {
+  PrintedBarcode,
+} from "../../../components/faculty/FacultyIdCard";
 import {
-  Users, Mail, GraduationCap, BookOpen,
-  FolderKanban, Search, Copy, CheckCheck,
-  Star, TrendingUp, MoreVertical, Trash2,
-  ChevronRight, ShieldCheck, Link2, X,
+  CLASSES,
+  DESIGNATION_OPTIONS,
+  getDesignationMeta,
+  getInitials,
+  formatFacultyCode,
+  formatClassCode,
+  isCurrentUserFaculty,
+  sortFacultyWithMeFirst,
+} from "../../../components/faculty/facultyUtils";
+import {
+  Users,
+  Mail,
+  Trash2,
+  ShieldCheck,
+  Link2,
+  CheckCheck,
+  UserCheck,
+  UserX,
+  Pencil,
+  Copy,
+  Check,
+  FolderKanban,
+  BadgeCheck,
+  BookOpen,
 } from "lucide-react";
-import { useState, useMemo } from "react";
 
-function DesignationBadge({ designation }) {
-  const map = {
-"Professor": { color:"bg-purple-50 text-purple-700", icon: Star },
-"Associate Professor": { color:"bg-blue-50 text-blue-700", icon: TrendingUp },
-"Assistant Professor": { color:"bg-violet-50 text-violet-700", icon: GraduationCap },
-  };
-  const style = map[designation] || map["Professor"];
-  const Icon = style.icon;
-  return (
-    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${style.color}`}>
-      <Icon className="w-2.5 h-2.5" />
-      {designation}
-    </span>
-  );
-}
+const MOBILE_FILTER_TABS = [
+  { id: "ALL", label: "All Passes" },
+  { id: "Professor", label: "Professor" },
+  { id: "Associate Professor", label: "Assoc. Prof" },
+  { id: "Assistant Professor", label: "Asst. Prof" },
+  { id: "INCHARGE", label: "Incharges" },
+];
 
 export default function MobileFacultyPage() {
   const { user } = useAuth();
@@ -42,25 +59,59 @@ export default function MobileFacultyPage() {
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
-  const [actionSheet, setActionSheet] = useState(null);
-  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [activeFilter, setActiveFilter] = useState("ALL");
   const [inviteCopied, setInviteCopied] = useState(false);
+  const [copiedField, setCopiedField] = useState(null);
+
+  const [inspectPass, setInspectPass] = useState(null);
+  const [actionSheet, setActionSheet] = useState(null);
+  const [assignSheet, setAssignSheet] = useState(null);
+  const [selectedClass, setSelectedClass] = useState("");
+  const [editSheet, setEditSheet] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [editDesignation, setEditDesignation] = useState("Professor");
+  const [editClasses, setEditClasses] = useState([]);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
 
   const { data: facultyData, isLoading } = useQuery({
     queryKey: ["faculty"],
-    queryFn: () => listFaculty().then(r => r.data.faculty),
+    queryFn: () => listFaculty().then((r) => r.data.faculty),
     staleTime: 0,
   });
 
   const { data: inviteData } = useQuery({
     queryKey: ["faculty-invite"],
-    queryFn: () => getFacultyInvite().then(r => r.data),
+    queryFn: () =>
+      getFacultyInvite().then((r) => ({
+        ...r.data,
+        invite_link: `${window.location.origin}/invite/faculty/${r.data.token}`,
+      })),
     enabled: isHOD,
   });
 
   const toggleInviteMutation = useMutation({
     mutationFn: toggleFacultyInvite,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["faculty-invite"] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["faculty-invite"] }),
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: ({ id, className }) => assignIncharge(id, className),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["faculty"] });
+      setAssignSheet(null);
+      setSelectedClass("");
+      setInspectPass(null);
+    },
+  });
+
+  const editMutation = useMutation({
+    mutationFn: ({ id, payload }) => updateFaculty(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["faculty"] });
+      setEditSheet(null);
+      setInspectPass(null);
+    },
   });
 
   const deleteMutation = useMutation({
@@ -69,40 +120,93 @@ export default function MobileFacultyPage() {
       queryClient.invalidateQueries({ queryKey: ["faculty"] });
       setDeleteConfirm(null);
       setActionSheet(null);
+      setInspectPass(null);
     },
   });
 
   const facultyList = facultyData || [];
+
+  const stats = useMemo(
+    () => ({
+      total: facultyList.length,
+      incharges: facultyList.filter((f) => Boolean(f.class_incharge_of)).length,
+      projects: facultyList.reduce((s, f) => s + (f.project_count || 0), 0),
+    }),
+    [facultyList]
+  );
+
   const filtered = useMemo(() => {
-    let list = [...facultyList];
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(f =>
-        f.name?.toLowerCase().includes(q) ||
-        f.email?.toLowerCase().includes(q) ||
-        f.designation?.toLowerCase().includes(q)
-      );
+    let list = sortFacultyWithMeFirst(facultyList, user);
+
+    if (activeFilter === "INCHARGE") {
+      list = list.filter((f) => Boolean(f.class_incharge_of));
+    } else if (activeFilter !== "ALL") {
+      list = list.filter((f) => (f.designation || "Professor") === activeFilter);
     }
-    if (user) {
-      list.sort((a, b) => {
-        const aIsMe = a.user_id === user.id || a.id === user.id || (a.email && user.email && a.email.toLowerCase() === user.email.toLowerCase());
-        const bIsMe = b.user_id === user.id || b.id === user.id || (b.email && user.email && b.email.toLowerCase() === user.email.toLowerCase());
-        if (aIsMe && !bIsMe) return -1;
-        if (!aIsMe && bIsMe) return 1;
-        return 0;
+
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter((f) => {
+        const code = formatFacultyCode(f).toLowerCase();
+        const inClasses = (f.classes_handling || []).some(
+          (c) =>
+            c.toLowerCase().includes(q) ||
+            formatClassCode(c).toLowerCase().includes(q)
+        );
+        return (
+          f.name?.toLowerCase().includes(q) ||
+          f.email?.toLowerCase().includes(q) ||
+          f.designation?.toLowerCase().includes(q) ||
+          code.includes(q) ||
+          inClasses ||
+          (f.class_incharge_of || "").toLowerCase().includes(q)
+        );
       });
     }
+
     return list;
-  }, [facultyList, search, user]);
+  }, [facultyList, search, activeFilter, user]);
 
   const copyInviteLink = async () => {
-    if (inviteData?.invite_link) {
-      try {
-        await navigator.clipboard.writeText(inviteData.invite_link);
-        setInviteCopied(true);
-        setTimeout(() => setInviteCopied(false), 2000);
-      } catch {}
+    if (!inviteData?.invite_link) return;
+    try {
+      await navigator.clipboard.writeText(inviteData.invite_link);
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failures
     }
+  };
+
+  const copyText = async (value, key) => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(key);
+      setTimeout(() => setCopiedField(null), 1600);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
+  const openEditSheet = (fac) => {
+    setEditSheet(fac);
+    setEditName(fac.name || "");
+    setEditDesignation(fac.designation || "Professor");
+    setEditClasses(fac.classes_handling || []);
+  };
+
+  const handleEditSubmit = (e) => {
+    e.preventDefault();
+    if (!editSheet) return;
+    editMutation.mutate({
+      id: editSheet.id,
+      payload: {
+        name: editName,
+        designation: editDesignation,
+        classes_handling: editClasses,
+      },
+    });
   };
 
   if (isLoading) {
@@ -114,20 +218,65 @@ export default function MobileFacultyPage() {
   }
 
   return (
-    <div className="mobile-fade-in pb-6 space-y-4">
-      {/* HOD Registration Toggle */}
+    <div className="mobile-fade-in pb-6 space-y-3.5">
+      {/* Compact Header & Pass Stats Strip */}
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <div>
+          <h1 className="text-[20px] font-extrabold text-[#17241B] tracking-tight leading-tight">
+            Faculty IDs
+          </h1>
+          <p className="text-[11px] font-medium text-[#647769]">
+            Tap any pass to inspect full credentials
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#DCE8CE] text-[10px] font-bold text-[#155C23]">
+            <BadgeCheck className="w-3 h-3 text-[#248D37]" />
+            {stats.total}
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#DCE8CE] text-[10px] font-bold text-[#2B4232]">
+            <ShieldCheck className="w-3 h-3 text-[#248D37]" />
+            {stats.incharges}
+          </span>
+        </div>
+      </div>
+
+      {/* HOD Registration Toggle + Quick Copy Link */}
       {isHOD && (
-        <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-gray-200/60 shadow-sm">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#F05A2B]" />
-            <span className="text-xs font-bold text-gray-700">New Faculty Registration</span>
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-white border border-[#DCE8CE] shadow-[0_4px_14px_-8px_rgba(20,48,26,0.1)]">
+          <div className="flex items-center gap-2 min-w-0">
+            <Users className="w-4 h-4 text-[#F05A2B] shrink-0" />
+            <span className="text-xs font-bold text-[#17241B] truncate">
+              New Faculty Invite
+            </span>
           </div>
-          <Switch
-            checked={inviteData?.is_active || false}
-            onChange={() => toggleInviteMutation.mutate()}
-            loading={toggleInviteMutation.isPending}
-            size="sm"
-          />
+          <div className="flex items-center gap-2 shrink-0">
+            {inviteData?.is_active && (
+              <button
+                type="button"
+                onClick={copyInviteLink}
+                className="mobile-tappable inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EEF6E7] border border-[#CFE2BF] text-[11px] font-bold text-[#155C23]"
+              >
+                {inviteCopied ? (
+                  <>
+                    <CheckCheck className="w-3 h-3 text-[#248D37]" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="w-3 h-3" />
+                    Link
+                  </>
+                )}
+              </button>
+            )}
+            <Switch
+              checked={inviteData?.is_active || false}
+              onChange={() => toggleInviteMutation.mutate()}
+              loading={toggleInviteMutation.isPending}
+              size="sm"
+            />
+          </div>
         </div>
       )}
 
@@ -135,113 +284,542 @@ export default function MobileFacultyPage() {
       <MobileSearchBar
         value={search}
         onChange={setSearch}
-        placeholder="Search faculty..."
+        placeholder="Search name, class, or FAC-001..."
       />
 
-      {/* Count */}
-      <div className="flex items-center gap-2 px-1">
-        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-          {filtered.length} Faculty Members
-        </span>
+      {/* Horizontal Filter Chips */}
+      <div className="flex items-center gap-1.5 overflow-x-auto mobile-hide-scrollbar mobile-scroll-snap py-0.5">
+        {MOBILE_FILTER_TABS.map((tab) => {
+          const active = activeFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveFilter(tab.id)}
+              className={`mobile-tappable shrink-0 px-3.5 min-h-[36px] rounded-full text-xs font-bold transition-all ${
+                active
+                  ? "bg-[#17241B] text-white shadow-sm"
+                  : "bg-white border border-[#DCE8CE] text-[#4A5A4E]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Faculty List */}
+      {/* Faculty ID Cards List (1 col on narrow phones, 2 cols on 540px+ large phones) */}
       {filtered.length === 0 ? (
         <MobileEmptyState
           icon={Users}
-          title="No faculty found"
-          description={search ? "Try a different search term" : "No faculty members registered yet."}
+          title="No faculty passes found"
+          description={
+            search || activeFilter !== "ALL"
+              ? "Try a different search or filter chip"
+              : "No faculty members registered yet."
+          }
         />
       ) : (
-        <div className="space-y-2.5">
-          {filtered.map((fac) => {
-            const isMe = user && (fac.user_id === user.id || fac.id === user.id || (fac.email && user.email && fac.email.toLowerCase() === user.email.toLowerCase()));
-            return (
-              <MobileCard key={fac.id} className={isMe ?"ring-2 ring-indigo-500/50 border-indigo-300 bg-indigo-50/10":""}>
-                <div className="flex items-start gap-3">
-                  {/* Avatar */}
-                  <div className="w-11 h-11 rounded-2xl overflow-hidden shrink-0 ring-2 ring-indigo-500/20">
-                    <Avatar src={fac.profile_picture} name={fac.name} size="md" className="w-full h-full" />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    {/* Name + Designation */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm font-bold text-gray-900 truncate">{fac.name}</h3>
-                      {isMe && (
-                        <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-md shadow-xs shrink-0">
-                          YOU
-                        </span>
-                      )}
-                    </div>
-                  {fac.designation && (
-                    <div className="mt-1">
-                      <DesignationBadge designation={fac.designation} />
-                    </div>
-                  )}
-
-                  {/* Email */}
-                  <p className="text-[11px] text-gray-400 mt-1 truncate">{fac.email}</p>
-
-                  {/* Stats */}
-                  <div className="flex items-center gap-3 mt-2 flex-wrap">
-                    {fac.class_incharge_of && (
-                      <div className="flex items-center gap-1 text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
-                        <ShieldCheck className="w-3 h-3" />
-                        {fac.class_incharge_of.replace("_", " ")}
-                      </div>
-                    )}
-                    {fac.project_count > 0 && (
-                      <div className="flex items-center gap-1 text-[10px] font-semibold text-gray-500">
-                        <FolderKanban className="w-3 h-3" />
-                        {fac.project_count} Projects
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Action */}
-                {isHOD && (
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setActionSheet(fac); }}
-                    className="mobile-tappable p-1.5 rounded-xl text-gray-400 hover:bg-gray-100"
-                  >
-                    <MoreVertical className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-            </MobileCard>
-          );
-        })}
+        <div className="grid grid-cols-1 min-[540px]:grid-cols-2 gap-3.5">
+          {filtered.map((fac) => (
+            <FacultyIdCard
+              key={fac.id}
+              fac={fac}
+              user={user}
+              isHOD={isHOD}
+              variant="mobile"
+              onEdit={openEditSheet}
+              onInspectPass={setInspectPass}
+              onOpenMobileActions={setActionSheet}
+            />
+          ))}
         </div>
       )}
 
-      {/* Action Bottom Sheet */}
-      <BottomSheet open={!!actionSheet} onClose={() => setActionSheet(null)} title={actionSheet?.name}>
+      {/* ── Digital Pass Inspector BottomSheet ── */}
+      <BottomSheet
+        open={!!inspectPass}
+        onClose={() => setInspectPass(null)}
+        title="Digital Faculty ID Pass"
+        className="mobile-botanical-sheet"
+        headerBorderClass="border-[#DCE8CE]"
+      >
+        {inspectPass &&
+          (() => {
+            const meta = getDesignationMeta(inspectPass.designation);
+            const DesignationIcon = meta.icon;
+            const isMe = isCurrentUserFaculty(inspectPass, user);
+            const canSelfEdit =
+              user?.role === "FACULTY" &&
+              (user?.id === inspectPass.user_id || user?.id === inspectPass.id);
+            const code = formatFacultyCode(inspectPass);
+            const classes = inspectPass.classes_handling || [];
+
+            return (
+              <div className="space-y-4">
+                {/* Full Credential Header */}
+                <div
+                  className={`rounded-2xl bg-gradient-to-r ${meta.bandBg} p-4 text-white shadow-md`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
+                      HIVE · OFFICIAL PASS
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {isMe && (
+                        <span className="px-2 py-0.5 rounded bg-[#F05A2B] text-[9px] font-black uppercase">
+                          YOU
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => copyText(code, "code")}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-bold bg-black/25 px-2 py-0.5 rounded border border-white/15"
+                      >
+                        {code}
+                        {copiedField === "code" ? (
+                          <Check className="w-3 h-3 text-[#8ED85B]" />
+                        ) : (
+                          <Copy className="w-3 h-3 opacity-75" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white border-2 border-white/80 shrink-0 flex items-center justify-center">
+                      {inspectPass.profile_picture ? (
+                        <img
+                          src={inspectPass.profile_picture}
+                          alt={inspectPass.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span
+                          className="text-lg font-extrabold"
+                          style={{ color: meta.accentText }}
+                        >
+                          {getInitials(inspectPass.name)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-lg font-extrabold leading-tight truncate">
+                        {inspectPass.name}
+                      </h3>
+                      <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-bold uppercase tracking-wider">
+                        <DesignationIcon className="w-3 h-3" />
+                        {meta.label}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Printed Details Card */}
+                <div className="rounded-2xl bg-white border border-[#DCE8CE] p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-dashed border-[#DCE8CE]">
+                    <div className="min-w-0">
+                      <div className="text-[9px] font-bold uppercase tracking-wider text-[#7A8C7D]">
+                        Institutional Email
+                      </div>
+                      <div className="font-mono text-xs font-medium text-[#17241B] truncate">
+                        {inspectPass.email}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyText(inspectPass.email, "email")}
+                      className="mobile-tappable min-h-[36px] px-2.5 rounded-xl bg-[#F4F7F0] border border-[#DCE8CE] text-xs font-bold text-[#2B4232] flex items-center gap-1 shrink-0"
+                    >
+                      {copiedField === "email" ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#248D37]" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl bg-[#F8FBF4] border border-[#E4EED9] p-2.5">
+                      <div className="text-[9px] font-bold uppercase tracking-wider text-[#7A8C7D]">
+                        Class Incharge
+                      </div>
+                      <div className="mt-1 flex items-center gap-1 font-mono text-xs font-extrabold text-[#145A21]">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#248D37] shrink-0" />
+                        {inspectPass.class_incharge_of
+                          ? formatClassCode(inspectPass.class_incharge_of)
+                          : "Unassigned"}
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-[#F8FBF4] border border-[#E4EED9] p-2.5">
+                      <div className="text-[9px] font-bold uppercase tracking-wider text-[#7A8C7D]">
+                        Active Projects
+                      </div>
+                      <div className="mt-1 flex items-center gap-1.5 font-mono text-xs font-extrabold text-[#17241B]">
+                        <FolderKanban className="w-3.5 h-3.5 text-[#F05A2B] shrink-0" />
+                        {String(inspectPass.project_count || 0).padStart(2, "0")}{" "}
+                        Active
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-[#7A8C7D] mb-1.5">
+                      <BookOpen className="w-3 h-3 text-[#248D37]" />
+                      Classes Handling ({classes.length})
+                    </div>
+                    {classes.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {classes.map((c) => (
+                          <span
+                            key={c}
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-[#F4F7F0] border border-[#DCE8CE] text-[#17241B]"
+                          >
+                            {formatClassCode(c)}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs font-mono text-[#9AA99C] italic">
+                        No classes assigned yet
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="pt-2 border-t border-[#EEF4E7] flex items-center justify-between">
+                    <PrintedBarcode
+                      seed={`${code}-${inspectPass.email || inspectPass.name}`}
+                      className="w-32"
+                    />
+                    <span className="font-mono text-[10px] font-bold text-[#728575]">
+                      VERIFIED · HIVE
+                    </span>
+                  </div>
+                </div>
+
+                {/* Thumb-zone Action Buttons */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <a
+                    href={`mailto:${inspectPass.email}`}
+                    className="mobile-tappable min-h-[44px] rounded-xl bg-white border border-[#DCE8CE] text-xs font-bold text-[#17241B] flex items-center justify-center gap-2"
+                  >
+                    <Mail className="w-4 h-4 text-[#F05A2B]" />
+                    Send Email
+                  </a>
+
+                  {canSelfEdit ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = inspectPass;
+                        setInspectPass(null);
+                        setTimeout(() => openEditSheet(target), 280);
+                      }}
+                      className="mobile-tappable min-h-[44px] rounded-xl botanical-emerald-btn text-xs font-bold flex items-center justify-center gap-2"
+                    >
+                      <Pencil className="w-4 h-4" />
+                      Edit My ID
+                    </button>
+                  ) : isHOD ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = inspectPass;
+                        setInspectPass(null);
+                        if (target.class_incharge_of) {
+                          assignMutation.mutate({
+                            id: target.id,
+                            className: "",
+                          });
+                        } else {
+                          setTimeout(() => {
+                            setAssignSheet(target);
+                            setSelectedClass("");
+                          }, 280);
+                        }
+                      }}
+                      className="mobile-tappable min-h-[44px] rounded-xl botanical-emerald-btn text-xs font-bold flex items-center justify-center gap-2"
+                    >
+                      {inspectPass.class_incharge_of ? (
+                        <>
+                          <UserX className="w-4 h-4" />
+                          Remove Incharge
+                        </>
+                      ) : (
+                        <>
+                          <UserCheck className="w-4 h-4" />
+                          Assign Incharge
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setInspectPass(null)}
+                      className="mobile-tappable min-h-[44px] rounded-xl bg-[#17241B] text-white text-xs font-bold flex items-center justify-center"
+                    >
+                      Done
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+      </BottomSheet>
+
+      {/* ── HOD Action Bottom Sheet ── */}
+      <BottomSheet
+        open={!!actionSheet}
+        onClose={() => setActionSheet(null)}
+        title={actionSheet?.name}
+      >
         {actionSheet && (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <a
               href={`mailto:${actionSheet.email}`}
-              className="mobile-tappable w-full flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-gray-50 transition-colors"
+              className="mobile-tappable w-full min-h-[48px] flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#F7FAF3] transition-colors"
             >
-              <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500">
+              <div className="w-9 h-9 rounded-xl bg-[#FFF5F2] flex items-center justify-center text-[#F05A2B]">
                 <Mail className="w-4 h-4" />
               </div>
-              <span className="text-sm font-semibold text-gray-700">Send Email</span>
+              <span className="text-sm font-semibold text-[#17241B]">
+                Send Email
+              </span>
             </a>
+
             <button
+              type="button"
               onClick={() => {
+                const target = actionSheet;
                 setActionSheet(null);
-                setTimeout(() => setDeleteConfirm(actionSheet), 300);
+                if (target.class_incharge_of) {
+                  assignMutation.mutate({ id: target.id, className: "" });
+                } else {
+                  setTimeout(() => {
+                    setAssignSheet(target);
+                    setSelectedClass("");
+                  }, 280);
+                }
               }}
-              className="mobile-tappable w-full flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-red-50 transition-colors"
+              className="mobile-tappable w-full min-h-[48px] flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#ECF7EE] transition-colors text-left"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#ECF7EE] flex items-center justify-center text-[#1F7D31]">
+                {actionSheet.class_incharge_of ? (
+                  <UserX className="w-4 h-4" />
+                ) : (
+                  <UserCheck className="w-4 h-4" />
+                )}
+              </div>
+              <span className="text-sm font-semibold text-[#155C23]">
+                {actionSheet.class_incharge_of
+                  ? "Remove as Incharge"
+                  : "Assign as Incharge"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const target = actionSheet;
+                setActionSheet(null);
+                setTimeout(() => setDeleteConfirm(target), 280);
+              }}
+              className="mobile-tappable w-full min-h-[48px] flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-50 transition-colors text-left"
             >
               <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center text-red-500">
                 <Trash2 className="w-4 h-4" />
               </div>
-              <span className="text-sm font-semibold text-red-600">Remove Faculty</span>
+              <span className="text-sm font-semibold text-red-600">
+                Remove Faculty
+              </span>
             </button>
           </div>
+        )}
+      </BottomSheet>
+
+      {/* ── Assign Class Incharge Bottom Sheet (Mobile Native) ── */}
+      <BottomSheet
+        open={!!assignSheet}
+        onClose={() => setAssignSheet(null)}
+        title="Assign Class Incharge"
+      >
+        {assignSheet && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#F4F7F0] border border-[#DCE8CE]">
+              <div className="w-10 h-10 rounded-xl overflow-hidden bg-white border border-[#DCE8CE] flex items-center justify-center shrink-0">
+                {assignSheet.profile_picture ? (
+                  <img
+                    src={assignSheet.profile_picture}
+                    alt={assignSheet.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-xs font-extrabold text-[#155C23]">
+                    {getInitials(assignSheet.name)}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-[#17241B] truncate">
+                  {assignSheet.name}
+                </p>
+                <p className="text-xs text-[#647769] truncate">
+                  {assignSheet.designation}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#647769] mb-2">
+                Tap a Class
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {CLASSES.map((cls) => {
+                  const active = selectedClass === cls;
+                  return (
+                    <button
+                      key={cls}
+                      type="button"
+                      onClick={() => setSelectedClass(cls)}
+                      className={`mobile-tappable min-h-[44px] rounded-xl border text-xs font-mono font-bold transition-all ${
+                        active
+                          ? "bg-[#17241B] text-white border-[#17241B]"
+                          : "bg-white text-[#2B4232] border-[#DCE8CE]"
+                      }`}
+                    >
+                      {formatClassCode(cls)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setAssignSheet(null)}
+                className="mobile-tappable min-h-[44px] rounded-xl border border-[#DCE8CE] text-sm font-semibold text-[#4A5A4E]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!selectedClass || assignMutation.isPending}
+                onClick={() =>
+                  assignMutation.mutate({
+                    id: assignSheet.id,
+                    className: selectedClass,
+                  })
+                }
+                className="mobile-tappable min-h-[44px] rounded-xl botanical-emerald-btn text-sm font-bold disabled:opacity-50"
+              >
+                {assignMutation.isPending ? "Assigning..." : "Confirm"}
+              </button>
+            </div>
+          </div>
+        )}
+      </BottomSheet>
+
+      {/* ── Edit Profile Bottom Sheet (Mobile Native) ── */}
+      <BottomSheet
+        open={!!editSheet}
+        onClose={() => setEditSheet(null)}
+        title="Edit Faculty ID Details"
+      >
+        {editSheet && (
+          <form onSubmit={handleEditSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#647769]">
+                Full Name
+              </label>
+              <input
+                type="text"
+                required
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#DCE8CE] bg-white text-sm text-[#17241B] focus:outline-none focus:border-[#248D37]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#647769]">
+                Designation
+              </label>
+              <div className="grid grid-cols-1 gap-1.5">
+                {DESIGNATION_OPTIONS.map((d) => {
+                  const active = editDesignation === d;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setEditDesignation(d)}
+                      className={`mobile-tappable min-h-[42px] px-3.5 rounded-xl border text-xs font-bold text-left transition-all ${
+                        active
+                          ? "bg-[#17241B] text-white border-[#17241B]"
+                          : "bg-white text-[#2B4232] border-[#DCE8CE]"
+                      }`}
+                    >
+                      {d}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#647769]">
+                Classes Handling
+              </label>
+              <div className="grid grid-cols-4 gap-2">
+                {CLASSES.map((cls) => {
+                  const active = editClasses.includes(cls);
+                  return (
+                    <button
+                      key={cls}
+                      type="button"
+                      onClick={() =>
+                        setEditClasses((prev) =>
+                          prev.includes(cls)
+                            ? prev.filter((c) => c !== cls)
+                            : [...prev, cls]
+                        )
+                      }
+                      className={`mobile-tappable min-h-[42px] rounded-xl border text-[11px] font-mono font-bold transition-all ${
+                        active
+                          ? "bg-[#17241B] text-white border-[#17241B]"
+                          : "bg-white text-[#4A5A4E] border-[#DCE8CE]"
+                      }`}
+                    >
+                      {formatClassCode(cls)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setEditSheet(null)}
+                className="mobile-tappable min-h-[44px] rounded-xl border border-[#DCE8CE] text-sm font-semibold text-[#4A5A4E]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={editMutation.isPending}
+                className="mobile-tappable min-h-[44px] rounded-xl botanical-emerald-btn text-sm font-bold disabled:opacity-60"
+              >
+                {editMutation.isPending ? "Saving..." : "Save ID"}
+              </button>
+            </div>
+          </form>
         )}
       </BottomSheet>
 
