@@ -393,8 +393,8 @@ export default function FacultyPage() {
           </button>
         </div>
       ) : viewMode === "grid" ? (
-        /* Compact Responsive ID Card Grid */
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 items-stretch">
+        /* Compact Responsive Horizontal ID Card Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch max-w-[1440px]">
           {filtered.map((fac) => (
             <FacultyIdCard
               key={fac.id}

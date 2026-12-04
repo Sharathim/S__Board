@@ -308,7 +308,7 @@ export default function MobileFacultyPage() {
         })}
       </div>
 
-      {/* Faculty ID Cards List (1 col on narrow phones, 2 cols on 540px+ large phones) */}
+      {/* Faculty ID Cards List (1 col on phones, 2 cols on 640px+ large viewports) */}
       {filtered.length === 0 ? (
         <MobileEmptyState
           icon={Users}
@@ -320,7 +320,7 @@ export default function MobileFacultyPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 min-[540px]:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {filtered.map((fac) => (
             <FacultyIdCard
               key={fac.id}
