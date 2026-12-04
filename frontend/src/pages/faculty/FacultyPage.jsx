@@ -38,8 +38,6 @@ import {
   X,
   LayoutGrid,
   List,
-  BadgeCheck,
-  FolderKanban,
   Users,
   Link2,
 } from "lucide-react";
@@ -212,34 +210,12 @@ export default function FacultyPage() {
     <div className="space-y-5 pb-8 animate-fade-in">
       {/* ── Page Header ── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-extrabold text-[#17241B] tracking-tight">
-              Faculty Directory
-            </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E9F2E0] text-[#155C23] border border-[#CFE2BF]">
-              <BadgeCheck className="w-3.5 h-3.5" />
-              {stats.total} ID {stats.total === 1 ? "Pass" : "Passes"}
-            </span>
-          </div>
-          <p className="text-xs font-medium text-[#647769] mt-0.5">
-            Issued department credentials, class assignments &amp; incharge badges
-          </p>
-        </div>
+        <h1 className="text-2xl font-extrabold text-[#17241B] tracking-tight">
+          Faculty
+        </h1>
 
         {/* Right Side Controls */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          {/* Micro summary pills */}
-          <div className="hidden xl:flex items-center gap-1.5 mr-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-white border border-[#DCE8CE] text-xs font-semibold text-[#2B4232]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#248D37]" />
-              {stats.withIncharge} Incharge
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-white border border-[#DCE8CE] text-xs font-semibold text-[#2B4232]">
-              <FolderKanban className="w-3.5 h-3.5 text-[#F05A2B]" />
-              {stats.totalProjects} Projects
-            </span>
-          </div>
 
           {/* HOD Invite Toggle + Quick Copy Link */}
           {isHOD && invite && (
@@ -319,7 +295,7 @@ export default function FacultyPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, email, class (e.g. UG 3B), or FAC-001..."
+              placeholder="Search faculty..."
               className="w-full h-9 pl-9 pr-8 rounded-xl bg-[#F7FAF3] border border-[#E2EBD9] text-xs font-medium text-[#17241B] placeholder:text-[#8B9B8E] focus:outline-none focus:bg-white focus:border-[#248D37] focus:ring-2 focus:ring-[#248D37]/15 transition-all"
             />
             {search && (
@@ -433,9 +409,7 @@ export default function FacultyPage() {
               const meta = getDesignationMeta(fac.designation);
               const DesignationIcon = meta.icon;
               const facultyCode = formatFacultyCode(fac);
-              const canSelfEdit =
-                user?.role === "FACULTY" &&
-                (user?.id === fac.user_id || user?.id === fac.id);
+              const canSelfEdit = user?.role === "FACULTY" && isMe;
 
               return (
                 <div

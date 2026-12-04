@@ -12,7 +12,6 @@ import {
   Copy,
   Check,
   BookOpen,
-  BadgeCheck,
 } from "lucide-react";
 import {
   getDesignationMeta,
@@ -20,41 +19,12 @@ import {
   formatFacultyCode,
   formatClassCode,
   isCurrentUserFaculty,
-  buildBarcodeBars,
 } from "./facultyUtils";
 
 /**
- * Deterministic printed barcode SVG generated from faculty identity.
- */
-export function PrintedBarcode({ seed, className = "" }) {
-  const { bars, totalWidth } = buildBarcodeBars(seed);
-  return (
-    <svg
-      viewBox={`0 0 ${totalWidth} 16`}
-      preserveAspectRatio="none"
-      className={`h-[14px] ${className}`}
-      aria-hidden="true"
-    >
-      {bars.map((bar, idx) => (
-        <rect
-          key={idx}
-          x={bar.x}
-          y="0"
-          width={bar.width}
-          height="16"
-          rx="0.25"
-          fill="#17241B"
-          fillOpacity={idx % 3 === 0 ? 0.8 : 0.62}
-        />
-      ))}
-    </svg>
-  );
-}
-
-/**
  * Sleek horizontal CR80-proportioned Faculty ID Card.
- * Built around a 2-column identity layout (Portrait Left + Printed Specs Right)
- * with a role-colored left security spine, zero nested boxes, and a flippable back.
+ * Built around a 2-column identity layout (Portrait Left + Printed Details Right)
+ * with a role-colored left security spine and a flippable back.
  */
 export default function FacultyIdCard({
   fac,
@@ -77,9 +47,7 @@ export default function FacultyIdCard({
   const meta = getDesignationMeta(fac.designation);
   const DesignationIcon = meta.icon;
   const isMe = isCurrentUserFaculty(fac, user);
-  const canSelfEdit =
-    user?.role === "FACULTY" &&
-    (user?.id === fac.user_id || user?.id === fac.id);
+  const canSelfEdit = user?.role === "FACULTY" && isMe;
   const facultyCode = formatFacultyCode(fac);
   const classesHandling = Array.isArray(fac.classes_handling)
     ? fac.classes_handling
@@ -171,7 +139,7 @@ export default function FacultyIdCard({
               className="w-4 h-4 object-contain shrink-0"
             />
             <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#2B4232] whitespace-nowrap">
-              HIVE · FACULTY
+              FACULTY ID
             </span>
           </div>
 
@@ -206,11 +174,11 @@ export default function FacultyIdCard({
 
         {/* ── FRONT FACE: Horizontal 2-Column ID Layout ── */}
         {!flipped ? (
-          <div className="relative z-10 px-4 py-3 flex items-start gap-3.5 flex-1">
+          <div className="relative z-10 px-4 py-3.5 flex items-start gap-3.5 flex-1">
             {/* Left Portrait Column */}
-            <div className="w-[70px] sm:w-[76px] shrink-0 flex flex-col items-center">
+            <div className="w-[72px] sm:w-[78px] shrink-0">
               <div
-                className={`w-full h-[82px] sm:h-[88px] rounded-xl overflow-hidden bg-[#F4F7F0] border-2 border-white shadow-[0_3px_10px_rgba(20,48,26,0.12)] ring-1 ${meta.photoRing}`}
+                className={`w-full h-[86px] sm:h-[92px] rounded-xl overflow-hidden bg-[#F4F7F0] border-2 border-white shadow-[0_3px_10px_rgba(20,48,26,0.12)] ring-1 ${meta.photoRing}`}
               >
                 {fac.profile_picture ? (
                   <img
@@ -230,22 +198,15 @@ export default function FacultyIdCard({
                   </div>
                 )}
               </div>
-
-              <div className="mt-1.5 inline-flex items-center gap-0.5 text-[8.5px] font-mono font-bold uppercase tracking-wider text-[#1F7D31]">
-                <BadgeCheck className="w-2.5 h-2.5 shrink-0" />
-                Verified
-              </div>
             </div>
 
             {/* Right Printed Details Column */}
-            <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+            <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
               {/* Name, Rank & Email */}
               <div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h3 className="text-[16px] sm:text-[17px] font-extrabold text-[#17241B] leading-tight tracking-tight truncate group-hover:text-[#155C23] transition-colors">
-                    {fac.name}
-                  </h3>
-                </div>
+                <h3 className="text-[16px] sm:text-[17px] font-extrabold text-[#17241B] leading-tight tracking-tight truncate group-hover:text-[#155C23] transition-colors">
+                  {fac.name}
+                </h3>
 
                 <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                   <span
@@ -279,11 +240,11 @@ export default function FacultyIdCard({
                 </div>
               </div>
 
-              {/* Printed Key-Value Spec Row (Clean Hairline, Zero Nested Boxes) */}
+              {/* Printed Key-Value Spec Row */}
               <div className="pt-2 border-t border-dashed border-[#DCE8CE] grid grid-cols-2 gap-3">
                 <div className="min-w-0">
                   <div className="text-[8.5px] font-bold uppercase tracking-[0.12em] text-[#7A8C7D]">
-                    Class Incharge
+                    Incharge
                   </div>
                   <div className="mt-0.5 flex items-center gap-1 min-w-0">
                     {fac.class_incharge_of ? (
@@ -293,7 +254,7 @@ export default function FacultyIdCard({
                       </span>
                     ) : (
                       <span className="text-[11px] font-mono font-medium text-[#9AA99C]">
-                        Unassigned
+                        —
                       </span>
                     )}
                   </div>
@@ -318,7 +279,7 @@ export default function FacultyIdCard({
                           : "text-[#9AA99C]"
                       }`}
                     >
-                      {String(fac.project_count || 0).padStart(2, "0")} Active
+                      {fac.project_count || 0} Active
                     </span>
                   </div>
                 </div>
@@ -355,7 +316,7 @@ export default function FacultyIdCard({
                   </>
                 ) : (
                   <span className="text-[10.5px] font-mono text-[#9AA99C] italic">
-                    None assigned
+                    None
                   </span>
                 )}
               </div>
@@ -364,14 +325,7 @@ export default function FacultyIdCard({
         ) : (
           /* ── BACK FACE: Magnetic Stripe & Full Class Roster ── */
           <div className="relative z-10 flex flex-col justify-between flex-1">
-            <div className="mt-2 bg-[#162D1E] px-4 py-1.5 flex items-center justify-between">
-              <span className="font-mono text-[8.5px] tracking-[0.18em] text-white/60 uppercase">
-                AUTH · {facultyCode}
-              </span>
-              <span className="font-mono text-[8.5px] tracking-widest text-[#8ED85B] uppercase">
-                HIVE CREDENTIAL
-              </span>
-            </div>
+            <div className="mt-2 bg-[#162D1E] h-5 w-full" />
 
             <div className="px-4 py-3 space-y-2.5 flex-1">
               <div>
@@ -392,7 +346,7 @@ export default function FacultyIdCard({
                   </div>
                 ) : (
                   <p className="text-[11px] font-mono text-[#9AA99C] italic">
-                    No classes assigned yet.
+                    No classes assigned
                   </p>
                 )}
               </div>
@@ -408,12 +362,12 @@ export default function FacultyIdCard({
                 </div>
                 <div>
                   <span className="block text-[8px] font-bold uppercase tracking-wider text-[#7A8C7D]">
-                    Incharge Of
+                    Incharge
                   </span>
                   <span className="font-mono font-bold text-[#145A21]">
                     {fac.class_incharge_of
                       ? formatClassCode(fac.class_incharge_of)
-                      : "Unassigned"}
+                      : "—"}
                   </span>
                 </div>
               </div>
@@ -421,40 +375,32 @@ export default function FacultyIdCard({
           </div>
         )}
 
-        {/* ── Printed Barcode & Action Footer ── */}
-        <div className="relative z-10 rounded-br-[17px] border-t border-[#EDF3E6] bg-[#FAFDF7] px-4 py-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <PrintedBarcode
-              seed={`${facultyCode}-${fac.email || fac.name}`}
-              className="w-[78px] shrink-0"
-            />
-            <span className="font-mono text-[9px] font-semibold tracking-wider text-[#728575] uppercase truncate">
-              DEPT · HIVE
-            </span>
-          </div>
-
-          <div
-            className="flex items-center gap-1.5 shrink-0"
-            onClick={(e) => e.stopPropagation()}
+        {/* ── Clean Action Footer Strip (No Barcode / No Filler Text) ── */}
+        <div
+          className="relative z-10 rounded-br-[17px] border-t border-[#EDF3E6] bg-[#FAFDF7] px-4 py-2 flex items-center justify-between gap-2"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <a
+            href={`mailto:${fac.email}`}
+            className="inline-flex items-center gap-1.5 px-2.5 h-7 rounded-full bg-white border border-[#DCE8CE] text-[11px] font-semibold text-[#2B4232] hover:text-[#F05A2B] hover:border-[#F05A2B]/40 shadow-sm transition-colors"
+            title={`Email ${fac.name}`}
+            aria-label={`Email ${fac.name}`}
           >
-            <a
-              href={`mailto:${fac.email}`}
-              className="w-7 h-7 rounded-full bg-white border border-[#DCE8CE] text-[#2B4232] hover:text-[#F05A2B] hover:border-[#F05A2B]/40 flex items-center justify-center shadow-sm transition-colors"
-              title={`Email ${fac.name}`}
-              aria-label={`Email ${fac.name}`}
-            >
-              <Mail className="w-3.5 h-3.5" />
-            </a>
+            <Mail className="w-3 h-3" />
+            <span>Email</span>
+          </a>
 
+          <div className="flex items-center gap-1.5 shrink-0">
             {canSelfEdit && (
               <button
                 type="button"
                 onClick={() => onEdit?.(fac)}
-                className="w-7 h-7 rounded-full bg-white border border-[#DCE8CE] text-[#1F7D31] hover:bg-[#ECF7EE] hover:border-[#248D37]/40 flex items-center justify-center shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-white border border-[#DCE8CE] text-[11px] font-semibold text-[#1F7D31] hover:bg-[#ECF7EE] hover:border-[#248D37]/40 shadow-sm transition-colors cursor-pointer"
                 title="Edit your profile"
                 aria-label="Edit your profile"
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <Pencil className="w-3 h-3" />
+                <span>Edit</span>
               </button>
             )}
 

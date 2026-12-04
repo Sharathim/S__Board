@@ -90,8 +90,7 @@ export function formatClassCode(cls) {
 export function isCurrentUserFaculty(fac, user) {
   if (!user || !fac) return false;
   return Boolean(
-    fac.user_id === user.id ||
-      fac.id === user.id ||
+    (fac.user_id != null && user.id != null && fac.user_id === user.id) ||
       (fac.email && user.email && fac.email.toLowerCase() === user.email.toLowerCase())
   );
 }
@@ -108,26 +107,4 @@ export function sortFacultyWithMeFirst(list, user) {
     return 0;
   });
   return copy;
-}
-
-/**
- * Generates deterministic Code-128 style bar widths & gaps from a seed string
- * so each faculty ID card displays a unique printed barcode.
- */
-export function buildBarcodeBars(seedStr = "HIVE-FAC") {
-  let hash = 2166136261;
-  for (let i = 0; i < seedStr.length; i++) {
-    hash ^= seedStr.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  const bars = [];
-  let x = 0;
-  for (let i = 0; i < 28; i++) {
-    hash = Math.imul(hash ^ (i + 7), 16777619);
-    const width = ((hash >>> 0) % 3 === 0) ? 2.2 : ((hash >>> 1) % 2 === 0 ? 1.4 : 0.9);
-    const gap = ((hash >>> 3) % 2 === 0) ? 1.4 : 2.1;
-    bars.push({ x, width });
-    x += width + gap;
-  }
-  return { bars, totalWidth: Math.ceil(x) };
 }

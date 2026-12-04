@@ -15,9 +15,7 @@ import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import MobileSearchBar from "../../components/MobileSearchBar";
 import MobileEmptyState from "../../components/MobileEmptyState";
 import BottomSheet from "../../layout/BottomSheet";
-import FacultyIdCard, {
-  PrintedBarcode,
-} from "../../../components/faculty/FacultyIdCard";
+import FacultyIdCard from "../../../components/faculty/FacultyIdCard";
 import {
   CLASSES,
   DESIGNATION_OPTIONS,
@@ -41,12 +39,11 @@ import {
   Copy,
   Check,
   FolderKanban,
-  BadgeCheck,
   BookOpen,
 } from "lucide-react";
 
 const MOBILE_FILTER_TABS = [
-  { id: "ALL", label: "All Passes" },
+  { id: "ALL", label: "All" },
   { id: "Professor", label: "Professor" },
   { id: "Associate Professor", label: "Assoc. Prof" },
   { id: "Assistant Professor", label: "Asst. Prof" },
@@ -219,26 +216,11 @@ export default function MobileFacultyPage() {
 
   return (
     <div className="mobile-fade-in pb-6 space-y-3.5">
-      {/* Compact Header & Pass Stats Strip */}
+      {/* Compact Header */}
       <div className="flex items-center justify-between gap-2 px-0.5">
-        <div>
-          <h1 className="text-[20px] font-extrabold text-[#17241B] tracking-tight leading-tight">
-            Faculty IDs
-          </h1>
-          <p className="text-[11px] font-medium text-[#647769]">
-            Tap any pass to inspect full credentials
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#DCE8CE] text-[10px] font-bold text-[#155C23]">
-            <BadgeCheck className="w-3 h-3 text-[#248D37]" />
-            {stats.total}
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#DCE8CE] text-[10px] font-bold text-[#2B4232]">
-            <ShieldCheck className="w-3 h-3 text-[#248D37]" />
-            {stats.incharges}
-          </span>
-        </div>
+        <h1 className="text-[20px] font-extrabold text-[#17241B] tracking-tight leading-tight">
+          Faculty
+        </h1>
       </div>
 
       {/* HOD Registration Toggle + Quick Copy Link */}
@@ -284,7 +266,7 @@ export default function MobileFacultyPage() {
       <MobileSearchBar
         value={search}
         onChange={setSearch}
-        placeholder="Search name, class, or FAC-001..."
+        placeholder="Search faculty..."
       />
 
       {/* Horizontal Filter Chips */}
@@ -349,9 +331,7 @@ export default function MobileFacultyPage() {
             const meta = getDesignationMeta(inspectPass.designation);
             const DesignationIcon = meta.icon;
             const isMe = isCurrentUserFaculty(inspectPass, user);
-            const canSelfEdit =
-              user?.role === "FACULTY" &&
-              (user?.id === inspectPass.user_id || user?.id === inspectPass.id);
+            const canSelfEdit = user?.role === "FACULTY" && isMe;
             const code = formatFacultyCode(inspectPass);
             const classes = inspectPass.classes_handling || [];
 
@@ -363,7 +343,7 @@ export default function MobileFacultyPage() {
                 >
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/80">
-                      HIVE · OFFICIAL PASS
+                      FACULTY ID
                     </span>
                     <div className="flex items-center gap-1.5">
                       {isMe && (
@@ -490,16 +470,6 @@ export default function MobileFacultyPage() {
                         No classes assigned yet
                       </p>
                     )}
-                  </div>
-
-                  <div className="pt-2 border-t border-[#EEF4E7] flex items-center justify-between">
-                    <PrintedBarcode
-                      seed={`${code}-${inspectPass.email || inspectPass.name}`}
-                      className="w-32"
-                    />
-                    <span className="font-mono text-[10px] font-bold text-[#728575]">
-                      VERIFIED · HIVE
-                    </span>
                   </div>
                 </div>
 
