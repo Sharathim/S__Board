@@ -40,15 +40,10 @@ import {
   Check,
   FolderKanban,
   BookOpen,
+  LayoutGrid,
+  List,
+  MoreVertical,
 } from "lucide-react";
-
-const MOBILE_FILTER_TABS = [
-  { id: "ALL", label: "All" },
-  { id: "Professor", label: "Professor" },
-  { id: "Associate Professor", label: "Assoc. Prof" },
-  { id: "Assistant Professor", label: "Asst. Prof" },
-  { id: "INCHARGE", label: "Incharges" },
-];
 
 export default function MobileFacultyPage() {
   const { user } = useAuth();
@@ -56,7 +51,7 @@ export default function MobileFacultyPage() {
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState("ALL");
+  const [viewMode, setViewMode] = useState("list");
   const [inviteCopied, setInviteCopied] = useState(false);
   const [copiedField, setCopiedField] = useState(null);
 
@@ -123,23 +118,8 @@ export default function MobileFacultyPage() {
 
   const facultyList = facultyData || [];
 
-  const stats = useMemo(
-    () => ({
-      total: facultyList.length,
-      incharges: facultyList.filter((f) => Boolean(f.class_incharge_of)).length,
-      projects: facultyList.reduce((s, f) => s + (f.project_count || 0), 0),
-    }),
-    [facultyList]
-  );
-
   const filtered = useMemo(() => {
     let list = sortFacultyWithMeFirst(facultyList, user);
-
-    if (activeFilter === "INCHARGE") {
-      list = list.filter((f) => Boolean(f.class_incharge_of));
-    } else if (activeFilter !== "ALL") {
-      list = list.filter((f) => (f.designation || "Professor") === activeFilter);
-    }
 
     if (search.trim()) {
       const q = search.trim().toLowerCase();
@@ -162,7 +142,7 @@ export default function MobileFacultyPage() {
     }
 
     return list;
-  }, [facultyList, search, activeFilter, user]);
+  }, [facultyList, search, user]);
 
   const copyInviteLink = async () => {
     if (!inviteData?.invite_link) return;
@@ -216,11 +196,37 @@ export default function MobileFacultyPage() {
 
   return (
     <div className="mobile-fade-in pb-6 space-y-3.5">
-      {/* Compact Header */}
+      {/* Compact Header + Ledger / Cards Toggle */}
       <div className="flex items-center justify-between gap-2 px-0.5">
         <h1 className="text-[20px] font-extrabold text-[#17241B] tracking-tight leading-tight">
           Faculty
         </h1>
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#EAF1E2] border border-[#D5E3C7]">
+          <button
+            type="button"
+            onClick={() => setViewMode("list")}
+            className={`mobile-tappable inline-flex items-center gap-1 px-2.5 h-7 rounded-lg text-[11px] font-bold transition-all ${
+              viewMode === "list"
+                ? "bg-white text-[#155C23] shadow-sm"
+                : "text-[#5B6B5E]"
+            }`}
+          >
+            <List className="w-3.5 h-3.5" />
+            Ledger
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("grid")}
+            className={`mobile-tappable inline-flex items-center gap-1 px-2.5 h-7 rounded-lg text-[11px] font-bold transition-all ${
+              viewMode === "grid"
+                ? "bg-white text-[#155C23] shadow-sm"
+                : "text-[#5B6B5E]"
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            Cards
+          </button>
+        </div>
       </div>
 
       {/* HOD Registration Toggle + Quick Copy Link */}
@@ -269,38 +275,130 @@ export default function MobileFacultyPage() {
         placeholder="Search faculty..."
       />
 
-      {/* Horizontal Filter Chips */}
-      <div className="flex items-center gap-1.5 overflow-x-auto mobile-hide-scrollbar mobile-scroll-snap py-0.5">
-        {MOBILE_FILTER_TABS.map((tab) => {
-          const active = activeFilter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveFilter(tab.id)}
-              className={`mobile-tappable shrink-0 px-3.5 min-h-[36px] rounded-full text-xs font-bold transition-all ${
-                active
-                  ? "bg-[#17241B] text-white shadow-sm"
-                  : "bg-white border border-[#DCE8CE] text-[#4A5A4E]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Faculty ID Cards List (1 col on phones, 2 cols on 640px+ large viewports) */}
+      {/* Faculty Ledger (Default) or ID Cards (Optional) */}
       {filtered.length === 0 ? (
         <MobileEmptyState
           icon={Users}
-          title="No faculty passes found"
+          title="No faculty found"
           description={
-            search || activeFilter !== "ALL"
-              ? "Try a different search or filter chip"
+            search
+              ? "Try a different search term"
               : "No faculty members registered yet."
           }
         />
+      ) : viewMode === "list" ? (
+        <div className="bg-white rounded-2xl border border-[#DCE8CE] divide-y divide-[#EEF4E7] shadow-[0_4px_16px_-10px_rgba(20,48,26,0.08)] overflow-hidden">
+          {filtered.map((fac) => {
+            const isMe = isCurrentUserFaculty(fac, user);
+            const meta = getDesignationMeta(fac.designation);
+            const DesignationIcon = meta.icon;
+            const canSelfEdit = user?.role === "FACULTY" && isMe;
+            const classes = fac.classes_handling || [];
+
+            return (
+              <div
+                key={fac.id}
+                onClick={() => setInspectPass(fac)}
+                className={`mobile-tappable p-3.5 flex items-start gap-3 cursor-pointer ${
+                  isMe ? "bg-[#FFF9F7]" : ""
+                }`}
+              >
+                <div
+                  className={`w-11 h-11 rounded-xl overflow-hidden shrink-0 ring-1 ${meta.photoRing} bg-[#F4F7F0] flex items-center justify-center`}
+                >
+                  {fac.profile_picture ? (
+                    <img
+                      src={fac.profile_picture}
+                      alt={fac.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span
+                      className="text-xs font-extrabold"
+                      style={{ color: meta.accentText }}
+                    >
+                      {getInitials(fac.name)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <h3 className="text-sm font-bold text-[#17241B] truncate">
+                      {fac.name}
+                    </h3>
+                    {isMe && (
+                      <span className="px-1.5 py-[1px] rounded bg-[#F05A2B] text-white text-[9px] font-black uppercase">
+                        YOU
+                      </span>
+                    )}
+                    <span className="font-mono text-[10px] font-bold text-[#647769]">
+                      {formatFacultyCode(fac)}
+                    </span>
+                  </div>
+
+                  <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className={`inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[9.5px] font-bold uppercase tracking-wider border ${meta.badgeBg} ${meta.badgeText} ${meta.badgeBorder}`}
+                    >
+                      <DesignationIcon className="w-2.5 h-2.5 shrink-0" />
+                      {meta.label}
+                    </span>
+                    {fac.class_incharge_of && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded text-[9.5px] font-mono font-bold bg-[#ECF7EE] text-[#145A21] border border-[#B9DFC2]">
+                        <ShieldCheck className="w-2.5 h-2.5" />
+                        {formatClassCode(fac.class_incharge_of)}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="font-mono text-[11px] text-[#647769] truncate mt-1">
+                    {fac.email}
+                  </p>
+
+                  {classes.length > 0 && (
+                    <div className="flex items-center gap-1 flex-wrap mt-1.5">
+                      {classes.map((c) => (
+                        <span
+                          key={c}
+                          className="px-1.5 py-[1px] rounded text-[9.5px] font-mono font-bold bg-[#F4F7F0] border border-[#DCE8CE] text-[#223B29]"
+                        >
+                          {formatClassCode(c)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className="flex items-center gap-1 shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {canSelfEdit && (
+                    <button
+                      type="button"
+                      onClick={() => openEditSheet(fac)}
+                      className="mobile-tappable w-9 h-9 rounded-full bg-[#F7FAF3] border border-[#DCE8CE] flex items-center justify-center text-[#1F7D31]"
+                      aria-label="Edit profile"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {isHOD && (
+                    <button
+                      type="button"
+                      onClick={() => setActionSheet(fac)}
+                      className="mobile-tappable w-9 h-9 rounded-full bg-[#F7FAF3] border border-[#DCE8CE] flex items-center justify-center text-[#2B4232]"
+                      aria-label="Faculty actions"
+                    >
+                      <MoreVertical className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {filtered.map((fac) => (
@@ -721,24 +819,29 @@ export default function MobileFacultyPage() {
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#647769]">
                 Designation
               </label>
-              <div className="grid grid-cols-1 gap-1.5">
-                {DESIGNATION_OPTIONS.map((d) => {
-                  const active = editDesignation === d;
-                  return (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setEditDesignation(d)}
-                      className={`mobile-tappable min-h-[42px] px-3.5 rounded-xl border text-xs font-bold text-left transition-all ${
-                        active
-                          ? "bg-[#17241B] text-white border-[#17241B]"
-                          : "bg-white text-[#2B4232] border-[#DCE8CE]"
-                      }`}
-                    >
-                      {d}
-                    </button>
-                  );
-                })}
+              <input
+                type="text"
+                required
+                value={editDesignation}
+                onChange={(e) => setEditDesignation(e.target.value)}
+                placeholder="e.g. Assistant Professor, Lecturer"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#DCE8CE] bg-white text-sm text-[#17241B] focus:outline-none focus:border-[#248D37]"
+              />
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {DESIGNATION_OPTIONS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setEditDesignation(d)}
+                    className={`mobile-tappable px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${
+                      editDesignation === d
+                        ? "bg-[#17241B] text-white border-[#17241B]"
+                        : "bg-[#F4F7F0] text-[#2B4232] border-[#DCE8CE]"
+                    }`}
+                  >
+                    {d}
+                  </button>
+                ))}
               </div>
             </div>
 

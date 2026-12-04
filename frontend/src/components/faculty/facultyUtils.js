@@ -1,4 +1,4 @@
-import { GraduationCap, Star, TrendingUp } from "lucide-react";
+import { GraduationCap, Star, TrendingUp, Award } from "lucide-react";
 
 export const CLASSES = [
   "UG_1A",
@@ -18,56 +18,72 @@ export const DESIGNATION_OPTIONS = [
 ];
 
 /**
- * Color-coded identity themes per academic designation.
- * Uses explicit hex values so global CSS variable overrides never flatten distinction.
+ * Returns styling metadata for any faculty designation while always preserving
+ * the exact designation text typed by the faculty member.
  */
 export function getDesignationMeta(designation) {
-  const key = designation || "Professor";
-  const map = {
-    Professor: {
-      label: "Professor",
-      shortLabel: "PROF",
-      bandBg: "from-[#14291C] via-[#1B3A26] to-[#234C32]",
-      accentHex: "#1F7D31",
-      accentSoftBg: "#ECF7EE",
-      accentBorder: "#B9DFC2",
-      accentText: "#145A21",
-      badgeBg: "bg-[#F3EEFF]",
-      badgeText: "text-[#6D28D9]",
-      badgeBorder: "border-[#DDD6FE]",
-      photoRing: "ring-[#248D37]/30",
-      icon: Star,
-    },
-    "Associate Professor": {
-      label: "Associate Professor",
-      shortLabel: "ASSOC",
-      bandBg: "from-[#12263A] via-[#193550] to-[#204568]",
+  const raw = (designation || "").trim();
+  const displayLabel = raw || "Faculty";
+  const lower = displayLabel.toLowerCase();
+
+  if (lower.includes("associate")) {
+    return {
+      label: displayLabel,
       accentHex: "#1D4ED8",
       accentSoftBg: "#EFF6FF",
-      accentBorder: "#BFDBFE",
       accentText: "#1E40AF",
       badgeBg: "bg-[#EFF6FF]",
       badgeText: "text-[#1D4ED8]",
       badgeBorder: "border-[#BFDBFE]",
       photoRing: "ring-[#2563EB]/30",
+      bandBg: "from-[#12263A] via-[#193550] to-[#204568]",
       icon: TrendingUp,
-    },
-    "Assistant Professor": {
-      label: "Assistant Professor",
-      shortLabel: "ASST",
-      bandBg: "from-[#2E1A14] via-[#452419] to-[#5E2E1D]",
+    };
+  }
+
+  if (lower.includes("assistant") || lower.includes("asst") || lower === "ap") {
+    return {
+      label: displayLabel,
       accentHex: "#F05A2B",
       accentSoftBg: "#FFF5F2",
-      accentBorder: "#FFDBD2",
       accentText: "#C93D14",
       badgeBg: "bg-[#FFF5F2]",
       badgeText: "text-[#C93D14]",
       badgeBorder: "border-[#FFDBD2]",
       photoRing: "ring-[#F05A2B]/30",
+      bandBg: "from-[#2E1A14] via-[#452419] to-[#5E2E1D]",
       icon: GraduationCap,
-    },
+    };
+  }
+
+  if (lower.includes("prof")) {
+    return {
+      label: displayLabel,
+      accentHex: "#1F7D31",
+      accentSoftBg: "#ECF7EE",
+      accentText: "#145A21",
+      badgeBg: "bg-[#F3EEFF]",
+      badgeText: "text-[#6D28D9]",
+      badgeBorder: "border-[#DDD6FE]",
+      photoRing: "ring-[#248D37]/30",
+      bandBg: "from-[#14291C] via-[#1B3A26] to-[#234C32]",
+      icon: Star,
+    };
+  }
+
+  // Custom / any other designation typed during onboarding
+  return {
+    label: displayLabel,
+    accentHex: "#0F766E",
+    accentSoftBg: "#F0FDFA",
+    accentText: "#115E59",
+    badgeBg: "bg-[#F0FDFA]",
+    badgeText: "text-[#0F766E]",
+    badgeBorder: "border-[#99F6E4]",
+    photoRing: "ring-[#0F766E]/30",
+    bandBg: "from-[#132A28] via-[#193A37] to-[#1F4B47]",
+    icon: Award,
   };
-  return map[key] || map["Professor"];
 }
 
 export function getInitials(name) {

@@ -24,7 +24,7 @@ export default function FacultyOnboarding() {
   }, [user, onboardingData, authLoading, navigate]);
 
   const [name, setName] = useState(onboardingData?.prefill?.name || "");
-  const [designation, setDesignation] = useState("Professor");
+  const [designation, setDesignation] = useState("");
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -46,6 +46,7 @@ export default function FacultyOnboarding() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim()) { setError("Name is required"); return; }
+    if (!designation.trim()) { setError("Designation is required"); return; }
     setLoading(true);
     setError(null);
     try {
@@ -54,7 +55,7 @@ export default function FacultyOnboarding() {
         email: onboardingData.prefill.email,
         name: name.trim(),
         profile_picture: onboardingData.prefill.profile_picture,
-        designation: designation.trim() || "Professor",
+        designation: designation.trim(),
         classes_handling: classes,
       });
       setOnboardingData(null);
@@ -93,7 +94,7 @@ export default function FacultyOnboarding() {
         >
           <Input label="Name" value={name} onChange={e => setName(e.target.value)} placeholder="Your full name" />
           <Input label="Email" value={onboardingData?.prefill?.email || ""} disabled />
-          <Input label="Designation" value={designation} onChange={e => setDesignation(e.target.value)} placeholder="e.g. Professor" />
+          <Input label="Designation" value={designation} onChange={e => setDesignation(e.target.value)} placeholder="e.g. Assistant Professor, Lecturer" required />
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

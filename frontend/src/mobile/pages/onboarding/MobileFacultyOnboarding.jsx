@@ -25,7 +25,7 @@ export default function MobileFacultyOnboarding() {
   }, [user, onboardingData, authLoading, navigate]);
 
   const [name, setName] = useState(onboardingData?.prefill?.name || "");
-  const [designation, setDesignation] = useState("Professor");
+  const [designation, setDesignation] = useState("");
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -41,6 +41,7 @@ export default function MobileFacultyOnboarding() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim()) { setError("Name is required"); return; }
+    if (!designation.trim()) { setError("Designation is required"); return; }
     setLoading(true);
     setError(null);
     try {
@@ -49,7 +50,7 @@ export default function MobileFacultyOnboarding() {
         email: onboardingData.prefill.email,
         name: name.trim(),
         profile_picture: onboardingData.prefill.profile_picture,
-        designation,
+        designation: designation.trim(),
         classes_handling: classes,
       });
       setOnboardingData(null);
@@ -92,7 +93,7 @@ export default function MobileFacultyOnboarding() {
               />
             </div>
 
-            <Input label="Designation" value={designation} onChange={e => setDesignation(e.target.value)} placeholder="e.g. Professor" />
+            <Input label="Designation" value={designation} onChange={e => setDesignation(e.target.value)} placeholder="e.g. Assistant Professor, Lecturer" required />
 
             <div>
               <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">

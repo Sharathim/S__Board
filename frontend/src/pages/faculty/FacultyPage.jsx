@@ -42,22 +42,13 @@ import {
   Link2,
 } from "lucide-react";
 
-const FILTER_TABS = [
-  { id: "ALL", label: "All" },
-  { id: "Professor", label: "Professor" },
-  { id: "Associate Professor", label: "Associate" },
-  { id: "Assistant Professor", label: "Assistant" },
-  { id: "INCHARGE", label: "Incharges" },
-];
-
 export default function FacultyPage() {
   const { user } = useAuth();
   const isHOD = user?.role === "HOD";
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState("ALL");
-  const [viewMode, setViewMode] = useState("grid");
+  const [viewMode, setViewMode] = useState("list");
   const [inviteCopied, setInviteCopied] = useState(false);
 
   const [assignModal, setAssignModal] = useState(null);
@@ -100,25 +91,9 @@ export default function FacultyPage() {
 
   const facultyList = data || [];
 
-  // ── Derived stats ──
-  const stats = useMemo(
-    () => ({
-      total: facultyList.length,
-      withIncharge: facultyList.filter((f) => Boolean(f.class_incharge_of)).length,
-      totalProjects: facultyList.reduce((s, f) => s + (f.project_count || 0), 0),
-    }),
-    [facultyList]
-  );
-
   // ── Filtered & Sorted list (Logged-in user sorted first) ──
   const filtered = useMemo(() => {
     let list = sortFacultyWithMeFirst(facultyList, user);
-
-    if (activeFilter === "INCHARGE") {
-      list = list.filter((f) => Boolean(f.class_incharge_of));
-    } else if (activeFilter !== "ALL") {
-      list = list.filter((f) => (f.designation || "Professor") === activeFilter);
-    }
 
     if (search.trim()) {
       const q = search.trim().toLowerCase();
@@ -140,7 +115,7 @@ export default function FacultyPage() {
     }
 
     return list;
-  }, [facultyList, user, activeFilter, search]);
+  }, [facultyList, user, search]);
 
   // ── Mutations ──
   const assignMutation = useMutation({
@@ -253,21 +228,8 @@ export default function FacultyPage() {
             </div>
           )}
 
-          {/* Grid / Ledger Switcher */}
+          {/* Ledger (default) / ID Cards Switcher */}
           <div className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[#EAF1E2] border border-[#D5E3C7] h-9 shrink-0">
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === "grid"
-                  ? "bg-white text-[#155C23] shadow-sm"
-                  : "text-[#5B6B5E] hover:text-[#17241B]"
-              }`}
-              title="ID Card Grid View"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">ID Cards</span>
-            </button>
             <button
               type="button"
               onClick={() => setViewMode("list")}
@@ -276,60 +238,49 @@ export default function FacultyPage() {
                   ? "bg-white text-[#155C23] shadow-sm"
                   : "text-[#5B6B5E] hover:text-[#17241B]"
               }`}
-              title="Compact Ledger View"
+              title="Ledger View"
             >
               <List className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Ledger</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                viewMode === "grid"
+                  ? "bg-white text-[#155C23] shadow-sm"
+                  : "text-[#5B6B5E] hover:text-[#17241B]"
+              }`}
+              title="ID Cards View"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">ID Cards</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* ── Search & Filter Toolbar ── */}
+      {/* ── Search Bar ── */}
       {facultyList.length > 0 && (
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white/90 border border-[#DCE8CE] rounded-2xl p-2.5 shadow-[0_4px_16px_-10px_rgba(20,48,26,0.08)]">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px] max-w-md">
-            <Search className="w-4 h-4 text-[#7A8C7D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search faculty..."
-              className="w-full h-9 pl-9 pr-8 rounded-xl bg-[#F7FAF3] border border-[#E2EBD9] text-xs font-medium text-[#17241B] placeholder:text-[#8B9B8E] focus:outline-none focus:bg-white focus:border-[#248D37] focus:ring-2 focus:ring-[#248D37]/15 transition-all"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#7A8C7D] hover:text-[#17241B] cursor-pointer"
-                aria-label="Clear search"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
-            {FILTER_TABS.map((tab) => {
-              const active = activeFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveFilter(tab.id)}
-                  className={`px-3 h-8 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                    active
-                      ? "bg-[#17241B] text-white shadow-sm"
-                      : "bg-[#F4F7F0] text-[#4A5A4E] hover:bg-[#E7F0DF] hover:text-[#155C23]"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+        <div className="relative max-w-md">
+          <Search className="w-4 h-4 text-[#7A8C7D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search faculty..."
+            className="w-full h-10 pl-10 pr-9 rounded-xl bg-white border border-[#DCE8CE] text-xs font-medium text-[#17241B] placeholder:text-[#8B9B8E] shadow-sm focus:outline-none focus:border-[#248D37] focus:ring-2 focus:ring-[#248D37]/15 transition-all"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#7A8C7D] hover:text-[#17241B] cursor-pointer"
+              aria-label="Clear search"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       )}
 
@@ -352,20 +303,17 @@ export default function FacultyPage() {
         <div className="flex flex-col items-center justify-center py-16 px-4 text-center bg-white/80 rounded-3xl border border-[#DCE8CE]">
           <Users className="w-9 h-9 text-[#7A8C7D] mb-3" />
           <h3 className="text-base font-bold text-[#17241B]">
-            No matching faculty ID passes
+            No matching faculty
           </h3>
           <p className="text-xs text-[#647769] mt-1">
-            Try adjusting your search query or selected role filter.
+            Try adjusting your search query.
           </p>
           <button
             type="button"
-            onClick={() => {
-              setSearch("");
-              setActiveFilter("ALL");
-            }}
+            onClick={() => setSearch("")}
             className="mt-4 px-4 py-1.5 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-black cursor-pointer"
           >
-            Reset Filters
+            Clear Search
           </button>
         </div>
       ) : viewMode === "grid" ? (
@@ -677,17 +625,30 @@ export default function FacultyPage() {
             <label className="block text-xs font-bold text-[#4A5A4E] uppercase tracking-wider">
               Designation
             </label>
-            <select
+            <input
+              type="text"
+              required
               value={editDesignation}
               onChange={(e) => setEditDesignation(e.target.value)}
-              className="block w-full rounded-xl border border-[#DCE8CE] bg-white text-[#17241B] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all cursor-pointer"
-            >
+              placeholder="e.g. Assistant Professor, Lecturer"
+              className="block w-full rounded-xl border border-[#DCE8CE] bg-white text-[#17241B] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
+            />
+            <div className="flex flex-wrap gap-1.5 pt-1">
               {DESIGNATION_OPTIONS.map((d) => (
-                <option key={d} value={d}>
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setEditDesignation(d)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    editDesignation === d
+                      ? "bg-[#17241B] text-white border-[#17241B]"
+                      : "bg-[#F4F7F0] text-[#4A5A4E] border-[#DCE8CE] hover:border-[#248D37]"
+                  }`}
+                >
                   {d}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
           </div>
 
           <div className="space-y-2">
