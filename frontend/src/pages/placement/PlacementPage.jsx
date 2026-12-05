@@ -260,7 +260,7 @@ export default function PlacementPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* Top Header */}
-      <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${isHOD ? "lg:pr-[108px]" : "lg:pr-[60px]"}`}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F05A2B] to-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-500/20 shrink-0">
             <Briefcase className="w-6 h-6" />

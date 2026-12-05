@@ -184,7 +184,7 @@ export default function FacultyPage() {
   return (
     <div className="space-y-5 pb-8 animate-fade-in">
       {/* ── Page Header ── */}
-      <div className={`flex flex-wrap items-center justify-between gap-3 ${isHOD ? "lg:pr-[108px]" : "lg:pr-[60px]"}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold text-[#17241B] tracking-tight">
           Faculty
         </h1>

@@ -334,7 +334,7 @@ function HallwayBench({ className = "" }) {
  */
 export function CorridorSectionHeader({ title, count }) {
   return (
-    <div className="flex items-center gap-3.5 mb-3">
+    <div className="flex items-center gap-3.5 mb-2">
       <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E4EAE0] shadow-[0_4px_12px_rgba(20,45,25,0.06)] shrink-0">
         <GraduationCap className="w-3.5 h-3.5 text-[#1E562A] shrink-0" />
         <span className="text-[10.5px] font-extrabold tracking-[0.06em] text-[#172B1C] uppercase">
@@ -425,7 +425,7 @@ export function ClassroomDoor({ c, meta, isOpening, isDimmed, onOpenDoor }) {
 
           {/* Wooden Door Slab (Swings inward on left hinge when opening!) */}
           <div
-            className="relative w-full h-[186px] min-[1440px]:h-[208px] rounded-t-[16px] flex flex-col justify-between pt-3 pb-2.5 px-2 overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className="relative w-full h-[170px] min-[1440px]:h-[192px] rounded-t-[16px] flex flex-col justify-between pt-2.5 pb-2 px-2 overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               transformOrigin: "left center",
               transform: isOpening
@@ -471,7 +471,7 @@ export function ClassroomDoor({ c, meta, isOpening, isDimmed, onOpenDoor }) {
             {/* Middle Row: Frosted Door Window & Metallic Lever Handle */}
             <div className="relative z-10 flex-1 flex items-center justify-end pr-1.5 my-0.5">
               {/* Small vertical frosted glass window */}
-              <div className="relative mr-3 w-[22%] min-w-[22px] max-w-[28px] h-[52px] min-[1440px]:h-[58px] rounded-[6px] p-[2px] bg-[#A76A31] shadow-[inset_0_2px_4px_rgba(65,32,8,0.45),0_1px_0_rgba(255,225,190,0.3)]">
+              <div className="relative mr-3 w-[22%] min-w-[22px] max-w-[28px] h-[46px] min-[1440px]:h-[54px] rounded-[6px] p-[2px] bg-[#A76A31] shadow-[inset_0_2px_4px_rgba(65,32,8,0.45),0_1px_0_rgba(255,225,190,0.3)]">
                 <div className="w-full h-full rounded-[4px] bg-gradient-to-br from-[#DFECE2] via-[#C3D7C8] to-[#A6BFAD] relative overflow-hidden">
                   <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/30 to-white/60" />
                   <div className="absolute bottom-1 inset-x-1 h-3.5 rounded-sm bg-[#8CA593]/35" />
@@ -546,7 +546,7 @@ export function DesktopClassroomHallway({ ugList, pgList, classMeta, onNavigate 
   };
 
   return (
-    <div className="relative space-y-4 min-[1440px]:space-y-5 pt-0.5">
+    <div className="relative space-y-2.5 min-[1440px]:space-y-3.5">
       {/* Subtle architectural entrance fade veil during final moment of door opening */}
       {openingDoor && (
         <div
@@ -568,8 +568,8 @@ export function DesktopClassroomHallway({ ugList, pgList, classMeta, onNavigate 
             <div className="relative z-10 flex flex-col xl:flex-row xl:items-end xl:justify-between gap-3.5">
               {/* Left Classroom Window + Potted Plant */}
               <div className="hidden xl:flex flex-col items-center justify-end w-[92px] min-[1440px]:w-[108px] shrink-0 relative pb-0">
-                <HallwayWindow cols={2} className="w-full h-[118px] min-[1440px]:h-[132px] mb-9" />
-                <PottedPlant variant="ug-left" className="w-[54px] h-[80px] min-[1440px]:w-[60px] min-[1440px]:h-[88px] -mt-11 z-20 self-start ml-0.5" />
+                <HallwayWindow cols={2} className="w-full h-[108px] min-[1440px]:h-[122px] mb-8" />
+                <PottedPlant variant="ug-left" className="w-[50px] h-[74px] min-[1440px]:w-[58px] min-[1440px]:h-[84px] -mt-10 z-20 self-start ml-0.5" />
               </div>
 
               {/* UG Doors Row / Responsive Grid */}
@@ -590,8 +590,8 @@ export function DesktopClassroomHallway({ ugList, pgList, classMeta, onNavigate 
 
               {/* Right Classroom Window + Planter Box */}
               <div className="hidden xl:flex flex-col items-center justify-end w-[92px] min-[1440px]:w-[108px] shrink-0 relative pb-0">
-                <HallwayWindow cols={2} className="w-full h-[118px] min-[1440px]:h-[132px] mb-7" />
-                <PottedPlant variant="planter" className="w-[86px] h-[56px] min-[1440px]:w-[96px] min-[1440px]:h-[62px] -mt-9 z-20" />
+                <HallwayWindow cols={2} className="w-full h-[108px] min-[1440px]:h-[122px] mb-6" />
+                <PottedPlant variant="planter" className="w-[84px] h-[54px] min-[1440px]:w-[94px] min-[1440px]:h-[60px] -mt-8 z-20" />
               </div>
             </div>
 
@@ -632,8 +632,8 @@ export function DesktopClassroomHallway({ ugList, pgList, classMeta, onNavigate 
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-end gap-4 xl:gap-5">
               {/* Left Wide Classroom Window + Plant */}
               <div className="hidden lg:flex items-end gap-2 shrink-0 pl-1">
-                <HallwayWindow cols={3} className="w-[148px] min-[1440px]:w-[172px] h-[116px] min-[1440px]:h-[132px] mb-9" />
-                <PottedPlant variant="pg-left" className="w-[56px] h-[84px] min-[1440px]:w-[62px] min-[1440px]:h-[92px] -ml-5 z-20" />
+                <HallwayWindow cols={3} className="w-[146px] min-[1440px]:w-[168px] h-[108px] min-[1440px]:h-[124px] mb-8" />
+                <PottedPlant variant="pg-left" className="w-[52px] h-[78px] min-[1440px]:w-[60px] min-[1440px]:h-[88px] -ml-5 z-20" />
               </div>
 
               {/* PG Doors */}
@@ -657,28 +657,28 @@ export function DesktopClassroomHallway({ ugList, pgList, classMeta, onNavigate 
 
               {/* Right Corridor Area: Plant + Subtle "Hive Classrooms" Emblem + Green Bench + Tall Plant */}
               <div className="hidden lg:flex flex-1 items-end justify-between min-w-[220px] pl-1 pr-2">
-                <PottedPlant variant="pg-mid" className="w-[62px] h-[94px] min-[1440px]:w-[70px] min-[1440px]:h-[106px] shrink-0" />
+                <PottedPlant variant="pg-mid" className="w-[58px] h-[88px] min-[1440px]:w-[66px] min-[1440px]:h-[100px] shrink-0" />
 
                 {/* Subtle Wall Emblem & Bench */}
-                <div className="flex-1 flex flex-col items-end justify-end gap-3 pl-4">
-                  <div className="self-center xl:self-start xl:ml-6 mb-2 select-none pointer-events-none opacity-65">
+                <div className="flex-1 flex flex-col items-end justify-end gap-2.5 pl-4">
+                  <div className="self-center xl:self-start xl:ml-6 mb-1.5 select-none pointer-events-none opacity-65">
                     <div className="flex items-center gap-2 text-[#8E9C91]">
                       <svg viewBox="0 0 28 30" className="w-5 h-5 fill-current">
                         <path d="M14 1.5L25.5 8V22L14 28.5L2.5 22V8L14 1.5ZM14 6.2L7 10.2V19.6L14 23.6L21 19.6V10.2L14 6.2ZM14 10.6L17.8 12.8V17.4L14 19.6L10.2 17.4V12.8L14 10.6Z" />
                       </svg>
-                      <span className="text-[18px] font-extrabold tracking-tight text-[#849287]">
+                      <span className="text-[17px] font-extrabold tracking-tight text-[#849287]">
                         Hive
                       </span>
                     </div>
-                    <p className="text-[18px] font-medium text-[#95A398] leading-tight mt-0.5">
+                    <p className="text-[17px] font-medium text-[#95A398] leading-tight mt-0.5">
                       Classrooms
                     </p>
                   </div>
 
                   {/* Green Bench + Tall Plant */}
                   <div className="flex items-end gap-1.5">
-                    <HallwayBench className="w-[148px] min-[1440px]:w-[174px] h-[62px] min-[1440px]:h-[72px]" />
-                    <PottedPlant variant="pg-right" className="w-[68px] h-[104px] min-[1440px]:w-[76px] min-[1440px]:h-[116px] -ml-2" />
+                    <HallwayBench className="w-[144px] min-[1440px]:w-[170px] h-[58px] min-[1440px]:h-[68px]" />
+                    <PottedPlant variant="pg-right" className="w-[64px] h-[96px] min-[1440px]:w-[72px] min-[1440px]:h-[108px] -ml-2" />
                   </div>
                 </div>
               </div>

@@ -564,7 +564,7 @@ export default function UpdatesPage() {
 
       {/* ─── Page Header Row & Actions ─── */}
       {/* Desktop Header Row (Hidden on Mobile) */}
-      <div className={`hidden sm:flex items-center justify-between gap-4 mb-6 ${isHOD ? "lg:pr-[108px]" : "lg:pr-[60px]"}`}>
+      <div className="hidden sm:flex items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-black text-gray-900 tracking-tight">Updates</h1>
         <div className="flex items-center gap-2">
           {/* Coordinator Avatars (Desktop) */}

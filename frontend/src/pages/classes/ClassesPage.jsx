@@ -160,10 +160,10 @@ export default function ClassesPage() {
   const pgList = classes.filter((c) => c.class_name.startsWith("PG"));
 
   return (
-    <div className="space-y-3 animate-fade-in pb-2">
+    <div className="space-y-2.5 animate-fade-in pb-1">
 
       {/* ── Page Header ── */}
-      <div className={`flex flex-wrap items-center justify-between gap-3 mb-1 ${isHOD ? "lg:pr-[108px]" : "lg:pr-[60px]"}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h1 className="text-[24px] sm:text-[26px] font-extrabold text-[#142619] tracking-tight leading-none">
             Classrooms
