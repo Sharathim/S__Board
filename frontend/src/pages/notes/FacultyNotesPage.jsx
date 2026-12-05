@@ -2,10 +2,10 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import gsap from "gsap";
 import {
-  BookMarked, ChevronDown, ChevronRight, Plus, Trash2,
+  BookMarked, Plus, Trash2,
   FileText, File, Presentation, X, Check, Loader2,
   FolderOpen, Download, AlertCircle, UploadCloud, Eye, Search,
-  LayoutGrid, List, User, Mail, Bell, ArrowLeft, Calendar
+  User, Mail, Bell, ArrowLeft, Calendar
 } from "lucide-react";
 import {
   getAllNotes, createSubject, createUnit, uploadFiles,
@@ -623,11 +623,8 @@ export default function FacultyNotesPage() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [isMailModalOpen, setIsMailModalOpen] = useState(false);
 
-  // Filter & Layout States
-  const [selectedClassFilter, setSelectedClassFilter] = useState("ALL");
+  // Search & Book Modal States
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState("grid"); // grid (Study Shelf) | list
-  const [expandedSubjects, setExpandedSubjects] = useState({});
   const [activeBookModal, setActiveBookModal] = useState(null); // { book, semester, classFilter }
 
   const isStaff = user?.role === "FACULTY" || user?.role === "HOD";
@@ -686,10 +683,6 @@ export default function FacultyNotesPage() {
     }
   }, []);
 
-  const toggleSubject = (subjectId) => {
-    setExpandedSubjects(prev => ({ ...prev, [subjectId]: !prev[subjectId] }));
-  };
-
   const handleDelete = async () => {
     if (!confirmDelete) return;
     setDeleting(true);
@@ -718,18 +711,12 @@ export default function FacultyNotesPage() {
     return false;
   };
 
-  // Filter logic for Search & List View
+  // Filter logic for Search
   const filteredClasses = useMemo(() => {
-    let list = classes;
-
-    if (selectedClassFilter !== "ALL") {
-      list = list.filter(c => c.class_name === selectedClassFilter);
-    }
-
-    if (!searchQuery.trim()) return list;
+    if (!searchQuery.trim()) return classes;
 
     const q = searchQuery.toLowerCase();
-    return list.map(c => ({
+    return classes.map(c => ({
       ...c,
       subjects: c.subjects.filter(s =>
         s.name.toLowerCase().includes(q) ||
@@ -738,7 +725,7 @@ export default function FacultyNotesPage() {
         s.units.some(u => u.files.some(f => f.file_name.toLowerCase().includes(q)))
       )
     })).filter(c => c.subjects.length > 0);
-  }, [classes, selectedClassFilter, searchQuery]);
+  }, [classes, searchQuery]);
 
   // Subjects shown inside the opened Book / Semester Modal
   const modalSubjects = useMemo(() => {
@@ -894,7 +881,7 @@ export default function FacultyNotesPage() {
         </header>
 
         {/* ═══════════════════════════════════════════════════
-             MAIN CONTENT: Shelves (Default) | Search Results | List View
+             MAIN CONTENT: Study Library Shelves | Search Results
            ═══════════════════════════════════════════════════ */}
         <div className="flex-1 flex flex-col justify-center">
           {isLoading ? (
@@ -965,171 +952,9 @@ export default function FacultyNotesPage() {
                 </div>
               )}
             </div>
-          ) : viewMode === "list" ? (
-            /* ── LIST VIEW (Accordion) ── */
-            <div className="space-y-4 pb-6 self-start w-full">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-white/95 border border-[#E5DEC9] rounded-2xl px-4 py-2.5 shadow-xs">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedClassFilter("ALL")}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer border ${
-                      selectedClassFilter === "ALL"
-                        ? "bg-[#175123] text-white border-[#12401B]"
-                        : "bg-white text-[#4A5B4E] border-[#E4DEC9] hover:bg-[#F3EFE2]"
-                    }`}
-                  >
-                    All Classes
-                  </button>
-                  {targetClasses.map(c => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setSelectedClassFilter(selectedClassFilter === c ? "ALL" : c)}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer border ${
-                        selectedClassFilter === c
-                          ? "bg-[#175123] text-white border-[#12401B]"
-                          : "bg-white text-[#4A5B4E] border-[#E4DEC9] hover:bg-[#F3EFE2]"
-                      }`}
-                    >
-                      {c.replace("_", " ")}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center p-0.5 bg-white border border-[#E4DEC9] rounded-full shadow-2xs">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("grid")}
-                    className="w-7 h-7 rounded-full flex items-center justify-center text-[#6D7D71] hover:text-[#15241A] transition-all cursor-pointer"
-                    title="Shelf View"
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("list")}
-                    className="w-7 h-7 rounded-full flex items-center justify-center bg-[#248D37] text-white shadow-xs transition-all cursor-pointer"
-                    title="List View"
-                  >
-                    <List className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {filteredClasses.length === 0 ? (
-                <EmptyState
-                  icon={FolderOpen}
-                  title="No notes found"
-                  description={isStaff ? "Upload notes or adjust your class filter." : "No study materials available yet."}
-                  action={isStaff ? (
-                    <Button onClick={() => openUploadModal()} className="gap-2 mt-2">
-                      <Plus className="w-4 h-4" /> Upload Notes
-                    </Button>
-                  ) : null}
-                />
-              ) : (
-                <div className="space-y-4">
-                  {filteredClasses.map(cls => (
-                    <div key={cls.class_name} className="bg-white border border-[#E5DEC9] rounded-2xl p-4 shadow-xs space-y-3">
-                      <div className="flex items-center gap-2">
-                        <span className="px-3 py-1 text-xs font-bold uppercase tracking-wider text-white bg-[#248D37] rounded-lg">
-                          {cls.class_name.replace("_", " ")}
-                        </span>
-                        <span className="text-xs text-[#647769] font-semibold">
-                          {cls.subjects.length} {cls.subjects.length === 1 ? "subject" : "subjects"}
-                        </span>
-                      </div>
-
-                      <div className="space-y-2.5">
-                        {cls.subjects.map(subject => (
-                          <div key={subject.id} className="border border-[#DCE8CE] rounded-xl overflow-hidden bg-[#FAFDF7]">
-                            <div
-                              onClick={() => toggleSubject(subject.id)}
-                              className="flex items-center justify-between p-3.5 cursor-pointer hover:bg-[#F1F7EA] transition-colors select-none"
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                {expandedSubjects[subject.id] ? (
-                                  <ChevronDown className="w-4 h-4 text-[#5E6F63] shrink-0" />
-                                ) : (
-                                  <ChevronRight className="w-4 h-4 text-[#5E6F63] shrink-0" />
-                                )}
-                                <BookMarked className="w-4.5 h-4.5 text-[#248D37] shrink-0" />
-                                <span className="font-bold text-[#15241A] text-sm truncate">{subject.name}</span>
-                                <span className="px-2 py-0.5 text-[11px] font-bold bg-[#EBF7DC] text-[#1D632B] rounded-md">
-                                  {subject.semester === 2 ? "Even Sem" : "Odd Sem"}
-                                </span>
-                                <span className="px-2 py-0.5 text-[11px] font-semibold bg-white border border-[#DCE8CE] text-[#5E6F63] rounded-md">
-                                  {subject.units.length} units
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-3" onClick={e => e.stopPropagation()}>
-                                <span className="text-xs text-[#647769] font-medium hidden sm:inline">
-                                  by {subject.created_by?.name}
-                                </span>
-                                {canDeleteItem(subject) && (
-                                  <button
-                                    onClick={() => setConfirmDelete({ type: "subject", id: subject.id, className: cls.class_name, name: subject.name })}
-                                    className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
-                                    title="Delete subject"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-
-                            {expandedSubjects[subject.id] && (
-                              <div className="p-4 pt-1 space-y-3 border-t border-[#E6EFE0] bg-white">
-                                {subject.units.map(unit => (
-                                  <div key={unit.id} className="space-y-2">
-                                    <div className="flex items-center justify-between font-semibold text-xs text-[#324638] uppercase tracking-wider pt-2">
-                                      <span className="flex items-center gap-1.5">
-                                        <FolderOpen className="w-4 h-4 text-[#248D37]" /> {unit.name} ({unit.files.length} files)
-                                      </span>
-                                      {canDeleteItem(unit) && (
-                                        <button
-                                          onClick={() => setConfirmDelete({ type: "unit", id: unit.id, className: cls.class_name, subjectId: subject.id, name: unit.name })}
-                                          className="text-red-500 hover:underline text-[11px] cursor-pointer"
-                                        >
-                                          Delete Unit
-                                        </button>
-                                      )}
-                                    </div>
-                                    <div className="space-y-2">
-                                      {unit.files.map(file => (
-                                        <FileItemCard
-                                          key={file.id}
-                                          file={file}
-                                          canDelete={canDeleteItem(file)}
-                                          onDelete={(f) => setConfirmDelete({
-                                            type: "file", id: f.id,
-                                            className: cls.class_name,
-                                            subjectId: subject.id,
-                                            unitId: unit.id,
-                                            name: f.file_name
-                                          })}
-                                          onPreview={setPreviewFile}
-                                        />
-                                      ))}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           ) : (
             /* ── DEFAULT STUDY LIBRARY TWO-SHELF VIEW ── */
             <StudyLibraryShelf
-              viewMode={viewMode}
-              onChangeViewMode={setViewMode}
               yearStats={yearStats}
               onOpenYearSemester={handleOpenYearSemester}
               showUgShelf={showUgShelf}
