@@ -826,6 +826,7 @@ export default function ClassDetailPage() {
       <AssignInchargeModal
         className={inchargeModalOpen ? className : null}
         classLabel={meta.label}
+        currentIncharge={currentClassInfo?.incharge}
         eligibleFaculty={eligibleFaculty}
         onAssign={(payload) => assignInchargeMutation.mutate(payload)}
         onClose={() => setInchargeModalOpen(false)}

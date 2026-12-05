@@ -160,10 +160,10 @@ export default function ClassesPage() {
   const pgList = classes.filter((c) => c.class_name.startsWith("PG"));
 
   return (
-    <div className="space-y-4 animate-fade-in pb-8">
+    <div className="space-y-3 animate-fade-in pb-2">
 
       {/* ── Page Header ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+      <div className={`flex flex-wrap items-center justify-between gap-3 mb-1 ${isHOD ? "lg:pr-[108px]" : "lg:pr-[60px]"}`}>
         <div className="flex items-center gap-3">
           <h1 className="text-[24px] sm:text-[26px] font-extrabold text-[#142619] tracking-tight leading-none">
             Classrooms
@@ -326,6 +326,7 @@ export default function ClassesPage() {
       <AssignInchargeModal
         className={inchargeModal}
         classLabel={CLASS_META[inchargeModal]?.label}
+        currentIncharge={classes.find((c) => c.class_name === inchargeModal)?.incharge}
         eligibleFaculty={eligibleFaculty}
         onAssign={(payload) => assignInchargeMutation.mutate(payload)}
         onClose={() => setInchargeModal(null)}

@@ -33,7 +33,7 @@ export default function PageLayout() {
           className={`flex-1 relative z-10 page-content-animated ${
             isProjectsWorkspace
               ? "px-3.5 pb-3.5 lg:pt-3.5 lg:pl-[264px] lg:pr-3.5 overflow-hidden flex flex-col"
-              : "px-4 pb-4 lg:pl-[266px] lg:pr-4 overflow-y-auto"
+              : "px-4 pb-4 lg:pt-4 lg:pl-[266px] lg:pr-5 overflow-y-auto"
           }`}
         >
           <div

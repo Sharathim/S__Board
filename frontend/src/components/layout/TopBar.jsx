@@ -226,7 +226,7 @@ export function TopBar() {
   return (
     <>
       <header
-        className={`w-full h-16 pl-4 pr-4 lg:pl-[266px] lg:pr-5 z-30 flex items-center justify-between gap-4 transition-all duration-300 bg-[var(--background)] shrink-0 select-none ${
+        className={`w-full h-16 pl-4 pr-4 z-30 flex items-center justify-between gap-4 transition-all duration-300 bg-[var(--background)] shrink-0 select-none lg:fixed lg:top-3.5 lg:right-5 lg:left-auto lg:w-auto lg:h-auto lg:p-0 lg:bg-transparent lg:z-40 lg:pointer-events-none ${
           hideDesktopTopBar ? "lg:hidden" : ""
         }`}
       >
@@ -252,11 +252,11 @@ export function TopBar() {
         </div>
 
         {/* ── Center Section: Empty whitespace ── */}
-        <div className="flex-1" />
+        <div className="flex-1 lg:hidden" />
 
         {/* ── Right Actions: Unified Botanical Mail & Notification Box (hidden on /dashboard which renders its own inline box) ── */}
         {!isDashboard && (
-          <div className="botanical-action-box p-1 flex items-center gap-1">
+          <div className="botanical-action-box p-1 flex items-center gap-1 lg:pointer-events-auto">
             {user?.role === "HOD" && (
               <>
                 <button
