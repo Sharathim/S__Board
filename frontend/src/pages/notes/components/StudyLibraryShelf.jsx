@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { Calendar, ChevronRight, GraduationCap, Laptop, Layers, Trophy } from "lucide-react";
 
 const DesktopGlobe3D = lazy(() => import("./DesktopGlobe3D"));
+const StandingBooks3D = lazy(() => import("./StandingBooks3D"));
 
 /**
  * Studio 3D Open Green Book emblem for the Study Library header.
@@ -845,6 +846,7 @@ export function StudyLibraryShelf({
   showPgShelf,
 }) {
   const [useSvgGlobe, setUseSvgGlobe] = useState(false);
+  const [useSvgBooks, setUseSvgBooks] = useState(false);
   const ugBooks = [
     { key: "UG_Y1", title: "1st Year", themeKey: "ug1", classes: ["UG_1A", "UG_1B"] },
     { key: "UG_Y2", title: "2nd Year", themeKey: "ug2", classes: ["UG_2A", "UG_2B"] },
@@ -908,13 +910,19 @@ export function StudyLibraryShelf({
               </div>
             </div>
 
-            {/* Warm Oak Wooden Shelf Plank */}
+            {/* 3D Warm Oak Wooden Shelf Plank */}
             <div className="relative -mx-2 z-10">
               <div
-                className="h-[14px] min-[1440px]:h-[16px] w-full rounded-[4px] border-t border-[#FCE6BF]"
+                className="h-[4px] mx-0.5 rounded-t-[3px]"
                 style={{
-                  background: "linear-gradient(180deg, #F0C68D 0%, #D99F5A 52%, #B57835 100%)",
-                  boxShadow: "0 7px 14px -2px rgba(88, 55, 16, 0.30)",
+                  background: "linear-gradient(180deg, #FBE2BA 0%, #ECC184 100%)",
+                }}
+              />
+              <div
+                className="h-[11px] min-[1440px]:h-[13px] w-full rounded-b-[4px] rounded-t-[1px] border-t border-[#F7D7A4]"
+                style={{
+                  background: "linear-gradient(180deg, #E2AA64 0%, #CE8E46 58%, #A96B2B 100%)",
+                  boxShadow: "0 8px 16px -2px rgba(88, 55, 16, 0.34)",
                 }}
               />
             </div>
@@ -984,17 +992,36 @@ export function StudyLibraryShelf({
                   })}
                 </div>
 
-                <StandingBookStack className="hidden lg:block w-[88px] h-[94px] min-[1440px]:w-[100px] min-[1440px]:h-[106px] -mb-0.5 mr-1" />
+                {useSvgBooks ? (
+                  <StandingBookStack className="hidden lg:block w-[88px] h-[94px] min-[1440px]:w-[100px] min-[1440px]:h-[106px] -mb-0.5 mr-1" />
+                ) : (
+                  <Suspense
+                    fallback={
+                      <StandingBookStack className="hidden lg:block w-[88px] h-[94px] min-[1440px]:w-[100px] min-[1440px]:h-[106px] -mb-0.5 mr-1" />
+                    }
+                  >
+                    <StandingBooks3D
+                      className="hidden lg:block w-[108px] h-[108px] min-[1440px]:w-[120px] min-[1440px]:h-[120px] -mb-2 mr-0.5"
+                      onFallback={() => setUseSvgBooks(true)}
+                    />
+                  </Suspense>
+                )}
               </div>
             </div>
 
-            {/* Warm Oak Wooden Shelf Plank */}
+            {/* 3D Warm Oak Wooden Shelf Plank */}
             <div className="relative -mx-2 z-10">
               <div
-                className="h-[14px] min-[1440px]:h-[16px] w-full rounded-[4px] border-t border-[#FCE6BF]"
+                className="h-[4px] mx-0.5 rounded-t-[3px]"
                 style={{
-                  background: "linear-gradient(180deg, #F0C68D 0%, #D99F5A 52%, #B57835 100%)",
-                  boxShadow: "0 7px 14px -2px rgba(88, 55, 16, 0.30)",
+                  background: "linear-gradient(180deg, #FBE2BA 0%, #ECC184 100%)",
+                }}
+              />
+              <div
+                className="h-[11px] min-[1440px]:h-[13px] w-full rounded-b-[4px] rounded-t-[1px] border-t border-[#F7D7A4]"
+                style={{
+                  background: "linear-gradient(180deg, #E2AA64 0%, #CE8E46 58%, #A96B2B 100%)",
+                  boxShadow: "0 8px 16px -2px rgba(88, 55, 16, 0.34)",
                 }}
               />
             </div>
