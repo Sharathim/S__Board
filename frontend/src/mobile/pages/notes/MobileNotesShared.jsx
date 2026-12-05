@@ -461,9 +461,14 @@ export function MobileSubjectCard({
   onDeleteFile,
   onPreviewFile,
   onUploadToSubject,
+  initialUnitName = "Unit 1",
 }) {
-  const [activeUnit, setActiveUnit] = useState("Unit 1");
+  const [activeUnit, setActiveUnit] = useState(initialUnitName || "Unit 1");
   const units = subject.units || [];
+
+  useEffect(() => {
+    setActiveUnit(initialUnitName || "Unit 1");
+  }, [initialUnitName, subject?.id]);
 
   const activeFiles = useMemo(() => {
     const matchingUnit = units.find(u => u.name === activeUnit);

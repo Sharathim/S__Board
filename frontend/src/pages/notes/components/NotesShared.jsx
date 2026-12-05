@@ -546,9 +546,14 @@ export function RedesignedSubjectCard({
   onDeleteFile,
   onPreviewFile,
   onUploadToSubject,
+  initialUnitName = "Unit 1",
 }) {
-  const [activeUnitName, setActiveUnitName] = useState("Unit 1");
+  const [activeUnitName, setActiveUnitName] = useState(initialUnitName || "Unit 1");
   const units = subject.units || [];
+
+  useEffect(() => {
+    setActiveUnitName(initialUnitName || "Unit 1");
+  }, [initialUnitName, subject?.id]);
 
   const activeFiles = useMemo(() => {
     const matchingUnit = units.find(u => u.name === activeUnitName);
