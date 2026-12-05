@@ -452,34 +452,6 @@ function ShelfSpotlightBulb({ leftPercent }) {
   );
 }
 
-/**
- * Glowing under-cabinet LED bulb mounted under the wooden shelf plank, spilling warm light onto the frame below.
- */
-function UnderPlankGlowBulb({ leftPercent }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute top-full -translate-x-1/2 z-20 flex flex-col items-center"
-      style={{ left: `${leftPercent}%` }}
-    >
-      <div
-        className="w-7 h-2 rounded-b-full bg-[#FFFDF2]"
-        style={{
-          boxShadow:
-            "0 2px 12px 4px rgba(255, 224, 130, 0.95), 0 8px 24px 8px rgba(255, 210, 95, 0.45)",
-        }}
-      />
-      <div
-        className="w-36 h-12 -mt-1 opacity-80"
-        style={{
-          background:
-            "radial-gradient(ellipse 65% 85% at 50% 0%, rgba(255, 230, 150, 0.55) 0%, rgba(255, 240, 195, 0) 100%)",
-        }}
-      />
-    </div>
-  );
-}
-
 const BOOK_THEMES = {
   ug1: {
     coverBg: "linear-gradient(155deg, #CCF0AC 0%, #B1E487 54%, #95D267 100%)",
@@ -833,7 +805,7 @@ export function StudyLibraryShelf({
               </div>
             </div>
 
-            {/* Warm Oak Wooden Shelf Plank + Under-Plank Glowing Bulbs */}
+            {/* Warm Oak Wooden Shelf Plank */}
             <div className="relative -mx-2 z-10">
               <div
                 className="h-[14px] min-[1440px]:h-[16px] w-full rounded-[4px] border-t border-[#FCE6BF]"
@@ -842,8 +814,6 @@ export function StudyLibraryShelf({
                   boxShadow: "0 7px 14px -2px rgba(88, 55, 16, 0.30)",
                 }}
               />
-              <UnderPlankGlowBulb leftPercent={38} />
-              <UnderPlankGlowBulb leftPercent={64} />
             </div>
           </div>
         </section>
@@ -902,7 +872,7 @@ export function StudyLibraryShelf({
               </div>
             </div>
 
-            {/* Warm Oak Wooden Shelf Plank + Under-Plank Glowing Bulbs */}
+            {/* Warm Oak Wooden Shelf Plank */}
             <div className="relative -mx-2 z-10">
               <div
                 className="h-[14px] min-[1440px]:h-[16px] w-full rounded-[4px] border-t border-[#FCE6BF]"
@@ -911,9 +881,6 @@ export function StudyLibraryShelf({
                   boxShadow: "0 7px 14px -2px rgba(88, 55, 16, 0.30)",
                 }}
               />
-              <UnderPlankGlowBulb leftPercent={30} />
-              <UnderPlankGlowBulb leftPercent={53} />
-              <UnderPlankGlowBulb leftPercent={76} />
             </div>
           </div>
         </section>
