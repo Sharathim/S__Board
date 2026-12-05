@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { registerWebGLWidget } from "./sharedWebGLRenderer";
 
 /**
  * Creates a soft radial contact shadow texture beneath the ceramic pot.
@@ -59,29 +60,12 @@ export default function PottedPlant3D({ className = "", onFallback }) {
     const container = containerRef.current;
     if (!container) return;
 
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        alpha: true,
-        antialias: true,
-        powerPreference: "high-performance",
-      });
-    } catch {
-      onFallback?.();
-      return;
-    }
-
-    const size = 180;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(size, size, false);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = "100%";
-    renderer.domElement.style.display = "block";
+    const el = document.createElement("canvas");
+    el.style.width = "100%";
+    el.style.height = "100%";
+    el.style.display = "block";
     container.innerHTML = "";
-    container.appendChild(renderer.domElement);
+    container.appendChild(el);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(29, 1, 0.1, 20);
@@ -282,33 +266,33 @@ export default function PottedPlant3D({ className = "", onFallback }) {
     });
 
     // ── 5. Gentle Breeze + Interactive Hover Sway ──
-    let animId = null;
     let targetHover = 0;
     let currentHover = 0;
-    const startTime = performance.now();
+    const startTime = performance.now() * 0.001;
 
-    const el = renderer.domElement;
     const onEnter = () => { targetHover = 1; };
     const onLeave = () => { targetHover = 0; };
     el.addEventListener("pointerenter", onEnter);
     el.addEventListener("pointerleave", onLeave);
 
-    const animate = () => {
-      animId = requestAnimationFrame(animate);
-      const t = (performance.now() - startTime) * 0.001;
-      currentHover += (targetHover - currentHover) * 0.08;
+    const unregister = registerWebGLWidget({
+      canvas: el,
+      scene,
+      camera,
+      onTick: (nowSec) => {
+        const t = Math.max(0, nowSec - startTime);
+        currentHover += (targetHover - currentHover) * 0.08;
 
-      const breeze = Math.sin(t * 1.45) * 0.025 + Math.sin(t * 2.3) * 0.01;
-      foliageGroup.rotation.z = breeze + currentHover * Math.sin(t * 5.0) * 0.035;
-      foliageGroup.rotation.y = currentHover * 0.18 + Math.sin(t * 0.9) * 0.02;
-      plantRoot.rotation.y = currentHover * 0.12;
-
-      renderer.render(scene, camera);
-    };
-    animate();
+        const breeze = Math.sin(t * 1.45) * 0.025 + Math.sin(t * 2.3) * 0.01;
+        foliageGroup.rotation.z = breeze + currentHover * Math.sin(t * 5.0) * 0.035;
+        foliageGroup.rotation.y = currentHover * 0.18 + Math.sin(t * 0.9) * 0.02;
+        plantRoot.rotation.y = currentHover * 0.12;
+      },
+      onFallback,
+    });
 
     return () => {
-      if (animId) cancelAnimationFrame(animId);
+      unregister();
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointerleave", onLeave);
       shadowTex.dispose();
@@ -326,7 +310,6 @@ export default function PottedPlant3D({ className = "", onFallback }) {
           obj.geometry?.dispose();
         }
       });
-      renderer.dispose();
     };
   }, [onFallback]);
 

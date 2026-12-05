@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { registerWebGLWidget } from "./sharedWebGLRenderer";
 
 /**
  * Creates a subtle paper-edge texture for the exposed page block of 3D hardcover books.
@@ -150,29 +151,12 @@ export default function StandingBooks3D({ className = "", onFallback }) {
     const container = containerRef.current;
     if (!container) return;
 
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        alpha: true,
-        antialias: true,
-        powerPreference: "high-performance",
-      });
-    } catch {
-      onFallback?.();
-      return;
-    }
-
-    const size = 160;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(size, size, false);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
-    renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = "100%";
-    renderer.domElement.style.display = "block";
+    const el = document.createElement("canvas");
+    el.style.width = "100%";
+    el.style.height = "100%";
+    el.style.display = "block";
     container.innerHTML = "";
-    container.appendChild(renderer.domElement);
+    container.appendChild(el);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
@@ -259,28 +243,29 @@ export default function StandingBooks3D({ className = "", onFallback }) {
     greenBook.rotation.z = -0.22;
     group.add(greenBook);
 
-    let animId = null;
     let targetHover = 0;
     let currentHover = 0;
 
-    const el = renderer.domElement;
     const onEnter = () => { targetHover = 1; };
     const onLeave = () => { targetHover = 0; };
     el.addEventListener("pointerenter", onEnter);
     el.addEventListener("pointerleave", onLeave);
 
-    const animate = () => {
-      animId = requestAnimationFrame(animate);
-      currentHover += (targetHover - currentHover) * 0.1;
-      group.rotation.y = -0.12 + currentHover * 0.18;
-      greenBook.rotation.z = -0.22 + currentHover * 0.04;
-      ivoryBook.rotation.z = -0.12 + currentHover * 0.02;
-      renderer.render(scene, camera);
-    };
-    animate();
+    const unregister = registerWebGLWidget({
+      canvas: el,
+      scene,
+      camera,
+      onTick: () => {
+        currentHover += (targetHover - currentHover) * 0.1;
+        group.rotation.y = -0.12 + currentHover * 0.18;
+        greenBook.rotation.z = -0.22 + currentHover * 0.04;
+        ivoryBook.rotation.z = -0.12 + currentHover * 0.02;
+      },
+      onFallback,
+    });
 
     return () => {
-      if (animId) cancelAnimationFrame(animId);
+      unregister();
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointerleave", onLeave);
       pageTex.dispose();
@@ -297,7 +282,6 @@ export default function StandingBooks3D({ className = "", onFallback }) {
           }
         }
       });
-      renderer.dispose();
     };
   }, [onFallback]);
 

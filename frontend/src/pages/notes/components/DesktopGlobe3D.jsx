@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { registerWebGLWidget } from "./sharedWebGLRenderer";
 
 /**
  * Generates a warm antique cream & golden-tan world map CanvasTexture + bump heightmap
@@ -166,29 +167,12 @@ export default function DesktopGlobe3D({ className = "", onFallback }) {
     const container = containerRef.current;
     if (!container) return;
 
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        alpha: true,
-        antialias: true,
-        powerPreference: "high-performance",
-      });
-    } catch {
-      onFallback?.();
-      return;
-    }
-
-    const size = 160;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(size, size, false);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = "100%";
-    renderer.domElement.style.display = "block";
+    const canvasEl = document.createElement("canvas");
+    canvasEl.style.width = "100%";
+    canvasEl.style.height = "100%";
+    canvasEl.style.display = "block";
     container.innerHTML = "";
-    container.appendChild(renderer.domElement);
+    container.appendChild(canvasEl);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 25);
@@ -290,12 +274,10 @@ export default function DesktopGlobe3D({ className = "", onFallback }) {
     globeAssembly.add(baseMesh);
 
     // ── 3. Animation + Pointer Drag Interaction ──
-    let animId = null;
     let isDragging = false;
     let lastX = 0;
     let dragVelocity = 0;
 
-    const canvasEl = renderer.domElement;
     const onPointerDown = (e) => {
       isDragging = true;
       lastX = e.clientX;
@@ -321,18 +303,21 @@ export default function DesktopGlobe3D({ className = "", onFallback }) {
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
 
-    const animate = () => {
-      animId = requestAnimationFrame(animate);
-      if (!isDragging) {
-        sphere.rotation.y += 0.0045 + dragVelocity;
-        dragVelocity *= 0.92;
-      }
-      renderer.render(scene, camera);
-    };
-    animate();
+    const unregister = registerWebGLWidget({
+      canvas: canvasEl,
+      scene,
+      camera,
+      onTick: () => {
+        if (!isDragging) {
+          sphere.rotation.y += 0.0045 + dragVelocity;
+          dragVelocity *= 0.92;
+        }
+      },
+      onFallback,
+    });
 
     return () => {
-      if (animId) cancelAnimationFrame(animId);
+      unregister();
       canvasEl.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
@@ -346,7 +331,6 @@ export default function DesktopGlobe3D({ className = "", onFallback }) {
       stemGeo.dispose();
       baseGeo.dispose();
       standMat.dispose();
-      renderer.dispose();
     };
   }, [onFallback]);
 
