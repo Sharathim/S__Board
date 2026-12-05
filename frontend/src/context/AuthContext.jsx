@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { auth, signInWithGoogle, signInWithGooglePopup, getRedirectResult, logOut, requestFCMToken } from "../firebase";
+import { auth, signInWithGoogle, signInWithGooglePopup, resolveGoogleRedirectResult, logOut, requestFCMToken } from "../firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import api from "../api/axios";
 
@@ -13,10 +13,14 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState(null);
 
   useEffect(() => {
-    // Handle the redirect result that comes back after Google sign-in
-    getRedirectResult(auth).catch((err) => {
-      console.error("Redirect sign-in error:", err?.code, err?.message);
-    });
+    // Only resolve redirect result when returning from an explicit Google redirect sign-in,
+    // avoiding unnecessary /__/auth/iframe injection on normal page loads.
+    if (sessionStorage.getItem("pendingGoogleRedirect") === "1") {
+      sessionStorage.removeItem("pendingGoogleRedirect");
+      resolveGoogleRedirectResult().catch((err) => {
+        console.error("Redirect sign-in error:", err?.code, err?.message);
+      });
+    }
 
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);

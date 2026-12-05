@@ -1,13 +1,15 @@
 import { initializeApp } from "firebase/app";
 import {
   getAuth,
+  initializeAuth,
   GoogleAuthProvider,
   signInWithRedirect,
   signInWithPopup,
   getRedirectResult,
   signOut,
-  setPersistence,
+  indexedDBLocalPersistence,
   browserLocalPersistence,
+  browserPopupRedirectResolver,
 } from "firebase/auth";
 import { getMessaging, getToken, onMessage } from "firebase/messaging";
 import { appConfig } from "./runtimeConfig";
@@ -22,13 +24,19 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
 
-// Persist the auth session in localStorage so users stay signed in across
-// page reloads and browser restarts (no OAuth popup again until logout).
-setPersistence(auth, browserLocalPersistence).catch((err) => {
-  console.error("Failed to set Firebase auth persistence:", err);
-});
+// Initialize Auth without eagerly mounting the hidden /__/auth/iframe?apiKey=...
+// DOM element on every page load; pass browserPopupRedirectResolver only when
+// interactive Google sign-in / redirect resolution actually runs.
+let authInstance;
+try {
+  authInstance = initializeAuth(app, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+  });
+} catch {
+  authInstance = getAuth(app);
+}
+export const auth = authInstance;
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
@@ -43,8 +51,14 @@ try {
 
 export const messaging = messagingInstance;
 
-export const signInWithGoogle = () => signInWithRedirect(auth, googleProvider);
-export const signInWithGooglePopup = () => signInWithPopup(auth, googleProvider);
+export const signInWithGoogle = () => {
+  sessionStorage.setItem("pendingGoogleRedirect", "1");
+  return signInWithRedirect(auth, googleProvider, browserPopupRedirectResolver);
+};
+export const signInWithGooglePopup = () =>
+  signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
+export const resolveGoogleRedirectResult = () =>
+  getRedirectResult(auth, browserPopupRedirectResolver);
 export { getRedirectResult };
 export const logOut = () => signOut(auth);
 
