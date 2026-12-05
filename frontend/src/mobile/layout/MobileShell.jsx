@@ -55,7 +55,7 @@ export default function MobileShell() {
             ref={pageContentRef}
             className="flex-1 overflow-y-auto w-full mobile-page-enter page-content-animated relative z-10 mobile-hide-scrollbar overscroll-y-contain pb-[calc(64px+env(safe-area-inset-bottom,0px))]"
           >
-            <div className="px-4 py-3 page-content-container">
+            <div className="w-full px-4 pt-4 pb-6">
               <PullToRefresh onRefresh={handleRefresh}>
                 <ErrorBoundary>
                   <Outlet />
