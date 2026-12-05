@@ -25,6 +25,7 @@ import NotificationsPage from "./pages/notifications/NotificationsPage";
 import SettingsPage from "./pages/settings/SettingsPage";
 import ApiAdminPage from "./pages/apiadmin/ApiAdminPage";
 import FacultyNotesPage from "./pages/notes/FacultyNotesPage";
+import SemesterNotesPage from "./pages/notes/SemesterNotesPage";
 import PlacementPage from "./pages/placement/PlacementPage";
 
 import NotFoundPage from "./pages/public/NotFoundPage";
@@ -88,6 +89,7 @@ export default function App() {
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/notes" element={<FacultyNotesPage />} />
+          <Route path="/notes/:yearKey/:semester" element={<SemesterNotesPage />} />
           <Route path="/placement" element={<PlacementPage />} />
         </Route>
 

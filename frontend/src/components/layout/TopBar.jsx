@@ -221,7 +221,7 @@ export function TopBar() {
   }, [drawerOpen]);
 
   const isDashboard = location.pathname === "/dashboard";
-  const isNotes = location.pathname === "/notes";
+  const isNotes = location.pathname === "/notes" || location.pathname.startsWith("/notes/");
   const hideDesktopTopBar = isDashboard || isNotes || location.pathname.startsWith("/projects");
 
   return (
