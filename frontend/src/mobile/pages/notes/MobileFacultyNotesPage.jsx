@@ -122,56 +122,98 @@ function getPreviewUrl(file) {
   return url;
 }
 
-// ─── Decorative Stacked Books + Leaves Vignette (Top-Right Header) ─────────────
+// ─── Decorative 3D Stacked Books + Leaves Vignette (Top-Right Header) ──────────
 function MobileHeaderBooksVignette() {
   return (
     <svg
-      viewBox="0 0 116 74"
-      className="w-[88px] h-[56px] min-[400px]:w-[98px] min-[400px]:h-[62px] shrink-0 select-none pointer-events-none"
+      viewBox="0 0 132 82"
+      className="w-[100px] h-[62px] min-[400px]:w-[110px] min-[400px]:h-[68px] shrink-0 select-none pointer-events-none overflow-visible"
       aria-hidden="true"
     >
       <defs>
         <linearGradient id="mhLeafHi" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#A5E45F" />
-          <stop offset="100%" stopColor="#3B8226" />
+          <stop offset="0%" stopColor="#B3EE66" />
+          <stop offset="55%" stopColor="#65B83E" />
+          <stop offset="100%" stopColor="#2F7420" />
         </linearGradient>
         <linearGradient id="mhLeafDp" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#65B845" />
-          <stop offset="100%" stopColor="#235719" />
+          <stop offset="0%" stopColor="#58AA38" />
+          <stop offset="100%" stopColor="#1D5015" />
         </linearGradient>
-        <linearGradient id="mhGoldBook" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#D78E28" />
-          <stop offset="45%" stopColor="#F5BD58" />
-          <stop offset="100%" stopColor="#C47818" />
+        <linearGradient id="mhGoldTop" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#F9CC72" />
+          <stop offset="100%" stopColor="#DC9224" />
         </linearGradient>
-        <linearGradient id="mhGreenBook" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#2F7E34" />
-          <stop offset="45%" stopColor="#58AE4D" />
-          <stop offset="100%" stopColor="#266B2B" />
+        <linearGradient id="mhGoldSpine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#C47916" />
+          <stop offset="45%" stopColor="#F1B54A" />
+          <stop offset="100%" stopColor="#A6610C" />
         </linearGradient>
-        <filter id="mhVigDrop" x="-15%" y="-15%" width="135%" height="145%">
-          <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#5C4418" floodOpacity="0.22" />
+        <linearGradient id="mhGreenTop" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#66CE58" />
+          <stop offset="100%" stopColor="#278330" />
+        </linearGradient>
+        <linearGradient id="mhGreenSpine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1E6B27" />
+          <stop offset="45%" stopColor="#49AC47" />
+          <stop offset="100%" stopColor="#16531D" />
+        </linearGradient>
+        <filter id="mhVigDrop" x="-15%" y="-15%" width="140%" height="150%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#5C4418" floodOpacity="0.24" />
         </filter>
       </defs>
 
+      {/* Soft ground shadow beneath stacked books */}
+      <ellipse cx="72" cy="74" rx="48" ry="5" fill="rgba(85,58,18,0.18)" />
+
       <g filter="url(#mhVigDrop)">
-        {/* Fresh green leaves behind stacked books */}
-        <path d="M28 48 C14 38, 6 24, 14 14 C26 18, 34 32, 32 48 Z" fill="url(#mhLeafDp)" />
-        <path d="M36 44 C24 28, 22 10, 32 4 C42 12, 46 28, 40 44 Z" fill="url(#mhLeafHi)" />
-        <path d="M24 52 C10 50, 2 40, 6 32 C16 34, 24 42, 28 52 Z" fill="url(#mhLeafHi)" />
-        <path d="M84 44 C94 30, 106 20, 112 28 C108 38, 96 46, 84 46 Z" fill="url(#mhLeafDp)" />
-        <path d="M78 40 C86 24, 96 12, 104 16 C100 28, 90 38, 78 42 Z" fill="url(#mhLeafHi)" />
+        {/* Lush veined leaves tucked behind books */}
+        <path d="M34 52 C16 40, 6 24, 15 12 C28 16, 38 32, 38 52 Z" fill="url(#mhLeafDp)" />
+        <path d="M44 46 C30 28, 28 8, 39 2 C50 10, 54 28, 46 46 Z" fill="url(#mhLeafHi)" />
+        <path d="M28 56 C10 54, 2 43, 8 34 C18 36, 28 46, 32 56 Z" fill="url(#mhLeafHi)" />
+        <path d="M96 44 C108 30, 120 18, 126 26 C122 38, 108 46, 94 46 Z" fill="url(#mhLeafDp)" />
+        <path d="M88 40 C98 22, 110 10, 118 15 C114 28, 102 38, 88 42 Z" fill="url(#mhLeafHi)" />
+        {/* Delicate midrib veins */}
+        <path
+          d="M17 16 Q26 30 34 48 M39 6 Q42 22 44 42 M11 36 Q20 44 28 53 M115 18 Q106 28 94 38"
+          stroke="rgba(235,255,215,0.45)"
+          strokeWidth="0.9"
+          fill="none"
+          strokeLinecap="round"
+        />
 
-        {/* Bottom ochre-gold hardcover book */}
-        <rect x="26" y="47" width="72" height="16" rx="4" fill="url(#mhGoldBook)" />
-        <rect x="33" y="49.5" width="60" height="10.5" rx="2" fill="#FFFDF6" />
-        <line x1="36" y1="53" x2="90" y2="53" stroke="#E5DAC2" strokeWidth="1" />
-        <line x1="36" y1="56.5" x2="90" y2="56.5" stroke="#E5DAC2" strokeWidth="1" />
+        {/* ── Bottom 3D Amber-Gold Hardcover Book ── */}
+        {/* Bottom cover edge */}
+        <path d="M26 62 L88 68 L120 56 L120 59 L88 71 L26 65 C22 64.5, 22 61.5, 26 62 Z" fill="#A8620C" />
+        {/* Recessed cream page block (front + right side) */}
+        <polygon points="29,51 88,57 88,68 29,62" fill="#FFFDF6" />
+        <polygon points="88,57 118,46 118,56 88,68" fill="#EAE0C8" />
+        {/* Page lines */}
+        <path d="M32 55 L86 60.5 M32 58.5 L86 64 M90 60 L116 50 M90 63.5 L116 53.5" stroke="#D5C7AA" strokeWidth="0.8" />
+        {/* Top cover receding plane */}
+        <polygon points="24,49 58,38 120,44 88,57" fill="url(#mhGoldTop)" stroke="#E3A134" strokeWidth="0.5" />
+        {/* Curved 3D spine on left-front */}
+        <path d="M24 49 C19 52, 19 60, 26 65 L31 65 C27 61, 27 54, 30 51 Z" fill="url(#mhGoldSpine)" />
 
-        {/* Top green hardcover book */}
-        <rect x="34" y="32" width="58" height="15" rx="3.8" fill="url(#mhGreenBook)" />
-        <rect x="40" y="34.5" width="48" height="9.5" rx="1.8" fill="#FFFDF6" />
-        <line x1="43" y1="38.5" x2="85" y2="38.5" stroke="#DCE7D5" strokeWidth="1" />
+        {/* Contact shadow cast by top book onto gold cover */}
+        <polygon points="34,47 58,39 106,44 82,53" fill="rgba(120,68,8,0.22)" />
+
+        {/* ── Top 3D Forest-Green Hardcover Book ── */}
+        {/* Bottom cover lip */}
+        <path d="M36 42 L84 48 L112 37 L112 39.5 L84 50.5 L36 44.5 C33 44, 33 41.5, 36 42 Z" fill="#16531D" />
+        {/* Recessed cream page block (front + right side) */}
+        <polygon points="39,32 84,38 84,48 39,42" fill="#FFFDF8" />
+        <polygon points="84,38 110,28 110,37 84,48" fill="#E3ECDC" />
+        {/* Page lines */}
+        <path d="M41 35.5 L82 41 M41 38.5 L82 44 M86 41 L108 32 M86 44 L108 35" stroke="#C7D6BE" strokeWidth="0.75" />
+        {/* Top cover receding plane */}
+        <polygon points="35,30 64,20 112,26 84,38" fill="url(#mhGreenTop)" stroke="#3B9B3F" strokeWidth="0.5" />
+        {/* Subtle embossed rectangle on green cover */}
+        <polygon points="44,30 65,23 101,27.5 82,35.5" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="0.7" />
+        {/* Curved 3D emerald spine on left */}
+        <path d="M35 30 C30 33, 30 40, 36 44.5 L41 44.5 C37 40.5, 37 35, 40 32 Z" fill="url(#mhGreenSpine)" />
+        {/* Tiny amber bookmark ribbon peeking out */}
+        <path d="M93 34 L97 32.5 L97 44 L95 42 L93 44 Z" fill="#F59E0B" />
       </g>
     </svg>
   );
@@ -260,7 +302,8 @@ function MobileHorizontalYearBook({
             background: theme.coverBg,
             borderColor: theme.borderColor,
             boxShadow:
-              "inset 0 1.5px 0 rgba(255,255,255,0.72), inset -2px -2px 5px rgba(0,0,0,0.06)",
+              "inset 0 1.5px 0 rgba(255,255,255,0.75), inset -3px -3px 6px rgba(0,0,0,0.08), 0 3px 0 " +
+              theme.backLipBg,
           }}
         >
           {/* Ribbon Bookmark tucked at top-right */}
@@ -987,20 +1030,17 @@ export default function MobileFacultyNotesPage() {
       <ToastStack toasts={toast.toasts} />
 
       {/* ── Study Library Header (Matches Reference Image) ── */}
-      <header className="space-y-3">
+      <header className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <OpenGreenBookLogo className="w-11 h-9 shrink-0" />
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <OpenGreenBookLogo className="w-12 h-10 shrink-0" />
             <div className="min-w-0">
-              <p className="text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[#66786B] leading-none mb-0.5">
+              <p className="text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[#66786B] leading-none mb-1">
                 Study Library
               </p>
-              <h1 className="text-[20px] font-extrabold text-[#15241A] tracking-tight leading-none">
+              <h1 className="text-[22px] font-extrabold text-[#15241A] tracking-tight leading-none">
                 Notes &amp; Docs
               </h1>
-              <p className="text-[11px] text-[#5B6D60] font-medium mt-1 leading-snug">
-                Organize, access, and share class-wise study materials in one place.
-              </p>
             </div>
           </div>
 
