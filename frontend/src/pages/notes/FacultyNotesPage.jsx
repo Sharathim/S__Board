@@ -672,18 +672,13 @@ export default function FacultyNotesPage() {
 
     const result = {};
     Object.entries(groups).forEach(([key, groupClasses]) => {
-      const relevantClasses =
-        selectedClassFilter !== "ALL" && groupClasses.includes(selectedClassFilter)
-          ? [selectedClassFilter]
-          : groupClasses;
-
-      const matchingSubjects = allSubjects.filter(s => relevantClasses.includes(s.class_name));
+      const matchingSubjects = allSubjects.filter(s => groupClasses.includes(s.class_name));
       const oddCount = matchingSubjects.filter(s => Number(s.semester || 1) === 1).length;
       const evenCount = matchingSubjects.filter(s => Number(s.semester) === 2).length;
       result[key] = { oddCount, evenCount };
     });
     return result;
-  }, [allSubjects, selectedClassFilter]);
+  }, [allSubjects]);
 
   useEffect(() => {
     if (pageRef.current) {
@@ -774,11 +769,7 @@ export default function FacultyNotesPage() {
   };
 
   const handleOpenYearSemester = (book, semester) => {
-    const initialFilter =
-      selectedClassFilter !== "ALL" && book.classes.includes(selectedClassFilter)
-        ? selectedClassFilter
-        : "ALL";
-    setActiveBookModal({ book, semester, classFilter: initialFilter });
+    setActiveBookModal({ book, semester, classFilter: "ALL" });
   };
 
   const hasSearch = searchQuery.trim().length > 0;
@@ -870,9 +861,7 @@ export default function FacultyNotesPage() {
               {isStaff && (
                 <button
                   type="button"
-                  onClick={() =>
-                    openUploadModal(selectedClassFilter !== "ALL" ? selectedClassFilter : "", 1)
-                  }
+                  onClick={() => openUploadModal("", 1)}
                   className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-xs font-bold text-white bg-gradient-to-r from-[#2EA444] to-[#197229] hover:brightness-105 shadow-[0_4px_12px_-3px_rgba(25,114,41,0.4)] transition-all active:scale-95 shrink-0 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -1139,10 +1128,6 @@ export default function FacultyNotesPage() {
           ) : (
             /* ── DEFAULT STUDY LIBRARY TWO-SHELF VIEW ── */
             <StudyLibraryShelf
-              ugFilterPills={ugFilterPills}
-              pgFilterPills={pgFilterPills}
-              selectedClassFilter={selectedClassFilter}
-              onSelectClassFilter={setSelectedClassFilter}
               viewMode={viewMode}
               onChangeViewMode={setViewMode}
               yearStats={yearStats}
