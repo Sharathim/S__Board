@@ -4,71 +4,93 @@ import { Calendar, ChevronRight, GraduationCap, Laptop, Layers, Trophy } from "l
 const DesktopGlobe3D = lazy(() => import("./DesktopGlobe3D"));
 
 /**
- * 3D-styled Open Green Book emblem for the Study Library header.
+ * Studio 3D Open Green Book emblem for the Study Library header.
  */
-export function OpenGreenBookLogo({ className = "w-12 h-10" }) {
+export function OpenGreenBookLogo({ className = "w-14 h-12" }) {
   return (
-    <svg viewBox="0 0 64 52" className={`shrink-0 select-none ${className}`} aria-hidden="true">
+    <svg viewBox="0 0 72 58" className={`shrink-0 select-none ${className}`} aria-hidden="true">
       <defs>
         <linearGradient id="slCoverGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#3AC253" />
+          <stop offset="0%" stopColor="#42CA5B" />
           <stop offset="55%" stopColor="#1E8E34" />
-          <stop offset="100%" stopColor="#126822" />
+          <stop offset="100%" stopColor="#116220" />
         </linearGradient>
         <linearGradient id="slPageLeft" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="82%" stopColor="#F5FBF2" />
-          <stop offset="100%" stopColor="#D8E8D3" />
+          <stop offset="76%" stopColor="#F5FBF2" />
+          <stop offset="100%" stopColor="#CFE3CA" />
         </linearGradient>
         <linearGradient id="slPageRight" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#D8E8D3" />
-          <stop offset="20%" stopColor="#F8FCF6" />
+          <stop offset="0%" stopColor="#CFE3CA" />
+          <stop offset="24%" stopColor="#F8FCF6" />
           <stop offset="100%" stopColor="#FFFFFF" />
         </linearGradient>
-        <filter id="slBookDrop" x="-15%" y="-15%" width="130%" height="140%">
-          <feDropShadow dx="0" dy="3" stdDeviation="2.4" floodColor="#145822" floodOpacity="0.24" />
+        <filter id="slBookDrop" x="-15%" y="-15%" width="135%" height="145%">
+          <feDropShadow dx="0" dy="4" stdDeviation="2.8" floodColor="#145822" floodOpacity="0.26" />
         </filter>
       </defs>
 
       <g filter="url(#slBookDrop)">
+        {/* Outer 3D green hardcover */}
         <path
-          d="M6 12 C6 9.5, 8 8, 10.5 8 L28 10.5 C30 10.8, 31.3 12, 32 13.5 C32.7 12, 34 10.8, 36 10.5 L53.5 8 C56 8, 58 9.5, 58 12 L58 41.5 C58 43.8, 56.2 45.3, 53.8 45 L35.5 42.5 C33.8 42.2, 32.8 43.2, 32 44.5 C31.2 43.2, 30.2 42.2, 28.5 42.5 L10.2 45 C7.8 45.3, 6 43.8, 6 41.5 Z"
+          d="M6 14 C6 11, 8.5 9.2, 11.5 9.6 L31 12.2 C33.2 12.5, 35 14, 36 16 C37 14, 38.8 12.5, 41 12.2 L60.5 9.6 C63.5 9.2, 66 11, 66 14 L66 46 C66 48.6, 63.8 50.4, 61 50 L40 47.2 C38.2 47, 37 48.2, 36 49.8 C35 48.2, 33.8 47, 32 47.2 L11 50 C8.2 50.4, 6 48.6, 6 46 Z"
           fill="url(#slCoverGrad)"
         />
+        {/* Bottom-center green spine bevel */}
+        <path d="M32 47.2 L36 49.8 L40 47.2 L36 45.2 Z" fill="#0F541B" opacity="0.65" />
+
+        {/* Underlying paper stack layer (3D thickness) */}
         <path
-          d="M9.5 11.5 C16.5 10.2, 24.5 10.8, 31 14.5 L31 40.5 C24.5 37.5, 16.5 37, 9.5 39 Z"
+          d="M9 14.5 C17 13, 27 13.5, 35 17 L35 45.8 C27 42.5, 17 42.2, 9 44.5 Z"
+          fill="#DDE9D9"
+          stroke="#BED4B8"
+          strokeWidth="0.6"
+        />
+        <path
+          d="M63 14.5 C55 13, 45 13.5, 37 17 L37 45.8 C45 42.5, 55 42.2, 63 44.5 Z"
+          fill="#DDE9D9"
+          stroke="#BED4B8"
+          strokeWidth="0.6"
+        />
+
+        {/* Top open left & right pages */}
+        <path
+          d="M11 12.2 C18.5 10.6, 28 11.5, 35.2 15.8 L35.2 43.8 C28 40.2, 18.5 39.8, 11 42 Z"
           fill="url(#slPageLeft)"
           stroke="#C7DEC1"
           strokeWidth="0.7"
         />
         <path
-          d="M54.5 11.5 C47.5 10.2, 39.5 10.8, 33 14.5 L33 40.5 C39.5 37.5, 47.5 37, 54.5 39 Z"
+          d="M61 12.2 C53.5 10.6, 44 11.5, 36.8 15.8 L36.8 43.8 C44 40.2, 53.5 39.8, 61 42 Z"
           fill="url(#slPageRight)"
           stroke="#C7DEC1"
           strokeWidth="0.7"
         />
+
+        {/* Subtle crisp text lines */}
         <path
-          d="M14 18.5 Q21.5 18 27 20 M14 24 Q21.5 23.5 27 25.5 M14 29.5 Q21.5 29 27 31"
-          stroke="#92C798"
-          strokeWidth="1.2"
+          d="M16 20 Q23.5 19.2 30.5 21.5 M16 25.5 Q23.5 24.7 30.5 27 M16 31 Q23.5 30.2 30.5 32.5 M16 36.5 Q22 36 27 37.5"
+          stroke="#7EC088"
+          strokeWidth="1.3"
           strokeLinecap="round"
           fill="none"
         />
         <path
-          d="M50 18.5 Q42.5 18 37 20 M50 24 Q42.5 23.5 37 25.5 M50 29.5 Q42.5 29 37 31"
-          stroke="#92C798"
-          strokeWidth="1.2"
+          d="M56 20 Q48.5 19.2 41.5 21.5 M56 25.5 Q48.5 24.7 41.5 27 M56 31 Q48.5 30.2 41.5 32.5 M56 36.5 Q50 36 45 37.5"
+          stroke="#7EC088"
+          strokeWidth="1.3"
           strokeLinecap="round"
           fill="none"
         />
-        <line x1="32" y1="14" x2="32" y2="42" stroke="#18772A" strokeWidth="1.3" opacity="0.65" />
+        {/* Spine center shadow line */}
+        <line x1="36" y1="15.5" x2="36" y2="45.5" stroke="#18772A" strokeWidth="1.4" opacity="0.7" />
       </g>
     </svg>
   );
 }
 
 /**
- * Ceiling brass pendant lamp suspended from top-center, with warm tungsten bulb & light beam.
+ * Ceiling spun-brass pendant lamp with soft feathered radial light wash (no hard polygon edges).
  */
 export function HangingCeilingLamp() {
   return (
@@ -76,145 +98,222 @@ export function HangingCeilingLamp() {
       className="hidden lg:flex flex-col items-center pointer-events-none select-none absolute top-0 left-1/2 -translate-x-1/2 z-10"
       aria-hidden="true"
     >
-      <svg viewBox="0 0 160 88" className="w-[140px] min-[1440px]:w-[160px] h-[72px] min-[1440px]:h-[84px] overflow-visible">
+      {/* Feathered soft ambient spotlight halo behind/below lamp */}
+      <div
+        className="absolute -top-2 w-[340px] h-[180px] pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse 55% 65% at 50% 24%, rgba(255, 226, 146, 0.45) 0%, rgba(255, 236, 179, 0.16) 52%, rgba(255, 248, 225, 0) 85%)",
+        }}
+      />
+
+      <svg viewBox="0 0 180 90" className="relative w-[156px] min-[1440px]:w-[176px] h-[74px] min-[1440px]:h-[84px] overflow-visible">
         <defs>
-          <linearGradient id="lampShadeMetal" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#5C3D21" />
-            <stop offset="28%" stopColor="#B88753" />
-            <stop offset="52%" stopColor="#D6A972" />
-            <stop offset="78%" stopColor="#8B5E34" />
-            <stop offset="100%" stopColor="#4A2F17" />
+          <linearGradient id="lampShadeMetal" x1="0" y1="0" x2="1" y2="0.15">
+            <stop offset="0%" stopColor="#57391E" />
+            <stop offset="24%" stopColor="#9C6E40" />
+            <stop offset="46%" stopColor="#DFB47C" />
+            <stop offset="68%" stopColor="#A0703E" />
+            <stop offset="100%" stopColor="#4A2F16" />
           </linearGradient>
-          <radialGradient id="lampWarmCone" cx="50%" cy="0%" r="88%">
-            <stop offset="0%" stopColor="#FFE08B" stopOpacity="0.54" />
-            <stop offset="45%" stopColor="#FFEBB4" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#FFF8E5" stopOpacity="0" />
-          </radialGradient>
+          <linearGradient id="lampInnerGlow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#7C5024" />
+            <stop offset="100%" stopColor="#FFD980" />
+          </linearGradient>
           <radialGradient id="lampBulbGlow" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="42%" stopColor="#FFE58F" />
-            <stop offset="75%" stopColor="#FBBF24" stopOpacity="0.55" />
+            <stop offset="35%" stopColor="#FFF0B8" />
+            <stop offset="70%" stopColor="#FBBF24" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
           </radialGradient>
+          <filter id="lampDrop" x="-20%" y="-10%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#4E3317" floodOpacity="0.18" />
+          </filter>
         </defs>
 
-        <polygon points="44,54 116,54 220,210 -60,210" fill="url(#lampWarmCone)" />
-        <line x1="80" y1="0" x2="80" y2="20" stroke="#3D2817" strokeWidth="2.8" />
-        <rect x="73" y="16" width="14" height="9" rx="3" fill="#6D4A28" />
-        <path
-          d="M71 23 C50 26, 37 39, 32 54 L128 54 C123 39, 110 26, 89 23 Z"
-          fill="url(#lampShadeMetal)"
-        />
-        <ellipse cx="80" cy="54" rx="46" ry="5.5" fill="#9E6F36" />
-        <ellipse cx="80" cy="54" rx="42" ry="4" fill="#FFD980" opacity="0.72" />
-        <circle cx="80" cy="56" r="14" fill="url(#lampBulbGlow)" />
-        <ellipse cx="80" cy="55" rx="8" ry="5.5" fill="#FFFDF4" />
+        <g filter="url(#lampDrop)">
+          {/* Braided dark bronze cord */}
+          <line x1="90" y1="0" x2="90" y2="19" stroke="#362313" strokeWidth="2.8" />
+          {/* Turned brass neck collar */}
+          <path d="M83 16 L97 16 L99 24 L81 24 Z" fill="#6F4A27" />
+          <rect x="81" y="15" width="18" height="3.5" rx="1.5" fill="#9E7142" />
+          {/* Spun metal dome shade */}
+          <path
+            d="M80 23 C56 26, 40 39, 34 54 L146 54 C140 39, 124 26, 100 23 Z"
+            fill="url(#lampShadeMetal)"
+          />
+          {/* Subtle rolled lip highlight */}
+          <path
+            d="M34 54 Q90 61 146 54"
+            fill="none"
+            stroke="#EAD1A8"
+            strokeWidth="1.1"
+            opacity="0.7"
+          />
+          {/* Warm inner shade cavity */}
+          <ellipse cx="90" cy="54" rx="53" ry="6.2" fill="url(#lampInnerGlow)" />
+        </g>
+
+        {/* Frosted glowing tungsten bulb + soft bloom */}
+        <circle cx="90" cy="57" r="18" fill="url(#lampBulbGlow)" />
+        <ellipse cx="90" cy="55.5" rx="7.5" ry="5.5" fill="#FFFDF5" />
       </svg>
     </div>
   );
 }
 
 /**
- * Top-right cascading green pothos vines + floating warm oak shelf with miniature books.
+ * Top-right cascading organic pothos vines + floating oak wall shelf with realistic 3D mini books.
+ * Vines are arranged cleanly above and left of the wall shelf so they never collide with controls below.
  */
 export function HangingVinesAndWallShelf() {
   return (
     <div
-      className="hidden xl:block pointer-events-none select-none relative w-[290px] min-[1440px]:w-[320px] h-[78px] shrink-0"
+      className="hidden xl:block pointer-events-none select-none relative w-[330px] min-[1440px]:w-[360px] h-[72px] shrink-0"
       aria-hidden="true"
     >
+      {/* Natural Cascading Pothos Vines (strictly clear of lower button row) */}
       <svg
-        viewBox="0 0 220 120"
-        className="w-[195px] min-[1440px]:w-[215px] h-[106px] min-[1440px]:h-[118px] absolute -top-3 -left-10 overflow-visible z-20"
+        viewBox="0 0 240 84"
+        className="w-[215px] min-[1440px]:w-[235px] h-[74px] min-[1440px]:h-[80px] absolute -top-2.5 left-0 overflow-visible z-20"
       >
         <defs>
-          <linearGradient id="vLeafBright" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#A6E45D" />
-            <stop offset="60%" stopColor="#64B83E" />
-            <stop offset="100%" stopColor="#3B8226" />
+          <linearGradient id="vLeafHi" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#B8F064" />
+            <stop offset="55%" stopColor="#6BC040" />
+            <stop offset="100%" stopColor="#357A22" />
           </linearGradient>
-          <linearGradient id="vLeafMid" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#77C94F" />
-            <stop offset="100%" stopColor="#2D6E20" />
+          <linearGradient id="vLeafMd" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#85D250" />
+            <stop offset="100%" stopColor="#2A6A1D" />
           </linearGradient>
-          <linearGradient id="vLeafDark" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#4F9634" />
-            <stop offset="100%" stopColor="#1F5216" />
+          <linearGradient id="vLeafDp" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#4F9632" />
+            <stop offset="100%" stopColor="#1D4E13" />
           </linearGradient>
-          <filter id="vineDrop" x="-15%" y="-10%" width="130%" height="135%">
-            <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#1D4415" floodOpacity="0.18" />
+          <filter id="vineDrop" x="-15%" y="-10%" width="130%" height="140%">
+            <feDropShadow dx="0" dy="2.5" stdDeviation="2" floodColor="#1A3E12" floodOpacity="0.18" />
           </filter>
         </defs>
 
         <g filter="url(#vineDrop)">
-          <path d="M24 0 C18 28, 28 56, 22 86" stroke="#3D7C29" strokeWidth="1.6" fill="none" />
-          <path d="M56 0 C50 34, 62 68, 54 104" stroke="#3D7C29" strokeWidth="1.7" fill="none" />
-          <path d="M94 0 C98 28, 86 58, 92 84" stroke="#3D7C29" strokeWidth="1.6" fill="none" />
-          <path d="M132 0 C128 24, 138 48, 132 70" stroke="#3D7C29" strokeWidth="1.5" fill="none" />
-          <path d="M166 0 C170 18, 162 34, 166 48" stroke="#3D7C29" strokeWidth="1.4" fill="none" />
+          {/* Curved organic trailing stems */}
+          <path d="M20 0 C14 20, 22 40, 16 62" stroke="#3B7928" strokeWidth="1.4" fill="none" />
+          <path d="M52 0 C44 24, 58 46, 50 72" stroke="#3B7928" strokeWidth="1.5" fill="none" />
+          <path d="M90 0 C96 22, 84 42, 92 64" stroke="#3B7928" strokeWidth="1.4" fill="none" />
+          <path d="M128 0 C122 18, 134 36, 128 52" stroke="#3B7928" strokeWidth="1.4" fill="none" />
+          <path d="M166 0 C172 14, 164 26, 170 38" stroke="#3B7928" strokeWidth="1.3" fill="none" />
 
-          <path d="M23 12 C10 10, 6 24, 18 28 C26 24, 28 16, 23 12 Z" fill="url(#vLeafDark)" />
-          <path d="M24 28 C36 26, 38 40, 26 44 C18 40, 18 32, 24 28 Z" fill="url(#vLeafBright)" />
-          <path d="M22 48 C10 46, 6 60, 18 64 C26 60, 26 52, 22 48 Z" fill="url(#vLeafMid)" />
-          <path d="M22 68 C32 68, 34 82, 22 88 C14 82, 16 72, 22 68 Z" fill="url(#vLeafBright)" />
+          {/* Strand 1 — varied tilted heart leaves */}
+          <path d="M18 4 C5 2, 2 18, 14 20 C22 16, 24 8, 18 4 Z" fill="url(#vLeafDp)" />
+          <path d="M18 22 C30 18, 34 32, 20 36 C12 32, 12 24, 18 22 Z" fill="url(#vLeafHi)" />
+          <path d="M16 38 C4 38, 4 52, 14 54 C22 50, 22 42, 16 38 Z" fill="url(#vLeafMd)" />
+          <path d="M16 52 C24 54, 24 66, 14 68 C8 64, 10 54, 16 52 Z" fill="url(#vLeafHi)" />
 
-          <path d="M55 6 C40 6, 38 22, 52 24 C60 20, 62 10, 55 6 Z" fill="url(#vLeafBright)" />
-          <path d="M56 24 C70 22, 72 38, 58 40 C50 36, 50 28, 56 24 Z" fill="url(#vLeafDark)" />
-          <path d="M55 44 C40 42, 38 58, 52 60 C60 56, 60 48, 55 44 Z" fill="url(#vLeafBright)" />
-          <path d="M56 64 C70 62, 72 78, 58 80 C50 76, 50 68, 56 64 Z" fill="url(#vLeafMid)" />
-          <path d="M54 84 C42 84, 42 100, 54 106 C62 100, 62 88, 54 84 Z" fill="url(#vLeafBright)" />
+          {/* Strand 2 — lush center cascade */}
+          <path d="M50 2 C34 2, 32 18, 46 20 C56 16, 58 6, 50 2 Z" fill="url(#vLeafHi)" />
+          <path d="M52 18 C68 16, 70 32, 54 34 C46 30, 46 22, 52 18 Z" fill="url(#vLeafDp)" />
+          <path d="M50 32 C34 32, 34 48, 48 50 C58 46, 56 36, 50 32 Z" fill="url(#vLeafHi)" />
+          <path d="M52 46 C66 46, 68 60, 54 62 C46 58, 46 50, 52 46 Z" fill="url(#vLeafMd)" />
+          <path d="M50 60 C38 62, 40 74, 50 76 C58 72, 56 62, 50 60 Z" fill="url(#vLeafHi)" />
 
-          <path d="M94 8 C80 8, 80 22, 92 26 C100 22, 100 12, 94 8 Z" fill="url(#vLeafMid)" />
-          <path d="M92 28 C106 26, 108 40, 94 44 C86 40, 86 32, 92 28 Z" fill="url(#vLeafBright)" />
-          <path d="M90 48 C78 48, 78 62, 90 66 C98 62, 96 52, 90 48 Z" fill="url(#vLeafDark)" />
-          <path d="M92 66 C102 68, 102 80, 92 86 C84 80, 86 70, 92 66 Z" fill="url(#vLeafBright)" />
+          {/* Strand 3 */}
+          <path d="M90 3 C76 3, 74 18, 88 20 C96 16, 96 6, 90 3 Z" fill="url(#vLeafMd)" />
+          <path d="M90 20 C104 18, 106 32, 92 36 C84 32, 84 24, 90 20 Z" fill="url(#vLeafHi)" />
+          <path d="M88 36 C76 36, 76 50, 88 52 C96 48, 96 40, 88 36 Z" fill="url(#vLeafDp)" />
+          <path d="M92 50 C102 52, 102 64, 92 66 C84 62, 86 52, 92 50 Z" fill="url(#vLeafHi)" />
 
-          <path d="M132 6 C118 6, 118 20, 130 22 C138 18, 138 10, 132 6 Z" fill="url(#vLeafBright)" />
-          <path d="M134 26 C146 24, 148 38, 134 40 C128 36, 128 30, 134 26 Z" fill="url(#vLeafMid)" />
-          <path d="M132 46 C120 48, 122 64, 132 68 C140 62, 140 50, 132 46 Z" fill="url(#vLeafBright)" />
-          <path d="M166 4 C154 6, 156 18, 166 20 C174 16, 174 8, 166 4 Z" fill="url(#vLeafDark)" />
-          <path d="M166 24 C176 24, 176 38, 166 42 C158 38, 160 28, 166 24 Z" fill="url(#vLeafBright)" />
+          {/* Strand 4 & 5 framing shelf top */}
+          <path d="M128 2 C114 2, 114 16, 126 18 C134 14, 134 6, 128 2 Z" fill="url(#vLeafHi)" />
+          <path d="M128 18 C142 16, 142 30, 130 32 C122 28, 122 22, 128 18 Z" fill="url(#vLeafMd)" />
+          <path d="M128 32 C116 34, 118 46, 128 48 C136 44, 134 36, 128 32 Z" fill="url(#vLeafHi)" />
+          <path d="M166 2 C154 4, 154 16, 166 18 C174 14, 174 6, 166 2 Z" fill="url(#vLeafDp)" />
+          <path d="M168 18 C180 18, 180 30, 168 32 C160 28, 162 20, 168 18 Z" fill="url(#vLeafHi)" />
 
+          {/* Delicate leaf midrib veins */}
           <path
-            d="M19 14 L18 24 M52 8 L52 20 M57 26 L58 36 M53 46 L52 56 M93 10 L92 22 M131 8 L130 19"
-            stroke="rgba(235,255,215,0.45)"
-            strokeWidth="0.9"
+            d="M15 7 Q14 13 14 18 M20 24 Q22 29 20 34 M47 5 Q47 12 46 18 M54 20 Q55 26 54 32 M47 35 Q48 41 48 47 M87 6 Q87 12 88 18 M92 22 Q93 28 92 33 M125 5 Q125 11 126 16"
+            stroke="rgba(240,255,220,0.45)"
+            strokeWidth="0.85"
+            fill="none"
             strokeLinecap="round"
           />
         </g>
       </svg>
 
+      {/* Floating 3D Oak Wall Shelf with Realistic Mini Hardcover Books */}
       <svg
-        viewBox="0 0 210 68"
-        className="w-[186px] min-[1440px]:w-[205px] h-[60px] min-[1440px]:h-[66px] absolute bottom-0 right-1 overflow-visible z-10"
+        viewBox="0 0 225 68"
+        className="w-[205px] min-[1440px]:w-[222px] h-[62px] min-[1440px]:h-[68px] absolute bottom-0 right-0 overflow-visible z-10"
       >
         <defs>
-          <linearGradient id="wallShelfOak" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#F0C68C" />
-            <stop offset="50%" stopColor="#D79D57" />
-            <stop offset="100%" stopColor="#B47632" />
+          <linearGradient id="wallShelfTop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#F5CFA0" />
+            <stop offset="50%" stopColor="#DDA460" />
+            <stop offset="100%" stopColor="#BE803B" />
           </linearGradient>
-          <filter id="miniShelfDrop" x="-10%" y="-20%" width="120%" height="160%">
+          <linearGradient id="miniGreenSpine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#3B7A4E" />
+            <stop offset="40%" stopColor="#4F9664" />
+            <stop offset="100%" stopColor="#235232" />
+          </linearGradient>
+          <linearGradient id="miniGoldSpine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#EBB864" />
+            <stop offset="45%" stopColor="#F5CC84" />
+            <stop offset="100%" stopColor="#BA7E2A" />
+          </linearGradient>
+          <linearGradient id="miniBlueSpine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#3E748C" />
+            <stop offset="45%" stopColor="#5893AD" />
+            <stop offset="100%" stopColor="#274F62" />
+          </linearGradient>
+          <linearGradient id="miniSageSpine" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#659249" />
+            <stop offset="45%" stopColor="#82B262" />
+            <stop offset="100%" stopColor="#42672D" />
+          </linearGradient>
+          <filter id="miniShelfDrop" x="-10%" y="-20%" width="125%" height="170%">
             <feDropShadow dx="0" dy="6" stdDeviation="4" floodColor="#6E4B20" floodOpacity="0.24" />
           </filter>
         </defs>
 
         <g filter="url(#miniShelfDrop)">
-          <rect x="20" y="42" width="48" height="8" rx="1.8" fill="#467A45" />
-          <rect x="23" y="44" width="42" height="4" rx="1" fill="#F4EFE0" />
-          <rect x="22" y="34.5" width="44" height="7" rx="1.6" fill="#EBE5D5" stroke="#CFC6B2" strokeWidth="0.6" />
+          {/* Left horizontal stacked hardcover + cream notebook */}
+          <rect x="20" y="42" width="52" height="8.5" rx="2" fill="#3A7144" />
+          <rect x="24" y="43.8" width="46" height="4.8" rx="1" fill="#F8F3E6" />
+          <rect x="24" y="45.8" width="45" height="0.7" fill="#DDD4BF" />
+          {/* Top thin cream notebook */}
+          <rect x="23" y="34" width="46" height="7.5" rx="1.8" fill="#EFE9D8" stroke="#CFC6B0" strokeWidth="0.6" />
+          <rect x="26" y="35.6" width="41" height="4" rx="0.8" fill="#FFFDF8" />
+          {/* Tiny red/gold ribbon peeking out */}
+          <path d="M58 41.5 L62 41.5 L62 47 L60 45.5 L58 47 Z" fill="#D97706" />
 
-          <g transform="rotate(-10 92 50)">
-            <rect x="84" y="13" width="13" height="38" rx="2" fill="#2F6644" />
-            <line x1="86" y1="19" x2="95" y2="19" stroke="#D2B679" strokeWidth="1.2" />
+          {/* Right upright & leaning 3D hardcover books */}
+          {/* 1. Leaning forest green book */}
+          <g transform="rotate(-11 94 50)">
+            <rect x="85" y="12" width="13.5" height="39" rx="2" fill="url(#miniGreenSpine)" />
+            <rect x="86.5" y="10.5" width="10.5" height="2.2" rx="1" fill="#FAF4E4" />
+            <line x1="87" y1="18" x2="96.5" y2="18" stroke="#E2C478" strokeWidth="1.2" />
+            <line x1="87" y1="45" x2="96.5" y2="45" stroke="#E2C478" strokeWidth="1.2" />
           </g>
-          <rect x="99" y="13" width="12" height="37" rx="2" fill="#D4923B" />
-          <rect x="112" y="16" width="11" height="34" rx="2" fill="#3B6B82" />
-          <rect x="124" y="12" width="13" height="38" rx="2" fill="#5D8742" />
-          <rect x="138" y="18" width="11" height="32" rx="2" fill="#D1C3A5" />
+          {/* 2. Upright ochre-gold book */}
+          <rect x="101" y="10" width="13" height="40.5" rx="2" fill="url(#miniGoldSpine)" />
+          <rect x="102.5" y="8.5" width="10" height="2" rx="0.8" fill="#FAF4E4" />
+          <line x1="103" y1="17" x2="112" y2="17" stroke="#FFF1CE" strokeWidth="1.1" opacity="0.8" />
+          {/* 3. Slate-teal book */}
+          <rect x="115.5" y="14" width="12" height="36.5" rx="2" fill="url(#miniBlueSpine)" />
+          <rect x="117" y="12.5" width="9" height="2" rx="0.8" fill="#FAF4E4" />
+          {/* 4. Sage-olive book */}
+          <rect x="129" y="11" width="13.5" height="39.5" rx="2" fill="url(#miniSageSpine)" />
+          <rect x="130.5" y="9.5" width="10.5" height="2" rx="0.8" fill="#FAF4E4" />
+          <line x1="131" y1="18" x2="140.5" y2="18" stroke="#DCEEC9" strokeWidth="1.1" opacity="0.7" />
+          {/* 5. Ivory linen slim volume */}
+          <rect x="144" y="17" width="11" height="33.5" rx="1.8" fill="#DDD2B9" stroke="#C4B699" strokeWidth="0.6" />
+          <rect x="145.5" y="15.5" width="8" height="2" rx="0.8" fill="#FFFDF8" />
 
-          <rect x="6" y="50" width="194" height="9.5" rx="3" fill="url(#wallShelfOak)" />
-          <line x1="8" y1="51.2" x2="198" y2="51.2" stroke="#FDE8C8" strokeWidth="1" opacity="0.8" />
+          {/* Floating Oak Plank */}
+          <rect x="6" y="50" width="210" height="10" rx="3.2" fill="url(#wallShelfTop)" />
+          <line x1="8" y1="51.3" x2="214" y2="51.3" stroke="#FEEBD0" strokeWidth="1.1" opacity="0.85" />
         </g>
       </svg>
     </div>

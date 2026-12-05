@@ -782,7 +782,7 @@ export default function FacultyNotesPage() {
         <header className="relative z-20 flex flex-col lg:flex-row lg:items-start justify-between gap-3 mb-2.5 min-[1440px]:mb-3.5">
           {/* Left: Open Green Book + Title */}
           <div className="flex items-center gap-3.5 pt-1 lg:pt-2.5">
-            <OpenGreenBookLogo className="w-12 h-10 min-[1440px]:w-14 min-[1440px]:h-11" />
+            <OpenGreenBookLogo className="w-14 h-11 min-[1440px]:w-16 min-[1440px]:h-12" />
             <div>
               <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#66786B] leading-none mb-1">
                 Study Library
