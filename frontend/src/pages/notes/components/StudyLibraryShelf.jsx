@@ -3,6 +3,7 @@ import { Calendar, ChevronRight, GraduationCap, Laptop, Layers, Trophy } from "l
 
 const DesktopGlobe3D = lazy(() => import("./DesktopGlobe3D"));
 const StandingBooks3D = lazy(() => import("./StandingBooks3D"));
+const PottedPlant3D = lazy(() => import("./PottedPlant3D"));
 
 /**
  * Studio 3D Open Green Book emblem for the Study Library header.
@@ -847,6 +848,7 @@ export function StudyLibraryShelf({
 }) {
   const [useSvgGlobe, setUseSvgGlobe] = useState(false);
   const [useSvgBooks, setUseSvgBooks] = useState(false);
+  const [useSvgPlant, setUseSvgPlant] = useState(false);
   const ugBooks = [
     { key: "UG_Y1", title: "1st Year", themeKey: "ug1", classes: ["UG_1A", "UG_1B"] },
     { key: "UG_Y2", title: "2nd Year", themeKey: "ug2", classes: ["UG_2A", "UG_2B"] },
@@ -889,8 +891,21 @@ export function StudyLibraryShelf({
               <ShelfSpotlightBulb leftPercent={82} />
 
               {/* Left Potted Pothos + 3 UG Year Books resting flush on plank */}
-              <div className="relative z-10 flex items-end gap-3 xl:gap-5">
-                <ShelfPottedPlant className="hidden lg:block w-[86px] h-[98px] min-[1440px]:w-[100px] min-[1440px]:h-[114px] -mb-3 -ml-2" />
+              <div className="relative z-20 flex items-end gap-3 xl:gap-5">
+                {useSvgPlant ? (
+                  <ShelfPottedPlant className="hidden lg:block w-[86px] h-[98px] min-[1440px]:w-[100px] min-[1440px]:h-[114px] -mb-3 -ml-2" />
+                ) : (
+                  <Suspense
+                    fallback={
+                      <ShelfPottedPlant className="hidden lg:block w-[86px] h-[98px] min-[1440px]:w-[100px] min-[1440px]:h-[114px] -mb-3 -ml-2" />
+                    }
+                  >
+                    <PottedPlant3D
+                      className="hidden lg:block w-[104px] h-[104px] min-[1440px]:w-[118px] min-[1440px]:h-[118px] -mb-3 -ml-2.5"
+                      onFallback={() => setUseSvgPlant(true)}
+                    />
+                  </Suspense>
+                )}
 
                 <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 xl:gap-6 items-end">
                   {ugBooks.map((book) => {
