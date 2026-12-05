@@ -1,23 +1,31 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import gsap from "gsap";
 import {
   BookMarked, ChevronDown, ChevronRight, Plus, Trash2,
   FileText, File, Presentation, X, Check, Loader2,
   FolderOpen, Download, AlertCircle, UploadCloud, Eye, Search,
-  LayoutGrid, List, Filter, Layers, FileCode, User
+  LayoutGrid, List, User, Mail, Bell, ArrowLeft, Calendar
 } from "lucide-react";
 import {
   getAllNotes, createSubject, createUnit, uploadFiles,
   deleteFile, deleteSubject, deleteUnit
 } from "../../api/notes";
 import { useAuth } from "../../context/AuthContext";
+import { useNotificationContext } from "../../context/NotificationContext";
+import { NotificationsPanel } from "../../components/layout/NotificationsPanel";
+import MailComposerModal from "../dashboard/MailComposerModal";
 import { Modal } from "../../components/ui/Modal";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Button } from "../../components/ui/Button";
 import { Spinner } from "../../components/ui/Spinner";
 import { EmptyState } from "../../components/ui/EmptyState";
+import {
+  OpenGreenBookLogo,
+  HangingCeilingLamp,
+  HangingVinesAndWallShelf,
+  StudyLibraryShelf,
+} from "./components/StudyLibraryShelf";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const CURRENT_ACADEMIC_YEAR = (() => {
@@ -27,6 +35,8 @@ const CURRENT_ACADEMIC_YEAR = (() => {
 })();
 
 const UNIT_OPTIONS = ["Unit 1", "Unit 2", "Unit 3", "Unit 4", "Unit 5"];
+const ALL_UG_CLASSES = ["UG_1A", "UG_1B", "UG_2A", "UG_2B", "UG_3A", "UG_3B"];
+const ALL_PG_CLASSES = ["PG_1A", "PG_2A"];
 
 function getFileTypeDetails(type) {
   const ext = (type || "").toLowerCase();
@@ -34,23 +44,23 @@ function getFileTypeDetails(type) {
     return {
       label: "PDF",
       icon: FileText,
-      badgeBg: "bg-[#F05A2B]/10 text-[#F05A2B] border-[#F05A2B]/20",
-      iconColor: "text-[#F05A2B]",
+      badgeBg: "bg-[#EBF7DC] text-[#1D632B] border-[#CBE2B8]",
+      iconColor: "text-[#1E6E2D]",
     };
   }
   if (["ppt", "pptx"].includes(ext)) {
     return {
       label: ext.toUpperCase(),
       icon: Presentation,
-      badgeBg: "bg-[#F05A2B]/10 text-[#F05A2B] border-[#F05A2B]/20",
-      iconColor: "text-[#F05A2B]",
+      badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
+      iconColor: "text-amber-700",
     };
   }
   return {
     label: ext.toUpperCase() || "DOC",
     icon: File,
-    badgeBg:"bg-gray-100 text-gray-600 border-gray-200",
-    iconColor:"text-gray-500",
+    badgeBg: "bg-slate-100 text-slate-600 border-slate-200",
+    iconColor: "text-slate-600",
   };
 }
 
@@ -98,16 +108,38 @@ function ToastStack({ toasts }) {
 }
 
 // ─── Upload Modal ────────────────────────────────────────────────────────────
-function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess, toast }) {
-  const [selectedClass, setSelectedClass] = useState("");
+function UploadModal({
+  open,
+  onClose,
+  targetClasses,
+  existingSubjects,
+  onSuccess,
+  toast,
+  initialClass = "",
+  initialSemester = 1,
+}) {
+  const [selectedClass, setSelectedClass] = useState(initialClass || "");
   const [subjectMode, setSubjectMode] = useState("existing");
   const [selectedSubjectId, setSelectedSubjectId] = useState("");
   const [newSubjectName, setNewSubjectName] = useState("");
+  const [semester, setSemester] = useState(initialSemester || 1);
   const [selectedUnit, setSelectedUnit] = useState("");
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const fileRef = useRef(null);
+
+  useEffect(() => {
+    if (open) {
+      setSelectedClass(initialClass || "");
+      setSemester(initialSemester || 1);
+      setSelectedSubjectId("");
+      setNewSubjectName("");
+      setSelectedUnit("");
+      setFiles([]);
+      setProgress(0);
+    }
+  }, [open, initialClass, initialSemester]);
 
   useEffect(() => {
     setSelectedSubjectId("");
@@ -159,7 +191,7 @@ function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess
         const res = await createSubject(selectedClass, {
           name: newSubjectName.trim(),
           academic_year: CURRENT_ACADEMIC_YEAR,
-          semester: 1
+          semester: Number(semester) || 1
         });
         subjectId = res.data.subject.id;
       }
@@ -211,7 +243,7 @@ function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess
             Class
           </label>
           <select
-            className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#F05A2B]/20 focus:border-[#F05A2B] transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
             value={selectedClass}
             onChange={e => setSelectedClass(e.target.value)}
           >
@@ -231,10 +263,10 @@ function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess
                 <button
                   type="button"
                   onClick={() => setSubjectMode("existing")}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     subjectMode === "existing"
-                      ?"bg-white text-gray-900 shadow-sm"
-                      :"text-gray-500 hover:text-gray-900"
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-500 hover:text-gray-900"
                   }`}
                 >
                   Existing Subject
@@ -242,10 +274,10 @@ function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess
                 <button
                   type="button"
                   onClick={() => setSubjectMode("new")}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
+                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     subjectMode === "new"
-                      ?"bg-white text-gray-900 shadow-sm"
-                      :"text-gray-500 hover:text-gray-900"
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-500 hover:text-gray-900"
                   }`}
                 >
                   Create New Subject
@@ -254,20 +286,45 @@ function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess
             )}
             {subjectMode === "existing" ? (
               <select
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#F05A2B]/20 focus:border-[#F05A2B] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
                 value={selectedSubjectId}
                 onChange={e => setSelectedSubjectId(e.target.value)}
               >
                 <option value="">Select subject...</option>
-                {classSubjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {classSubjects.map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.semester === 2 ? "Even Sem" : "Odd Sem"})
+                  </option>
+                ))}
               </select>
             ) : (
-              <input
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#F05A2B]/20 focus:border-[#F05A2B] transition-all"
-                placeholder="Enter new subject name..."
-                value={newSubjectName}
-                onChange={e => setNewSubjectName(e.target.value)}
-              />
+              <div className="space-y-2.5">
+                <input
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
+                  placeholder="Enter new subject name..."
+                  value={newSubjectName}
+                  onChange={e => setNewSubjectName(e.target.value)}
+                />
+                <div className="flex gap-2">
+                  {[
+                    { val: 1, label: "Odd Semester" },
+                    { val: 2, label: "Even Semester" },
+                  ].map(opt => (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => setSemester(opt.val)}
+                      className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        Number(semester) === opt.val
+                          ? "bg-[#EBF7DC] text-[#1D632B] border-[#248D37]"
+                          : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         )}
@@ -279,7 +336,7 @@ function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess
               Unit
             </label>
             <select
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#F05A2B]/20 focus:border-[#F05A2B] transition-all"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
               value={selectedUnit}
               onChange={e => setSelectedUnit(e.target.value)}
             >
@@ -303,9 +360,9 @@ function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess
                 const droppedFiles = Array.from(e.dataTransfer.files);
                 setFiles(prev => [...prev, ...droppedFiles]);
               }}
-              className="border-2 border-dashed border-gray-200 hover:border-[#F05A2B] rounded-2xl p-6 text-center bg-gray-50/50 cursor-pointer transition-all flex flex-col items-center justify-center gap-2"
+              className="border-2 border-dashed border-gray-200 hover:border-[#248D37] rounded-2xl p-6 text-center bg-gray-50/50 cursor-pointer transition-all flex flex-col items-center justify-center gap-2"
             >
-              <UploadCloud className="w-8 h-8 text-gray-400"/>
+              <UploadCloud className="w-8 h-8 text-gray-400" />
               <p className="text-sm font-semibold text-gray-700">Click or drag files here</p>
               <p className="text-xs text-gray-400">PDF, PPT, PPTX, DOC, DOCX</p>
             </div>
@@ -335,7 +392,7 @@ function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess
         {/* Progress Bar */}
         {uploading && progress > 0 && (
           <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
-            <div className="bg-[#F05A2B] h-full transition-all duration-200" style={{ width: `${progress}%` }} />
+            <div className="bg-[#248D37] h-full transition-all duration-200" style={{ width: `${progress}%` }} />
           </div>
         )}
 
@@ -344,9 +401,15 @@ function UploadModal({ open, onClose, targetClasses, existingSubjects, onSuccess
           <Button variant="secondary" onClick={onClose} disabled={uploading}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleUpload} loading={uploading} disabled={uploading}>
-            <UploadCloud className="w-4 h-4 mr-1.5" /> Upload Notes
-          </Button>
+          <button
+            type="button"
+            onClick={handleUpload}
+            disabled={uploading}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#2EA444] to-[#1A742B] hover:brightness-105 shadow-md shadow-emerald-600/20 transition-all disabled:opacity-50 cursor-pointer"
+          >
+            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
+            Upload Notes
+          </button>
         </div>
       </div>
     </Modal>
@@ -359,20 +422,20 @@ function FileItemCard({ file, canDelete, onDelete, onPreview }) {
   const IconComponent = fileDetails.icon;
 
   return (
-    <div className="group flex items-center justify-between p-3 rounded-xl bg-slate-50/80 border border-slate-100 hover:border-orange-200 shadow-2xs hover:shadow-xs transition-all gap-3">
+    <div className="group flex items-center justify-between p-3 rounded-xl bg-[#FAFDF7] border border-[#E3ECD9] hover:border-[#A8D69B] shadow-2xs hover:shadow-xs transition-all gap-3">
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div className="p-2.5 rounded-xl bg-[#F05A2B]/10 text-[#F05A2B] flex items-center justify-center shrink-0">
-          <IconComponent className="w-4.5 h-4.5 text-[#F05A2B]" />
+        <div className="p-2.5 rounded-xl bg-[#EBF7DC] text-[#1D632B] flex items-center justify-center shrink-0">
+          <IconComponent className="w-4.5 h-4.5" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold text-slate-900 truncate group-hover:text-[#F05A2B] transition-colors">
+          <p className="text-xs font-extrabold text-[#15241A] truncate group-hover:text-[#1D632B] transition-colors">
             {file.file_name}
           </p>
           <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600">
+            <span className={`text-[10px] font-black px-1.5 py-0.5 rounded border ${fileDetails.badgeBg}`}>
               {fileDetails.label}
             </span>
-            <span className="text-[11px] text-slate-400 font-medium truncate">
+            <span className="text-[11px] text-[#647769] font-medium truncate">
               by {file.uploaded_by?.name || "Faculty"}
             </span>
           </div>
@@ -382,7 +445,7 @@ function FileItemCard({ file, canDelete, onDelete, onPreview }) {
       <div className="flex items-center gap-1 shrink-0">
         <button
           onClick={() => onPreview(file)}
-          className="p-2 text-slate-400 hover:text-[#F05A2B] hover:bg-orange-50 rounded-lg transition-colors"
+          className="p-2 text-[#5E6F63] hover:text-[#1D632B] hover:bg-[#EBF7DC] rounded-lg transition-colors cursor-pointer"
           title="Preview Document"
         >
           <Eye className="w-4 h-4" />
@@ -392,7 +455,7 @@ function FileItemCard({ file, canDelete, onDelete, onPreview }) {
           download
           target="_blank"
           rel="noreferrer"
-          className="p-2 text-slate-400 hover:text-[#F05A2B] hover:bg-orange-50 rounded-lg transition-colors"
+          className="p-2 text-[#5E6F63] hover:text-[#1D632B] hover:bg-[#EBF7DC] rounded-lg transition-colors"
           title="Download Document"
         >
           <Download className="w-4 h-4" />
@@ -400,7 +463,7 @@ function FileItemCard({ file, canDelete, onDelete, onPreview }) {
         {canDelete && (
           <button
             onClick={() => onDelete(file)}
-            className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+            className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
             title="Delete File"
           >
             <Trash2 className="w-4 h-4" />
@@ -412,12 +475,19 @@ function FileItemCard({ file, canDelete, onDelete, onPreview }) {
 }
 
 // ─── Subject Card (With Unit Tabs) ───────────────────────────────────────────
-function RedesignedSubjectCard({ subject, className, canDeleteItem, onDeleteSubject, onDeleteUnit, onDeleteFile, onPreviewFile }) {
+function RedesignedSubjectCard({
+  subject,
+  className,
+  canDeleteItem,
+  onDeleteSubject,
+  onDeleteUnit,
+  onDeleteFile,
+  onPreviewFile
+}) {
   const [activeUnitName, setActiveUnitName] = useState("Unit 1");
 
   const units = subject.units || [];
 
-  // Filter files by active unit tab
   const activeFiles = useMemo(() => {
     const matchingUnit = units.find(u => u.name === activeUnitName);
     if (!matchingUnit) return [];
@@ -428,24 +498,27 @@ function RedesignedSubjectCard({ subject, className, canDeleteItem, onDeleteSubj
   const totalFiles = units.reduce((acc, u) => acc + (u.files?.length || 0), 0);
 
   return (
-    <div className="relative overflow-hidden bg-white border border-gray-200/80 rounded-3xl p-5 shadow-sm hover:shadow-md hover:border-gray-300 transition-all flex flex-col justify-between">
+    <div className="relative overflow-hidden bg-white border border-[#DCE8CE] rounded-3xl p-5 shadow-sm hover:shadow-md hover:border-[#B5D7A8] transition-all flex flex-col justify-between">
       <div>
         {/* Card Top Header */}
         <div className="flex items-start justify-between gap-3 pt-1 mb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#F05A2B] flex items-center justify-center text-white shadow-md shadow-orange-500/20 shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#2EA444] to-[#176E28] flex items-center justify-center text-white shadow-md shadow-emerald-600/20 shrink-0">
               <BookMarked className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 mb-0.5">
-                <span className="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white bg-[#F05A2B] rounded-md shadow-2xs">
+              <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                <span className="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white bg-[#248D37] rounded-md shadow-2xs">
                   {className.replace("_", " ")}
                 </span>
-                <span className="text-[11px] text-slate-400 font-bold">
+                <span className="px-2 py-0.5 text-[10px] font-bold text-[#425448] bg-[#F2F7EC] border border-[#DCE8CE] rounded-md">
+                  {subject.semester === 2 ? "Even Sem" : "Odd Sem"}
+                </span>
+                <span className="text-[11px] text-[#647769] font-bold">
                   {units.length} units · {totalFiles} files
                 </span>
               </div>
-              <h3 className="font-extrabold text-slate-900 text-base truncate">
+              <h3 className="font-extrabold text-[#15241A] text-base truncate">
                 {subject.name}
               </h3>
             </div>
@@ -454,7 +527,7 @@ function RedesignedSubjectCard({ subject, className, canDeleteItem, onDeleteSubj
           {canDeleteItem(subject) && (
             <button
               onClick={() => onDeleteSubject({ type: "subject", id: subject.id, className, name: subject.name })}
-              className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors shrink-0"
+              className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors shrink-0 cursor-pointer"
               title="Delete Subject"
             >
               <Trash2 className="w-4 h-4" />
@@ -463,7 +536,7 @@ function RedesignedSubjectCard({ subject, className, canDeleteItem, onDeleteSubj
         </div>
 
         {/* Segmented Unit Filter Tabs */}
-        <div className="bg-slate-100/80 p-1 rounded-2xl border border-slate-200/60 grid grid-cols-5 gap-1 mb-4">
+        <div className="bg-[#F4F8EF] p-1 rounded-2xl border border-[#E2EBD9] grid grid-cols-5 gap-1 mb-4">
           {UNIT_OPTIONS.map(unitName => {
             const hasUnit = units.some(u => u.name === unitName);
             const isActive = activeUnitName === unitName;
@@ -471,27 +544,27 @@ function RedesignedSubjectCard({ subject, className, canDeleteItem, onDeleteSubj
               <button
                 key={unitName}
                 onClick={() => setActiveUnitName(unitName)}
-                className={`py-2 px-1 rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 ${
+                className={`py-2 px-1 rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
                   isActive
-                    ? "bg-[#F05A2B] text-white shadow-xs"
+                    ? "bg-[#248D37] text-white shadow-xs"
                     : hasUnit
-                    ?"bg-white text-slate-700 hover:bg-white border border-transparent"
-                    :"text-slate-400"
+                    ? "bg-white text-[#15241A] hover:bg-white border border-transparent"
+                    : "text-[#8C9D90]"
                 }`}
               >
                 <span>{unitName}</span>
-                {hasUnit && <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-white" : "bg-[#F05A2B]"}`} />}
+                {hasUnit && <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-white" : "bg-[#248D37]"}`} />}
               </button>
             );
           })}
         </div>
 
         {/* Files List in Active Unit */}
-        <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1 scrollbar-thin">
+        <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1 scrollbar-thin">
           {activeFiles.length === 0 ? (
-            <div className="py-8 text-center bg-slate-50/50 border border-dashed border-slate-200 rounded-2xl space-y-1">
-              <FolderOpen className="w-8 h-8 mx-auto text-slate-300"/>
-              <p className="text-xs font-semibold text-slate-400">No notes uploaded for {activeUnitName}</p>
+            <div className="py-8 text-center bg-[#FAFDF7] border border-dashed border-[#D3E1C7] rounded-2xl space-y-1">
+              <FolderOpen className="w-8 h-8 mx-auto text-[#B5C7B8]" />
+              <p className="text-xs font-semibold text-[#7A8D80]">No notes uploaded for {activeUnitName}</p>
             </div>
           ) : (
             activeFiles.map(file => (
@@ -514,9 +587,9 @@ function RedesignedSubjectCard({ subject, className, canDeleteItem, onDeleteSubj
       </div>
 
       {/* Card Footer Meta */}
-      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 font-semibold">
+      <div className="mt-4 pt-3 border-t border-[#EEF4E7] flex items-center justify-between text-xs text-[#647769] font-semibold">
         <span className="flex items-center gap-1.5">
-          <User className="w-3.5 h-3.5 text-slate-400" /> Created by {subject.created_by?.name || "Faculty"}
+          <User className="w-3.5 h-3.5 text-[#7D8F82]" /> Created by {subject.created_by?.name || "Faculty"}
         </span>
         {activeUnitObj && canDeleteItem(activeUnitObj) && (
           <button
@@ -524,7 +597,7 @@ function RedesignedSubjectCard({ subject, className, canDeleteItem, onDeleteSubj
               type: "unit", id: activeUnitObj.id,
               className, subjectId: subject.id, name: activeUnitObj.name
             })}
-            className="text-red-500 hover:text-red-600 text-xs font-bold flex items-center gap-1 transition-colors"
+            className="text-red-500 hover:text-red-600 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" /> Delete {activeUnitName}
           </button>
@@ -537,22 +610,28 @@ function RedesignedSubjectCard({ subject, className, canDeleteItem, onDeleteSubj
 // ─── Main Page ───────────────────────────────────────────────────────────────
 export default function FacultyNotesPage() {
   const { user } = useAuth();
+  const { unreadCount } = useNotificationContext();
   const queryClient = useQueryClient();
   const toast = useToast();
   const pageRef = useRef(null);
 
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadPreset, setUploadPreset] = useState({ className: "", semester: 1 });
   const [previewFile, setPreviewFile] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [isMailModalOpen, setIsMailModalOpen] = useState(false);
+
   // Filter & Layout States
   const [selectedClassFilter, setSelectedClassFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState("grid"); // grid | list
+  const [viewMode, setViewMode] = useState("grid"); // grid (Study Shelf) | list
   const [expandedSubjects, setExpandedSubjects] = useState({});
+  const [activeBookModal, setActiveBookModal] = useState(null); // { book, semester, classFilter }
 
   const isStaff = user?.role === "FACULTY" || user?.role === "HOD";
+  const isHOD = user?.role === "HOD";
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["notes-all"],
@@ -567,28 +646,48 @@ export default function FacultyNotesPage() {
     return classes.flatMap(c => c.subjects.map(s => ({ ...s, class_name: c.class_name })));
   }, [classes]);
 
-  // Overall Statistics
-  const stats = useMemo(() => {
-    let totalSubjects = 0;
-    let totalUnits = 0;
-    let totalFiles = 0;
+  // Class filter pill lists for UG & PG shelves
+  const ugFilterPills = useMemo(() => {
+    if (isHOD || targetClasses.length === 0) return ALL_UG_CLASSES;
+    return ALL_UG_CLASSES.filter(c => targetClasses.includes(c));
+  }, [isHOD, targetClasses]);
 
-    classes.forEach(c => {
-      totalSubjects += c.subjects.length;
-      c.subjects.forEach(s => {
-        totalUnits += s.units.length;
-        s.units.forEach(u => {
-          totalFiles += u.files.length;
-        });
-      });
+  const pgFilterPills = useMemo(() => {
+    if (isHOD || targetClasses.length === 0) return ALL_PG_CLASSES;
+    return ALL_PG_CLASSES.filter(c => targetClasses.includes(c));
+  }, [isHOD, targetClasses]);
+
+  const showUgShelf = isHOD || ugFilterPills.length > 0 || pgFilterPills.length === 0;
+  const showPgShelf = isHOD || pgFilterPills.length > 0 || ugFilterPills.length === 0;
+
+  // Compute Odd/Even subject counts for each of the 5 Year Books
+  const yearStats = useMemo(() => {
+    const groups = {
+      UG_Y1: ["UG_1A", "UG_1B"],
+      UG_Y2: ["UG_2A", "UG_2B"],
+      UG_Y3: ["UG_3A", "UG_3B"],
+      PG_Y1: ["PG_1A"],
+      PG_Y2: ["PG_2A"],
+    };
+
+    const result = {};
+    Object.entries(groups).forEach(([key, groupClasses]) => {
+      const relevantClasses =
+        selectedClassFilter !== "ALL" && groupClasses.includes(selectedClassFilter)
+          ? [selectedClassFilter]
+          : groupClasses;
+
+      const matchingSubjects = allSubjects.filter(s => relevantClasses.includes(s.class_name));
+      const oddCount = matchingSubjects.filter(s => Number(s.semester || 1) === 1).length;
+      const evenCount = matchingSubjects.filter(s => Number(s.semester) === 2).length;
+      result[key] = { oddCount, evenCount };
     });
-
-    return { totalSubjects, totalUnits, totalFiles };
-  }, [classes]);
+    return result;
+  }, [allSubjects, selectedClassFilter]);
 
   useEffect(() => {
     if (pageRef.current) {
-      gsap.from(pageRef.current, { opacity: 0, y: 15, duration: 0.4, ease: "power3.out" });
+      gsap.from(pageRef.current, { opacity: 0, y: 12, duration: 0.35, ease: "power3.out" });
     }
   }, []);
 
@@ -624,7 +723,7 @@ export default function FacultyNotesPage() {
     return false;
   };
 
-  // Filter logic: Filter by Class pill & Search query
+  // Filter logic for Search & List View
   const filteredClasses = useMemo(() => {
     let list = classes;
 
@@ -639,174 +738,555 @@ export default function FacultyNotesPage() {
       ...c,
       subjects: c.subjects.filter(s =>
         s.name.toLowerCase().includes(q) ||
+        c.class_name.replace("_", " ").toLowerCase().includes(q) ||
         s.units.some(u => u.name.toLowerCase().includes(q)) ||
         s.units.some(u => u.files.some(f => f.file_name.toLowerCase().includes(q)))
       )
     })).filter(c => c.subjects.length > 0);
   }, [classes, selectedClassFilter, searchQuery]);
 
+  // Subjects shown inside the opened Book / Semester Modal
+  const modalSubjects = useMemo(() => {
+    if (!activeBookModal) return [];
+    const { book, semester, classFilter } = activeBookModal;
+    const allowedClasses =
+      classFilter && classFilter !== "ALL" ? [classFilter] : book.classes;
+    return allSubjects.filter(
+      s => allowedClasses.includes(s.class_name) && Number(s.semester || 1) === Number(semester)
+    );
+  }, [activeBookModal, allSubjects]);
+
+  const modalSemesterCounts = useMemo(() => {
+    if (!activeBookModal) return { odd: 0, even: 0 };
+    const { book, classFilter } = activeBookModal;
+    const allowedClasses =
+      classFilter && classFilter !== "ALL" ? [classFilter] : book.classes;
+    const list = allSubjects.filter(s => allowedClasses.includes(s.class_name));
+    return {
+      odd: list.filter(s => Number(s.semester || 1) === 1).length,
+      even: list.filter(s => Number(s.semester) === 2).length,
+    };
+  }, [activeBookModal, allSubjects]);
+
+  const openUploadModal = (presetClass = "", presetSemester = 1) => {
+    setUploadPreset({ className: presetClass, semester: presetSemester });
+    setUploadOpen(true);
+  };
+
+  const handleOpenYearSemester = (book, semester) => {
+    const initialFilter =
+      selectedClassFilter !== "ALL" && book.classes.includes(selectedClassFilter)
+        ? selectedClassFilter
+        : "ALL";
+    setActiveBookModal({ book, semester, classFilter: initialFilter });
+  };
+
+  const hasSearch = searchQuery.trim().length > 0;
+
   return (
-    <div ref={pageRef} className="space-y-6 pb-12">
-      <ToastStack toasts={toast.toasts} />
+    <>
+      <div
+        ref={pageRef}
+        className="relative -mx-4 px-4 lg:px-6 pt-2.5 pb-2 min-h-[calc(100vh-5.25rem)] lg:min-h-[calc(100vh-1.25rem)] flex flex-col justify-between font-['Plus_Jakarta_Sans','Inter',sans-serif]"
+        style={{
+          background:
+            "radial-gradient(65% 45% at 50% 0%, rgba(255, 237, 189, 0.35) 0%, rgba(250, 247, 236, 0.92) 55%, #F8F5EC 100%)",
+        }}
+      >
+        <ToastStack toasts={toast.toasts} />
 
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F05A2B] to-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-500/20 shrink-0">
-            <BookMarked className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-black text-gray-900 tracking-tight">Notes & Docs</h1>
-            <p className="text-xs text-gray-500 font-medium">
-              {isStaff ? "Manage and share subject study materials" : "Access your class study materials"}
-            </p>
-          </div>
-        </div>
+        {/* Ceiling Pendant Lamp (Centered at top edge on desktop) */}
+        <HangingCeilingLamp />
 
-        {/* Quick Stat Summary Pills */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-4 bg-white border border-gray-200/80 px-4 py-2 rounded-2xl shadow-sm">
-            <div className="text-center">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Subjects</p>
-              <p className="text-base font-black text-gray-900">{stats.totalSubjects}</p>
-            </div>
-            <div className="w-px h-6 bg-gray-200"/>
-            <div className="text-center">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Units</p>
-              <p className="text-base font-black text-gray-900">{stats.totalUnits}</p>
-            </div>
-            <div className="w-px h-6 bg-gray-200"/>
-            <div className="text-center">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Docs</p>
-              <p className="text-base font-black text-[#F05A2B]">{stats.totalFiles}</p>
+        {/* ═══════════════════════════════════════════════════
+             TOP HEADER: Study Library Title + Vines/Shelf + Mail/Bell + Search
+           ═══════════════════════════════════════════════════ */}
+        <header className="relative z-20 flex flex-col lg:flex-row lg:items-start justify-between gap-3 mb-2.5 min-[1440px]:mb-3.5">
+          {/* Left: Open Green Book + Title */}
+          <div className="flex items-center gap-3.5 pt-1 lg:pt-2.5">
+            <OpenGreenBookLogo className="w-12 h-10 min-[1440px]:w-14 min-[1440px]:h-11" />
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#66786B] leading-none mb-1">
+                Study Library
+              </p>
+              <h1 className="text-[24px] min-[1440px]:text-[29px] font-extrabold text-[#15241A] tracking-tight leading-none">
+                Notes &amp; Docs
+              </h1>
+              <p className="text-[11.5px] min-[1440px]:text-[12.5px] text-[#5B6D60] font-medium mt-1">
+                Organize, access, and share class-wise study materials in one place.
+              </p>
             </div>
           </div>
 
-          {isStaff && (
-            <Button onClick={() => setUploadOpen(true)} className="gap-2 shrink-0">
-              <Plus className="w-4 h-4" /> Upload Notes
-            </Button>
+          {/* Right: Top Vines/Wall Shelf + Inline Mail/Bell Capsule + Search Pill */}
+          <div className="flex flex-col items-stretch lg:items-end gap-2">
+            <div className="hidden lg:flex items-start justify-end gap-3">
+              <HangingVinesAndWallShelf />
+
+              {/* Inline Botanical Mail & Bell Box (mirrors TopBar on lg+) */}
+              <div className="botanical-action-box p-1 flex items-center gap-1 relative shrink-0 mt-0.5">
+                {isHOD && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setIsMailModalOpen(true)}
+                      className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+                      title="Compose Department Mail"
+                      aria-label="Compose Department Mail"
+                    >
+                      <Mail className="w-[18px] h-[18px] stroke-[1.9]" />
+                    </button>
+                    <div className="w-px h-5 bg-[#DCE8CE]" />
+                  </>
+                )}
+
+                <div className="relative flex items-center">
+                  <button
+                    id="navbar-notif-btn"
+                    type="button"
+                    onClick={() => setNotifOpen(o => !o)}
+                    className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+                    title="Notifications"
+                    aria-label="Notifications"
+                  >
+                    <Bell
+                      className={`w-[18px] h-[18px] stroke-[1.9] ${
+                        unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""
+                      }`}
+                    />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#1F7D31] text-[9px] px-1 shadow-sm border-2 border-[#FBFDF8]">
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  <NotificationsPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
+                </div>
+              </div>
+            </div>
+
+            {/* Search Pill + Optional Staff Upload Action */}
+            <div className="flex items-center gap-2 justify-end">
+              {isStaff && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openUploadModal(selectedClassFilter !== "ALL" ? selectedClassFilter : "", 1)
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-xs font-bold text-white bg-gradient-to-r from-[#2EA444] to-[#197229] hover:brightness-105 shadow-[0_4px_12px_-3px_rgba(25,114,41,0.4)] transition-all active:scale-95 shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>Upload Notes</span>
+                </button>
+              )}
+
+              <div className="relative w-full sm:w-[270px] xl:w-[320px]">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7A8B7E] pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search subjects, notes or files..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="w-full h-9 pl-9 pr-8 rounded-full border border-[#E5DEC9] bg-white/95 text-[#15241A] placeholder:text-[#88988B] text-xs font-medium shadow-[0_3px_12px_-6px_rgba(80,60,20,0.18)] focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7A8B7E] hover:text-[#15241A] p-0.5 cursor-pointer"
+                    title="Clear search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* ═══════════════════════════════════════════════════
+             MAIN CONTENT: Shelves (Default) | Search Results | List View
+           ═══════════════════════════════════════════════════ */}
+        <div className="flex-1 flex flex-col justify-center">
+          {isLoading ? (
+            <div className="flex justify-center items-center py-24">
+              <Spinner size="lg" />
+            </div>
+          ) : error ? (
+            <div className="bg-red-50 border border-red-200 rounded-2xl p-8 text-center text-red-600">
+              <AlertCircle className="w-10 h-10 mx-auto mb-2 opacity-80" />
+              <p className="font-semibold">Failed to load notes</p>
+            </div>
+          ) : hasSearch ? (
+            /* ── SEARCH RESULTS VIEW ── */
+            <div className="space-y-4 pb-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-white/90 border border-[#E5DEC9] rounded-2xl px-4 py-2.5 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#1D632B] hover:bg-[#EBF7DC] px-2.5 py-1 rounded-full transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Back to Shelves
+                  </button>
+                  <span className="text-xs font-semibold text-[#5E6F63]">
+                    Search results for <span className="font-bold text-[#15241A]">"{searchQuery}"</span>
+                  </span>
+                </div>
+                <span className="text-xs font-bold text-[#1D632B] bg-[#EBF7DC] px-2.5 py-0.5 rounded-full">
+                  {filteredClasses.reduce((sum, c) => sum + c.subjects.length, 0)} subjects found
+                </span>
+              </div>
+
+              {filteredClasses.length === 0 ? (
+                <EmptyState
+                  icon={FolderOpen}
+                  title="No matching notes found"
+                  description="Try searching with another subject name, unit, or file name."
+                />
+              ) : (
+                <div className="space-y-6">
+                  {filteredClasses.map(cls => (
+                    <div key={cls.class_name} className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="px-3 py-1 text-xs font-black uppercase tracking-wider text-white bg-[#248D37] rounded-lg shadow-xs">
+                          {cls.class_name.replace("_", " ")}
+                        </span>
+                        <span className="text-xs text-[#647769] font-semibold">
+                          {cls.subjects.length} {cls.subjects.length === 1 ? "subject" : "subjects"}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {cls.subjects.map(subject => (
+                          <RedesignedSubjectCard
+                            key={subject.id}
+                            subject={subject}
+                            className={cls.class_name}
+                            canDeleteItem={canDeleteItem}
+                            onDeleteSubject={setConfirmDelete}
+                            onDeleteUnit={setConfirmDelete}
+                            onDeleteFile={setConfirmDelete}
+                            onPreviewFile={setPreviewFile}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : viewMode === "list" ? (
+            /* ── LIST VIEW (Accordion) ── */
+            <div className="space-y-4 pb-6 self-start w-full">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white/95 border border-[#E5DEC9] rounded-2xl px-4 py-2.5 shadow-xs">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedClassFilter("ALL")}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                      selectedClassFilter === "ALL"
+                        ? "bg-[#175123] text-white border-[#12401B]"
+                        : "bg-white text-[#4A5B4E] border-[#E4DEC9] hover:bg-[#F3EFE2]"
+                    }`}
+                  >
+                    All Classes
+                  </button>
+                  {targetClasses.map(c => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setSelectedClassFilter(selectedClassFilter === c ? "ALL" : c)}
+                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                        selectedClassFilter === c
+                          ? "bg-[#175123] text-white border-[#12401B]"
+                          : "bg-white text-[#4A5B4E] border-[#E4DEC9] hover:bg-[#F3EFE2]"
+                      }`}
+                    >
+                      {c.replace("_", " ")}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center p-0.5 bg-white border border-[#E4DEC9] rounded-full shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-[#6D7D71] hover:text-[#15241A] transition-all cursor-pointer"
+                    title="Shelf View"
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className="w-7 h-7 rounded-full flex items-center justify-center bg-[#248D37] text-white shadow-xs transition-all cursor-pointer"
+                    title="List View"
+                  >
+                    <List className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {filteredClasses.length === 0 ? (
+                <EmptyState
+                  icon={FolderOpen}
+                  title="No notes found"
+                  description={isStaff ? "Upload notes or adjust your class filter." : "No study materials available yet."}
+                  action={isStaff ? (
+                    <Button onClick={() => openUploadModal()} className="gap-2 mt-2">
+                      <Plus className="w-4 h-4" /> Upload Notes
+                    </Button>
+                  ) : null}
+                />
+              ) : (
+                <div className="space-y-4">
+                  {filteredClasses.map(cls => (
+                    <div key={cls.class_name} className="bg-white border border-[#E5DEC9] rounded-2xl p-4 shadow-xs space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="px-3 py-1 text-xs font-bold uppercase tracking-wider text-white bg-[#248D37] rounded-lg">
+                          {cls.class_name.replace("_", " ")}
+                        </span>
+                        <span className="text-xs text-[#647769] font-semibold">
+                          {cls.subjects.length} {cls.subjects.length === 1 ? "subject" : "subjects"}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {cls.subjects.map(subject => (
+                          <div key={subject.id} className="border border-[#DCE8CE] rounded-xl overflow-hidden bg-[#FAFDF7]">
+                            <div
+                              onClick={() => toggleSubject(subject.id)}
+                              className="flex items-center justify-between p-3.5 cursor-pointer hover:bg-[#F1F7EA] transition-colors select-none"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                {expandedSubjects[subject.id] ? (
+                                  <ChevronDown className="w-4 h-4 text-[#5E6F63] shrink-0" />
+                                ) : (
+                                  <ChevronRight className="w-4 h-4 text-[#5E6F63] shrink-0" />
+                                )}
+                                <BookMarked className="w-4.5 h-4.5 text-[#248D37] shrink-0" />
+                                <span className="font-bold text-[#15241A] text-sm truncate">{subject.name}</span>
+                                <span className="px-2 py-0.5 text-[11px] font-bold bg-[#EBF7DC] text-[#1D632B] rounded-md">
+                                  {subject.semester === 2 ? "Even Sem" : "Odd Sem"}
+                                </span>
+                                <span className="px-2 py-0.5 text-[11px] font-semibold bg-white border border-[#DCE8CE] text-[#5E6F63] rounded-md">
+                                  {subject.units.length} units
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-3" onClick={e => e.stopPropagation()}>
+                                <span className="text-xs text-[#647769] font-medium hidden sm:inline">
+                                  by {subject.created_by?.name}
+                                </span>
+                                {canDeleteItem(subject) && (
+                                  <button
+                                    onClick={() => setConfirmDelete({ type: "subject", id: subject.id, className: cls.class_name, name: subject.name })}
+                                    className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                                    title="Delete subject"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {expandedSubjects[subject.id] && (
+                              <div className="p-4 pt-1 space-y-3 border-t border-[#E6EFE0] bg-white">
+                                {subject.units.map(unit => (
+                                  <div key={unit.id} className="space-y-2">
+                                    <div className="flex items-center justify-between font-semibold text-xs text-[#324638] uppercase tracking-wider pt-2">
+                                      <span className="flex items-center gap-1.5">
+                                        <FolderOpen className="w-4 h-4 text-[#248D37]" /> {unit.name} ({unit.files.length} files)
+                                      </span>
+                                      {canDeleteItem(unit) && (
+                                        <button
+                                          onClick={() => setConfirmDelete({ type: "unit", id: unit.id, className: cls.class_name, subjectId: subject.id, name: unit.name })}
+                                          className="text-red-500 hover:underline text-[11px] cursor-pointer"
+                                        >
+                                          Delete Unit
+                                        </button>
+                                      )}
+                                    </div>
+                                    <div className="space-y-2">
+                                      {unit.files.map(file => (
+                                        <FileItemCard
+                                          key={file.id}
+                                          file={file}
+                                          canDelete={canDeleteItem(file)}
+                                          onDelete={(f) => setConfirmDelete({
+                                            type: "file", id: f.id,
+                                            className: cls.class_name,
+                                            subjectId: subject.id,
+                                            unitId: unit.id,
+                                            name: f.file_name
+                                          })}
+                                          onPreview={setPreviewFile}
+                                        />
+                                      ))}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* ── DEFAULT STUDY LIBRARY TWO-SHELF VIEW ── */
+            <StudyLibraryShelf
+              ugFilterPills={ugFilterPills}
+              pgFilterPills={pgFilterPills}
+              selectedClassFilter={selectedClassFilter}
+              onSelectClassFilter={setSelectedClassFilter}
+              viewMode={viewMode}
+              onChangeViewMode={setViewMode}
+              yearStats={yearStats}
+              onOpenYearSemester={handleOpenYearSemester}
+              showUgShelf={showUgShelf}
+              showPgShelf={showPgShelf}
+            />
           )}
         </div>
       </div>
 
-      {/* Control Bar: Class Filter Pills + Search + View Switcher */}
-      <div className="bg-white border border-gray-100 p-3 rounded-2xl shadow-sm space-y-3">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          {/* Class Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 scrollbar-none">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-1 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5" /> Class:
-            </span>
-            <button
-              onClick={() => setSelectedClassFilter("ALL")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                selectedClassFilter === "ALL"
-                  ?"bg-gray-900 text-white shadow-sm"
-                  :"bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-            >
-              All Classes
-            </button>
-            {targetClasses.map(c => (
-              <button
-                key={c}
-                onClick={() => setSelectedClassFilter(c)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                  selectedClassFilter === c
-                    ? "bg-[#F05A2B] text-white shadow-sm"
-                    :"bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
-              >
-                {c.replace("_", " ")}
-              </button>
-            ))}
-          </div>
-
-          {/* Right Controls: Search + View Switcher */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 md:w-64">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search subjects, files..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-xs focus:outline-none focus:ring-2 focus:ring-[#F05A2B]/20 focus:border-[#F05A2B]"
-              />
-            </div>
-
-            {/* View Switcher */}
-            <div className="flex items-center p-1 bg-gray-100 rounded-xl">
-              <button
-                onClick={() => setViewMode("grid")}
-                className={`p-1.5 rounded-lg transition-all ${
-                  viewMode === "grid"
-                    ?"bg-white text-gray-900 shadow-sm"
-                    :"text-gray-400 hover:text-gray-700"
-                }`}
-                title="Grid View"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setViewMode("list")}
-                className={`p-1.5 rounded-lg transition-all ${
-                  viewMode === "list"
-                    ?"bg-white text-gray-900 shadow-sm"
-                    :"text-gray-400 hover:text-gray-700"
-                }`}
-                title="List View"
-              >
-                <List className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Display Section */}
-      <div>
-        {isLoading ? (
-          <div className="flex justify-center items-center py-24">
-            <Spinner size="lg" />
-          </div>
-        ) : error ? (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-8 text-center text-red-600">
-            <AlertCircle className="w-10 h-10 mx-auto mb-2 opacity-80" />
-            <p className="font-semibold">Failed to load notes</p>
-          </div>
-        ) : filteredClasses.length === 0 ? (
-          <EmptyState
-            icon={FolderOpen}
-            title="No notes found"
-            description={isStaff ? "Upload notes or adjust your filter/search criteria." : "No study materials available for your criteria."}
-            action={isStaff ? (
-              <Button onClick={() => setUploadOpen(true)} className="gap-2 mt-2">
-                <Plus className="w-4 h-4" /> Upload Notes
-              </Button>
-            ) : null}
-          />
-        ) : viewMode === "grid" ? (
-          /* GRID VIEW: Responsive grid of RedesignedSubjectCard components */
-          <div className="space-y-8">
-            {filteredClasses.map(cls => (
-              <div key={cls.class_name} className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-[#F05A2B] to-orange-600 rounded-lg shadow-sm">
-                    {cls.class_name.replace("_", " ")}
-                  </span>
-                  <span className="text-xs text-gray-400 font-medium">
-                    {cls.subjects.length} {cls.subjects.length === 1 ? "subject" : "subjects"}
-                  </span>
+      {/* ═══════════════════════════════════════════════════
+           YEAR BOOK / SEMESTER READER MODAL
+         ═══════════════════════════════════════════════════ */}
+      <Modal
+        open={!!activeBookModal}
+        onClose={() => setActiveBookModal(null)}
+        title={
+          activeBookModal
+            ? `${activeBookModal.book.title} — ${activeBookModal.semester === 2 ? "Even Semester" : "Odd Semester"}`
+            : ""
+        }
+        size="xl"
+      >
+        {activeBookModal && (
+          <div className="flex flex-col max-h-[75vh] space-y-4">
+            {/* Modal Toolbar: Semester Switcher + Section Filter + Upload */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-200 shrink-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Odd / Even Semester Toggle */}
+                <div className="flex p-1 bg-[#F2F7EC] border border-[#DCE8CE] rounded-xl">
+                  {[
+                    { sem: 1, label: "Odd Semester", count: modalSemesterCounts.odd },
+                    { sem: 2, label: "Even Semester", count: modalSemesterCounts.even },
+                  ].map(tab => {
+                    const active = Number(activeBookModal.semester) === tab.sem;
+                    return (
+                      <button
+                        key={tab.sem}
+                        type="button"
+                        onClick={() =>
+                          setActiveBookModal(prev => ({ ...prev, semester: tab.sem }))
+                        }
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          active
+                            ? "bg-[#248D37] text-white shadow-xs"
+                            : "text-[#425448] hover:text-[#15241A]"
+                        }`}
+                      >
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>{tab.label}</span>
+                        <span
+                          className={`text-[10px] px-1.5 rounded-full tabular-nums ${
+                            active ? "bg-white/20 text-white" : "bg-white text-[#1D632B]"
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {cls.subjects.map(subject => (
+                {/* Section Pills (when multiple sections in year, e.g. UG 1A / UG 1B) */}
+                {activeBookModal.book.classes.filter(
+                  c => isHOD || targetClasses.length === 0 || targetClasses.includes(c)
+                ).length > 1 && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveBookModal(prev => ({ ...prev, classFilter: "ALL" }))
+                      }
+                      className={`px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                        activeBookModal.classFilter === "ALL"
+                          ? "bg-[#15241A] text-white border-[#15241A]"
+                          : "bg-white text-[#4A5B4E] border-gray-200 hover:bg-gray-50"
+                      }`}
+                    >
+                      All
+                    </button>
+                    {activeBookModal.book.classes
+                      .filter(c => isHOD || targetClasses.length === 0 || targetClasses.includes(c))
+                      .map(cls => (
+                        <button
+                          key={cls}
+                          type="button"
+                          onClick={() =>
+                            setActiveBookModal(prev => ({ ...prev, classFilter: cls }))
+                          }
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                            activeBookModal.classFilter === cls
+                              ? "bg-[#15241A] text-white border-[#15241A]"
+                              : "bg-white text-[#4A5B4E] border-gray-200 hover:bg-gray-50"
+                          }`}
+                        >
+                          {cls.replace("_", " ")}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {isStaff && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const presetCls =
+                      activeBookModal.classFilter !== "ALL"
+                        ? activeBookModal.classFilter
+                        : activeBookModal.book.classes.find(c => targetClasses.includes(c)) ||
+                          activeBookModal.book.classes[0] ||
+                          "";
+                    openUploadModal(presetCls, activeBookModal.semester);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#2EA444] to-[#197229] hover:brightness-105 shadow-sm transition-all cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Upload Notes
+                </button>
+              )}
+            </div>
+
+            {/* Subjects Grid */}
+            <div className="flex-1 overflow-y-auto pr-1 scrollbar-thin">
+              {modalSubjects.length === 0 ? (
+                <div className="py-12 text-center bg-[#FAFDF7] border border-dashed border-[#D3E1C7] rounded-2xl space-y-2">
+                  <FolderOpen className="w-10 h-10 mx-auto text-[#9EB3A2]" />
+                  <p className="text-sm font-bold text-[#324638]">
+                    No subjects in {activeBookModal.semester === 2 ? "Even Semester" : "Odd Semester"} yet
+                  </p>
+                  <p className="text-xs text-[#647769]">
+                    {isStaff
+                      ? "Upload study materials to populate this semester."
+                      : "Check back later when your faculty uploads materials."}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-2">
+                  {modalSubjects.map(subject => (
                     <RedesignedSubjectCard
                       key={subject.id}
                       subject={subject}
-                      className={cls.class_name}
+                      className={subject.class_name}
                       canDeleteItem={canDeleteItem}
                       onDeleteSubject={setConfirmDelete}
                       onDeleteUnit={setConfirmDelete}
@@ -815,116 +1295,11 @@ export default function FacultyNotesPage() {
                     />
                   ))}
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          /* LIST VIEW: Compact Accordion List */
-          <div className="space-y-6">
-            {filteredClasses.map(cls => (
-              <div key={cls.class_name} className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4">
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 text-xs font-bold uppercase tracking-wider text-white bg-gradient-to-r from-[#F05A2B] to-orange-600 rounded-lg shadow-sm">
-                    {cls.class_name.replace("_", " ")}
-                  </span>
-                  <span className="text-xs text-gray-400 font-medium">
-                    {cls.subjects.length} {cls.subjects.length === 1 ? "subject" : "subjects"}
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  {cls.subjects.map(subject => (
-                    <div key={subject.id} className="border border-gray-200/80 rounded-xl overflow-hidden bg-gray-50/50">
-                      <div
-                        onClick={() => toggleSubject(subject.id)}
-                        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-100/60 transition-colors select-none"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          {expandedSubjects[subject.id] ? (
-                            <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
-                          )}
-                          <BookMarked className="w-5 h-5 text-[#F05A2B] shrink-0" />
-                          <span className="font-bold text-gray-900 text-base truncate">{subject.name}</span>
-                          <span className="px-2 py-0.5 text-xs font-semibold bg-gray-200/70 text-gray-600 rounded-md">
-                            {subject.units.length} units
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3" onClick={e => e.stopPropagation()}>
-                          <span className="text-xs text-gray-400 font-medium hidden sm:inline">
-                            by {subject.created_by?.name}
-                          </span>
-                          {canDeleteItem(subject) && (
-                            <button
-                              onClick={() => setConfirmDelete({ type: "subject", id: subject.id, className: cls.class_name, name: subject.name })}
-                              className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
-                              title="Delete subject"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {expandedSubjects[subject.id] && (
-                        <div className="p-4 pt-1 space-y-3 border-t border-gray-200/60">
-                          {subject.units.map(unit => (
-                            <div key={unit.id} className="space-y-2">
-                              <div className="flex items-center justify-between font-semibold text-xs text-gray-700 uppercase tracking-wider pt-2">
-                                <span className="flex items-center gap-1.5">
-                                  <FolderOpen className="w-4 h-4 text-amber-500" /> {unit.name} ({unit.files.length} files)
-                                </span>
-                                {canDeleteItem(unit) && (
-                                  <button
-                                    onClick={() => setConfirmDelete({ type: "unit", id: unit.id, className: cls.class_name, subjectId: subject.id, name: unit.name })}
-                                    className="text-red-500 hover:underline text-[11px]"
-                                  >
-                                    Delete Unit
-                                  </button>
-                                )}
-                              </div>
-                              <div className="space-y-2">
-                                {unit.files.map(file => (
-                                  <FileItemCard
-                                    key={file.id}
-                                    file={file}
-                                    canDelete={canDeleteItem(file)}
-                                    onDelete={(f) => setConfirmDelete({
-                                      type: "file", id: f.id,
-                                      className: cls.class_name,
-                                      subjectId: subject.id,
-                                      unitId: unit.id,
-                                      name: f.file_name
-                                    })}
-                                    onPreview={setPreviewFile}
-                                  />
-                                ))}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
+              )}
+            </div>
           </div>
         )}
-      </div>
-
-      {/* Floating Action Button (FAB) for Staff */}
-      {isStaff && createPortal(
-        <button
-          onClick={() => setUploadOpen(true)}
-          className="fixed bottom-6 right-6 z-[90] w-14 h-14 rounded-full bg-gradient-to-br from-[#F05A2B] to-orange-600 text-white shadow-xl shadow-orange-500/30 flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
-          title="Upload Notes"
-        >
-          <Plus className="w-6 h-6" />
-        </button>,
-        document.body
-      )}
+      </Modal>
 
       {/* Upload Modal */}
       <UploadModal
@@ -934,6 +1309,8 @@ export default function FacultyNotesPage() {
         existingSubjects={allSubjects}
         onSuccess={() => queryClient.invalidateQueries({ queryKey: ["notes-all"] })}
         toast={toast}
+        initialClass={uploadPreset.className}
+        initialSemester={uploadPreset.semester}
       />
 
       {/* File Preview Modal */}
@@ -948,7 +1325,7 @@ export default function FacultyNotesPage() {
               download
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#F05A2B] rounded-lg hover:bg-[#E04A1B] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#248D37] rounded-lg hover:bg-[#1A742B] transition-colors"
             >
               <Download className="w-3.5 h-3.5" /> Download File
             </a>
@@ -969,8 +1346,14 @@ export default function FacultyNotesPage() {
         title={`Delete ${confirmDelete?.type}?`}
         message={`Are you sure you want to delete "${confirmDelete?.name}"? This action cannot be undone.`}
         danger
-        confirmText="Delete"
+        confirmText={deleting ? "Deleting..." : "Delete"}
       />
-    </div>
+
+      {/* Department Mail Composer (Triggered from top-right action box) */}
+      <MailComposerModal
+        isOpen={isMailModalOpen}
+        onClose={() => setIsMailModalOpen(false)}
+      />
+    </>
   );
 }
