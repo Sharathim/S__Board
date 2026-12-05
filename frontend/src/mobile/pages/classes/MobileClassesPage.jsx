@@ -1,24 +1,32 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { listClasses, toggleStudentRegistration, assignIncharge } from "../../../api/classes";
-import { listFaculty } from "../../../api/faculty";
-import { listForumMembers, listEligibleStudents, assignForumMember, removeForumMember } from "../../../api/forum";
+import { listClasses, toggleStudentRegistration } from "../../../api/classes";
+import {
+  listForumMembers,
+  listEligibleStudents,
+  assignForumMember,
+  removeForumMember,
+} from "../../../api/forum";
 import { useAuth } from "../../../context/AuthContext";
 import { Spinner } from "../../../components/ui/Spinner";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Switch } from "../../../components/ui/Switch";
 import { SearchPicker } from "../../../components/shared/SearchPicker";
-import MobileCard from "../../components/MobileCard";
 import MobileSearchBar from "../../components/MobileSearchBar";
-import MobileSectionHeader from "../../components/MobileSectionHeader";
 import MobileEmptyState from "../../components/MobileEmptyState";
 import BottomSheet from "../../layout/BottomSheet";
 import { useNavigate, Navigate } from "react-router-dom";
 import {
-  Users, ShieldCheck, BookOpen,
-  ChevronRight, Crown, UserCog, Plus,
-  Trash2, Search, List, LayoutGrid, Lock,
+  Users,
+  BookOpen,
+  Plus,
+  Trash2,
+  Search,
+  Lock,
+  GraduationCap,
+  ChevronDown,
+  Calendar,
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 
 const CLASS_META = {
   UG_1A: { label: "UG 1A", short: "1A", level: "UG", year: 1 },
@@ -40,6 +48,253 @@ const FORUM_ROLE_COLORS = {
   Member: "bg-slate-100 text-slate-600",
 };
 
+/**
+ * Compact side potted plant SVG accent beside each mobile classroom door.
+ */
+function MiniSidePlant({ uid }) {
+  return (
+    <svg
+      viewBox="0 0 36 58"
+      aria-hidden="true"
+      className="w-[22px] h-[36px] shrink-0 pointer-events-none select-none overflow-visible"
+    >
+      <defs>
+        <linearGradient id={`mpLeaf-${uid}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#86CA60" />
+          <stop offset="100%" stopColor="#2F6A23" />
+        </linearGradient>
+        <linearGradient id={`mpPot-${uid}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#DAD3C5" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="18" cy="56" rx="9" ry="2" fill="rgba(20,38,24,0.16)" />
+      <path d="M18 39 Q16 25 10 14 M18 39 Q18 22 19 8 M18 39 Q21 26 27 16" stroke="#2E6423" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+      <path d="M17 29 C10 21, 3 19, 2 24 C6 29, 12 31, 17 29 Z" fill={`url(#mpLeaf-${uid})`} />
+      <path d="M19 28 C26 20, 33 19, 34 24 C30 29, 24 30, 19 28 Z" fill={`url(#mpLeaf-${uid})`} />
+      <path d="M16 22 C11 13, 12 5, 16 3 C20 8, 20 16, 17 22 Z" fill="#70B650" />
+      <path d="M19 22 C24 14, 28 11, 27 7 C22 9, 19 15, 18 22 Z" fill="#509439" />
+      <path d="M10 38 L26 38 L24 55 C23.8 56 12.2 56 12 55 Z" fill={`url(#mpPot-${uid})`} stroke="#D5CEC0" strokeWidth="0.7" />
+    </svg>
+  );
+}
+
+/**
+ * Individual Mobile Classroom Door Tile matching Image 1:
+ * overhead sconce light, side plant, arched wooden door with nameplate,
+ * frosted glass inset, handle, 3D door-swing tap animation, and overlapping info card.
+ */
+function MobileDoorTile({ c, meta, isOpening, isDimmed, onOpenDoor }) {
+  const activeMeta = meta || {
+    label: c.class_name?.replace("_", " "),
+    level: c.class_name?.startsWith("PG") ? "PG" : "UG",
+    year: 1,
+  };
+  const studentCount = c.student_count ?? 0;
+  const isClickable = !!c.can_view_details;
+
+  return (
+    <button
+      type="button"
+      disabled={!isClickable}
+      onClick={() => isClickable && onOpenDoor(c, activeMeta)}
+      className={`group relative flex flex-col items-center w-full rounded-[18px] bg-gradient-to-b from-[#FAFBF8] to-[#F3F7F0] border border-[#E3EAE0] p-1.5 pb-1.5 shadow-[0_4px_12px_-6px_rgba(20,40,25,0.12)] transition-all duration-300 text-left overflow-hidden ${
+        isClickable ? "active:scale-[0.97] cursor-pointer" : "opacity-75 cursor-default"
+      } ${isDimmed ? "opacity-45 scale-[0.98]" : ""} ${isOpening ? "z-20 ring-2 ring-[#F05A2B]/35" : ""}`}
+    >
+      {/* Subtle organic sage backdrop curve inside tile */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-5 bottom-6 bg-gradient-to-br from-[#EAF2E5]/60 via-transparent to-[#E3EDE0]/50 pointer-events-none"
+      />
+
+      {/* Overhead Mini Sconce Lamp + Glow */}
+      <div className="relative z-20 flex flex-col items-center pointer-events-none">
+        <div className="w-5 h-1.5 rounded-t-full bg-gradient-to-b from-[#9A957D] to-[#6E6A56] relative">
+          <div
+            className={`absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-3.5 h-1 rounded-full bg-[#FFFBE3] transition-all duration-300 ${
+              isOpening
+                ? "shadow-[0_0_16px_6px_rgba(255,235,145,1)]"
+                : "shadow-[0_0_9px_3px_rgba(255,242,185,0.85)]"
+            }`}
+          />
+        </div>
+        <div
+          className="w-16 h-5 -mt-0.5"
+          style={{
+            background:
+              "radial-gradient(ellipse 55% 95% at 50% 0%, rgba(255, 244, 196, 0.72) 0%, rgba(255, 244, 196, 0.18) 55%, transparent 85%)",
+          }}
+        />
+      </div>
+
+      {/* Door + Side Plant Row */}
+      <div className="relative z-10 w-full flex items-end justify-center -mt-3.5 px-0.5">
+        {/* Side mini plant peeking on left */}
+        <div className="-mr-2 mb-1 z-20">
+          <MiniSidePlant uid={c.class_name} />
+        </div>
+
+        {/* Arched Cream Door Frame */}
+        <div className="flex-1 max-w-[90px] rounded-t-[14px] bg-gradient-to-b from-[#F4EDE2] to-[#E3D7C5] p-[3.5px] pb-0 border border-[#DDD1BE] shadow-[0_6px_14px_-6px_rgba(45,35,20,0.28)]">
+          <div
+            className="relative w-full rounded-t-[11px] bg-[#5E3917] p-[1.5px] pb-0 overflow-hidden"
+            style={{ perspective: "620px" }}
+          >
+            {/* Sunlit classroom glow revealed when swinging open */}
+            <div
+              aria-hidden="true"
+              className={`absolute inset-[1.5px] bottom-0 rounded-t-[10px] transition-opacity duration-300 ${
+                isOpening ? "opacity-100" : "opacity-0"
+              }`}
+              style={{
+                background:
+                  "radial-gradient(circle at 68% 42%, #FFFDF5 0%, #F7F1DF 45%, #D7E5D8 100%)",
+              }}
+            />
+
+            {/* Wooden Door Slab */}
+            <div
+              className="relative w-full h-[78px] sm:h-[88px] rounded-t-[10px] flex flex-col justify-between pt-2 pb-4 px-1.5 overflow-hidden transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                transformOrigin: "left center",
+                transform: isOpening ? "rotateY(-72deg)" : "rotateY(0deg)",
+                background: "linear-gradient(180deg, #DC9F5C 0%, #CE8E4A 50%, #BD7B3A 100%)",
+                boxShadow:
+                  "inset 1.5px 0 3px rgba(255,232,202,0.32), inset -2px 0 4px rgba(92,48,14,0.28)",
+              }}
+            >
+              {/* Wood grain */}
+              <div
+                className="absolute inset-0 opacity-[0.14] pointer-events-none"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(90deg, rgba(105,52,14,0.28) 0px, rgba(105,52,14,0.28) 1px, transparent 1px, transparent 7px)",
+                }}
+              />
+
+              {!isClickable && (
+                <div className="absolute top-1 right-1 z-20 w-3.5 h-3.5 rounded-full bg-black/30 flex items-center justify-center text-white">
+                  <Lock className="w-2 h-2" />
+                </div>
+              )}
+
+              {/* Top White Nameplate Pill */}
+              <div className="relative z-10 mx-auto w-[88%] rounded-full bg-[#FCFBF8] py-0.5 px-1 text-center border border-white shadow-[0_2px_6px_rgba(78,42,12,0.28)]">
+                <span className="block text-[9.5px] sm:text-[10.5px] font-black tracking-tight text-[#17241D] leading-tight truncate">
+                  {activeMeta.label}
+                </span>
+              </div>
+
+              {/* Frosted Glass Window + Lever Handle */}
+              <div className="relative z-10 flex items-center justify-end pr-0.5 mt-1">
+                <div className="relative mr-2 w-[14px] sm:w-[16px] h-[28px] sm:h-[32px] rounded-[4px] p-[1.5px] bg-[#A76A31] shadow-[inset_0_1px_2px_rgba(65,32,8,0.45)]">
+                  <div className="w-full h-full rounded-[2.5px] bg-gradient-to-br from-[#DFECE2] via-[#C3D7C8] to-[#A6BFAD] relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/30 to-white/60" />
+                  </div>
+                </div>
+                {/* Handle */}
+                <div className="w-1.5 h-3.5 rounded-full bg-[#4A4B45] relative flex items-center">
+                  <div
+                    className={`absolute right-0.5 w-2.5 h-1 rounded-full bg-[#686A62] transition-transform duration-200 origin-right ${
+                      isOpening ? "-rotate-[18deg]" : ""
+                    }`}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Overlapping Cream Info Card (Students + Year, matches Image 1) */}
+      <div className="relative z-20 w-full -mt-3.5 rounded-[12px] bg-[#FCFBF7] border border-[#E7E2D6] px-2 py-1.5 shadow-[0_4px_10px_-3px_rgba(25,35,25,0.12)] space-y-1">
+        <div className="flex items-center gap-1 min-w-0">
+          <Users className="w-3 h-3 text-[#415244] shrink-0" />
+          <div className="flex items-baseline gap-0.5 min-w-0 leading-none whitespace-nowrap">
+            <span className="text-[10px] sm:text-[11px] font-extrabold text-[#17241B] tabular-nums">
+              {studentCount}
+            </span>
+            <span className="text-[9px] sm:text-[10px] font-semibold text-[#5A6A5E]">
+              {studentCount === 1 ? "Student" : "Students"}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 min-w-0">
+          <Calendar className="w-3 h-3 text-[#415244] shrink-0" />
+          <span className="text-[9.5px] sm:text-[10px] font-bold text-[#26362A] leading-none whitespace-nowrap">
+            Year {activeMeta.year}
+          </span>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+/**
+ * Collapsible Accordion Section matching Image 1 ("Undergraduate (6 Classes)" / "Postgraduate (2 Classes)").
+ */
+function CollapsibleCorridorSection({ title, items, isOpen, onToggle, openingDoor, onOpenDoor }) {
+  if (items.length === 0) return null;
+
+  return (
+    <section className="rounded-[22px] bg-white/80 border border-[#DCE8CE] shadow-[0_6px_20px_-10px_rgba(20,48,26,0.08)] overflow-hidden">
+      {/* Accordion Header Pill Strip */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        className="mobile-tappable w-full flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#E3EFE0] active:bg-[#D7E8D3] transition-colors text-left"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-white/75 border border-[#CFE0C8] flex items-center justify-center shrink-0">
+            <GraduationCap className="w-4 h-4 text-[#165A25]" />
+          </div>
+          <div className="flex items-baseline gap-1.5 min-w-0 truncate">
+            <span className="text-[13.5px] font-extrabold text-[#142619] tracking-tight">
+              {title}
+            </span>
+            <span className="text-[11.5px] font-semibold text-[#4B6150]">
+              ({items.length} {items.length === 1 ? "Class" : "Classes"})
+            </span>
+          </div>
+        </div>
+
+        <div className="w-7 h-7 rounded-full flex items-center justify-center text-[#24442B] shrink-0">
+          <ChevronDown
+            className={`w-4 h-4 transition-transform duration-300 ${
+              isOpen ? "rotate-180" : "rotate-0"
+            }`}
+          />
+        </div>
+      </button>
+
+      {/* Smooth CSS Grid-Rows Accordion Body */}
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+          isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="p-2.5 sm:p-3 grid grid-cols-2 min-[350px]:grid-cols-3 gap-2 sm:gap-3">
+            {items.map((c) => (
+              <MobileDoorTile
+                key={c.class_name}
+                c={c}
+                meta={CLASS_META[c.class_name]}
+                isOpening={openingDoor?.className === c.class_name}
+                isDimmed={!!openingDoor && openingDoor.className !== c.class_name}
+                onOpenDoor={onOpenDoor}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function MobileClassesPage() {
   const { user } = useAuth();
   const isHOD = user?.role === "HOD";
@@ -47,10 +302,11 @@ export default function MobileClassesPage() {
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
-  const [viewMode, setViewMode] = useState("list"); // Default to Ledger view like Faculty
+  const [ugOpen, setUgOpen] = useState(true);
+  const [pgOpen, setPgOpen] = useState(true);
+  const [openingDoor, setOpeningDoor] = useState(null);
+  const timerRef = useRef(null);
 
-  const [inchargeSheet, setInchargeSheet] = useState(null);
-  const [selectedFacultyId, setSelectedFacultyId] = useState(null);
   const [membersSheetOpen, setMembersSheetOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -58,15 +314,15 @@ export default function MobileClassesPage() {
   const [rolePreset, setRolePreset] = useState("President");
   const [customRole, setCustomRole] = useState("");
 
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
   const { data: raw, isLoading } = useQuery({
     queryKey: ["classes"],
     queryFn: () => listClasses().then((r) => r.data),
-  });
-
-  const { data: facultyData } = useQuery({
-    queryKey: ["faculty"],
-    queryFn: () => listFaculty().then((r) => r.data.faculty),
-    enabled: isHOD,
   });
 
   const { data: forumMembers } = useQuery({
@@ -77,16 +333,6 @@ export default function MobileClassesPage() {
   const toggleRegMutation = useMutation({
     mutationFn: toggleStudentRegistration,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["classes"] }),
-  });
-
-  const assignInchargeMutation = useMutation({
-    mutationFn: ({ className, facultyId }) => assignIncharge(className, facultyId),
-    onSuccess: () => {
-      setInchargeSheet(null);
-      setSelectedFacultyId(null);
-      queryClient.invalidateQueries({ queryKey: ["classes"] });
-      queryClient.invalidateQueries({ queryKey: ["faculty"] });
-    },
   });
 
   const removeMutation = useMutation({
@@ -116,6 +362,14 @@ export default function MobileClassesPage() {
     );
   }, [memberList, memberSearch]);
 
+  const handleOpenDoor = (c) => {
+    if (openingDoor) return;
+    setOpeningDoor({ className: c.class_name });
+    timerRef.current = setTimeout(() => {
+      navigate(`/classes/${c.class_name}`);
+    }, 380);
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -126,8 +380,6 @@ export default function MobileClassesPage() {
 
   let classes = raw?.classes || [];
   const regOpen = raw?.student_registration_open || false;
-  const facultyList = facultyData || [];
-  const eligibleFaculty = facultyList.filter((f) => !f.class_incharge_of);
 
   if (user?.role === "STUDENT") {
     const studentClassName =
@@ -138,8 +390,9 @@ export default function MobileClassesPage() {
     classes = classes.filter((c) => c.can_view_details);
   }
 
+  const isSearching = search.trim().length > 0;
   const filteredClasses = classes.filter((c) => {
-    if (!search.trim()) return true;
+    if (!isSearching) return true;
     const q = search.trim().toLowerCase();
     const meta = CLASS_META[c.class_name] || {
       label: c.class_name.replace("_", " "),
@@ -151,8 +404,7 @@ export default function MobileClassesPage() {
       meta.label.toLowerCase().includes(q) ||
       c.class_name.toLowerCase().includes(q) ||
       levelLabel.includes(q) ||
-      `year ${meta.year}`.includes(q) ||
-      (c.incharge?.name || "").toLowerCase().includes(q)
+      `year ${meta.year}`.includes(q)
     );
   });
 
@@ -160,48 +412,36 @@ export default function MobileClassesPage() {
   const pgList = filteredClasses.filter((c) => c.class_name.startsWith("PG"));
 
   return (
-    <div className="mobile-fade-in pb-6 space-y-3.5">
-      {/* Compact Header + Ledger / Cards Toggle (matches Faculty mobile) */}
-      <div className="flex items-center justify-between gap-2 px-0.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <h1 className="text-[20px] font-extrabold text-[#17241B] tracking-tight leading-tight">
+    <div className="mobile-fade-in pb-4 space-y-3">
+      {/* Subtle light entrance overlay while door swings open */}
+      {openingDoor && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[80] pointer-events-none animate-[nd-fade-in_340ms_ease-out_forwards]"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 45%, rgba(255,253,246,0.2) 0%, rgba(244,247,240,0.85) 100%)",
+          }}
+        />
+      )}
+
+      {/* Title & Subtitle (matches Image 1) */}
+      <div className="px-0.5">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-[22px] font-extrabold text-[#142619] tracking-tight leading-tight">
             Classrooms
           </h1>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FCEEE8] text-[#D85A30] border border-[#F8DCD0]/70">
-            {classes.length}
+          <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#FCEEE8] text-[#D85A30] border border-[#F8DCD0]/70">
+            {classes.length} Classes
           </span>
         </div>
-
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#EAF1E2] border border-[#D5E3C7] shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewMode("list")}
-            className={`mobile-tappable inline-flex items-center gap-1 px-2.5 h-7 rounded-lg text-[11px] font-bold transition-all ${
-              viewMode === "list"
-                ? "bg-white text-[#155C23] shadow-sm"
-                : "text-[#5B6B5E]"
-            }`}
-          >
-            <List className="w-3.5 h-3.5" />
-            Ledger
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("grid")}
-            className={`mobile-tappable inline-flex items-center gap-1 px-2.5 h-7 rounded-lg text-[11px] font-bold transition-all ${
-              viewMode === "grid"
-                ? "bg-white text-[#155C23] shadow-sm"
-                : "text-[#5B6B5E]"
-            }`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            Cards
-          </button>
-        </div>
+        <p className="text-[11.5px] font-medium text-[#5B6B5E] mt-0.5">
+          Explore all classrooms and access class details.
+        </p>
       </div>
 
       {/* Forum & HOD Registration Strip */}
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-white border border-[#DCE8CE] shadow-[0_4px_14px_-8px_rgba(20,48,26,0.1)]">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-white border border-[#DCE8CE] shadow-[0_4px_14px_-8px_rgba(20,48,26,0.1)]">
         <button
           type="button"
           onClick={() => setMembersSheetOpen(true)}
@@ -240,293 +480,41 @@ export default function MobileClassesPage() {
         )}
       </div>
 
-      {/* Search Bar */}
+      {/* Search Classroom */}
       <MobileSearchBar
         value={search}
         onChange={setSearch}
-        placeholder="Search classrooms or incharge..."
+        placeholder="Search classroom..."
       />
 
-      {/* Empty State */}
+      {/* Collapsible Undergraduate & Postgraduate Door Menus */}
       {filteredClasses.length === 0 ? (
         <MobileEmptyState
           icon={BookOpen}
           title="No classrooms found"
           description={search ? "Try a different search term." : "No classrooms available."}
         />
-      ) : viewMode === "list" ? (
-        /* ── Ledger View (Default — matches Faculty Ledger) ── */
-        <div className="space-y-3.5">
-          {[
-            { title: "Undergraduate", items: ugList },
-            { title: "Postgraduate", items: pgList },
-          ]
-            .filter((group) => group.items.length > 0)
-            .map((group) => (
-              <div
-                key={group.title}
-                className="bg-white rounded-2xl border border-[#DCE8CE] shadow-[0_4px_16px_-10px_rgba(20,48,26,0.08)] overflow-hidden"
-              >
-                {/* Ledger Group Header */}
-                <div className="flex items-center justify-between px-3.5 py-2 bg-[#F8FBF4] border-b border-[#E7EFE0]">
-                  <span className="text-[10px] font-extrabold text-[#5B6B5E] uppercase tracking-wider">
-                    {group.title}
-                  </span>
-                  <span className="font-mono text-[10px] font-bold text-[#7A8C7D]">
-                    {group.items.length} {group.items.length === 1 ? "CLASS" : "CLASSES"}
-                  </span>
-                </div>
-
-                {/* Ledger Rows */}
-                <div className="divide-y divide-[#EEF4E7]">
-                  {group.items.map((c) => {
-                    const meta = CLASS_META[c.class_name] || {
-                      label: c.class_name.replace("_", " "),
-                      short: c.class_name,
-                      level: c.class_name.startsWith("PG") ? "PG" : "UG",
-                      year: 1,
-                    };
-                    const hasIncharge = !!c.incharge;
-                    const studentCount = c.student_count ?? 0;
-
-                    return (
-                      <div
-                        key={c.class_name}
-                        onClick={() =>
-                          c.can_view_details && navigate(`/classes/${c.class_name}`)
-                        }
-                        className={`mobile-tappable p-3.5 flex items-center gap-3 transition-colors ${
-                          c.can_view_details ? "cursor-pointer active:bg-[#F8FBF4]" : "opacity-75"
-                        }`}
-                      >
-                        {/* Left Code Badge (matches Pass ID / monogram look) */}
-                        <div className="w-11 h-11 rounded-xl bg-[#17241B] text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
-                          <span className="text-[8.5px] font-extrabold tracking-widest text-[#9AC29F] uppercase leading-none">
-                            {meta.level}
-                          </span>
-                          <span className="font-mono text-xs font-black leading-tight mt-0.5">
-                            {meta.short.replace("PG", "")}
-                          </span>
-                        </div>
-
-                        {/* Middle Info */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className="text-sm font-extrabold text-[#17241B] truncate">
-                              {meta.label}
-                            </h3>
-                            <span className="px-1.5 py-[1px] rounded text-[9.5px] font-mono font-bold bg-[#F4F7F0] border border-[#DCE8CE] text-[#223B29]">
-                              Year {meta.year}
-                            </span>
-                            <span className="inline-flex items-center gap-1 px-1.5 py-[1px] rounded text-[9.5px] font-bold bg-[#FFF5F2] text-[#D85A30] border border-[#F8DCD0]/70">
-                              <Users className="w-2.5 h-2.5" />
-                              {studentCount} {studentCount === 1 ? "Student" : "Students"}
-                            </span>
-                          </div>
-
-                          {/* Class Incharge row */}
-                          <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                if (!isHOD) return;
-                                e.stopPropagation();
-                                setInchargeSheet(c.class_name);
-                              }}
-                              className={`inline-flex items-center gap-1 px-2 py-[2px] rounded-md text-[10px] font-bold border ${
-                                hasIncharge
-                                  ? "bg-[#ECF7EE] text-[#145A21] border-[#B9DFC2]"
-                                  : "bg-[#F7F9F5] text-[#647769] border-[#DCE8CE] italic"
-                              } ${isHOD ? "mobile-tappable active:scale-95" : ""}`}
-                            >
-                              <ShieldCheck className="w-3 h-3 shrink-0" />
-                              <span className="truncate max-w-[170px]">
-                                {hasIncharge ? c.incharge.name : "No Incharge"}
-                              </span>
-                              {isHOD && (
-                                <span className="text-[9px] font-extrabold uppercase text-[#F05A2B] ml-0.5 not-italic">
-                                  · {hasIncharge ? "Edit" : "Assign"}
-                                </span>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Right Chevron / Lock */}
-                        <div className="shrink-0">
-                          {c.can_view_details ? (
-                            <ChevronRight className="w-4 h-4 text-[#7A8C7D]" />
-                          ) : (
-                            <Lock className="w-3.5 h-3.5 text-[#9AA99C]" />
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-        </div>
       ) : (
-        /* ── Cards View (Optional toggle) ── */
-        <div className="space-y-4">
-          {ugList.length > 0 && (
-            <div>
-              <MobileSectionHeader title="Undergraduate" count={ugList.length} />
-              <div className="space-y-2.5 mt-2">
-                {ugList.map((c) => (
-                  <ClassCard
-                    key={c.class_name}
-                    c={c}
-                    meta={CLASS_META[c.class_name]}
-                    isHOD={isHOD}
-                    onAssignIncharge={() => setInchargeSheet(c.class_name)}
-                    onNavigate={() => c.can_view_details && navigate(`/classes/${c.class_name}`)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+        <div className="space-y-3">
+          <CollapsibleCorridorSection
+            title="Undergraduate"
+            items={ugList}
+            isOpen={isSearching ? true : ugOpen}
+            onToggle={() => setUgOpen((prev) => !prev)}
+            openingDoor={openingDoor}
+            onOpenDoor={handleOpenDoor}
+          />
 
-          {pgList.length > 0 && (
-            <div>
-              <MobileSectionHeader title="Postgraduate" count={pgList.length} />
-              <div className="space-y-2.5 mt-2">
-                {pgList.map((c) => (
-                  <ClassCard
-                    key={c.class_name}
-                    c={c}
-                    meta={CLASS_META[c.class_name]}
-                    isHOD={isHOD}
-                    onAssignIncharge={() => setInchargeSheet(c.class_name)}
-                    onNavigate={() => c.can_view_details && navigate(`/classes/${c.class_name}`)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+          <CollapsibleCorridorSection
+            title="Postgraduate"
+            items={pgList}
+            isOpen={isSearching ? true : pgOpen}
+            onToggle={() => setPgOpen((prev) => !prev)}
+            openingDoor={openingDoor}
+            onOpenDoor={handleOpenDoor}
+          />
         </div>
       )}
-
-      {/* Assign Incharge Bottom Sheet */}
-      <BottomSheet
-        open={!!inchargeSheet}
-        onClose={() => {
-          setInchargeSheet(null);
-          setSelectedFacultyId(null);
-        }}
-        title=""
-      >
-        {inchargeSheet && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-3.5 pb-4 border-b border-gray-100">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-500/25 shrink-0">
-                <Crown className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-gray-900 leading-tight">
-                  Assign Class Incharge
-                </h3>
-                <p className="text-xs text-gray-400 font-medium mt-0.5">
-                  {CLASS_META[inchargeSheet]?.label || inchargeSheet} class
-                </p>
-              </div>
-            </div>
-
-            <p className="text-xs text-gray-500">
-              Select a faculty member to manage and oversee{" "}
-              <span className="font-bold text-gray-700">
-                {CLASS_META[inchargeSheet]?.label || inchargeSheet}
-              </span>
-            </p>
-
-            <div className="space-y-2 max-h-[48vh] overflow-y-auto mobile-hide-scrollbar">
-              {eligibleFaculty.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-10 text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mb-3">
-                    <UserCog className="w-6 h-6 text-gray-400" />
-                  </div>
-                  <p className="text-sm font-bold text-gray-600">No eligible faculty</p>
-                  <p className="text-xs text-gray-400 mt-1">
-                    All faculty are already assigned as incharge.
-                  </p>
-                </div>
-              ) : (
-                eligibleFaculty.map((f) => {
-                  const isSelected = selectedFacultyId === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      onClick={() => setSelectedFacultyId(f.id)}
-                      className={`mobile-tappable w-full flex items-center gap-3.5 p-3.5 rounded-2xl border-2 text-left transition-all active:scale-[0.98] ${
-                        isSelected
-                          ? "border-orange-500 bg-orange-50 shadow-sm shadow-orange-500/10"
-                          : "border-gray-100 bg-white hover:border-orange-200"
-                      }`}
-                    >
-                      <Avatar
-                        src={f.profile_picture}
-                        name={f.name}
-                        size="sm"
-                        className={`w-10 h-10 shrink-0 ring-2 transition-all ${
-                          isSelected ? "ring-orange-500/40" : "ring-transparent"
-                        }`}
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p
-                          className={`text-sm font-extrabold truncate transition-colors ${
-                            isSelected ? "text-orange-600" : "text-gray-900"
-                          }`}
-                        >
-                          {f.name}
-                        </p>
-                        <p className="text-[11px] text-gray-400 truncate mt-0.5">
-                          {f.designation}
-                        </p>
-                      </div>
-                      <div
-                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
-                          isSelected
-                            ? "border-orange-500 bg-orange-500 scale-110"
-                            : "border-gray-300"
-                        }`}
-                      >
-                        {isSelected && <span className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {eligibleFaculty.length > 0 && (
-              <div className="flex gap-3 pt-2 border-t border-gray-100">
-                <button
-                  onClick={() => {
-                    setInchargeSheet(null);
-                    setSelectedFacultyId(null);
-                  }}
-                  className="mobile-tappable flex-1 py-3 rounded-2xl border-2 border-gray-200 text-sm font-bold text-gray-600 bg-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() =>
-                    assignInchargeMutation.mutate({
-                      className: inchargeSheet,
-                      facultyId: selectedFacultyId,
-                    })
-                  }
-                  disabled={!selectedFacultyId || assignInchargeMutation.isPending}
-                  className="mobile-tappable flex-1 py-3 rounded-2xl bg-gradient-to-r from-orange-400 to-orange-600 text-white text-sm font-black shadow-lg shadow-orange-500/25 disabled:opacity-40 active:scale-[0.98] transition-all"
-                >
-                  {assignInchargeMutation.isPending ? "Assigning..." : "Confirm"}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </BottomSheet>
 
       {/* Forum Members Bottom Sheet */}
       <BottomSheet
@@ -658,99 +646,5 @@ export default function MobileClassesPage() {
         )}
       </BottomSheet>
     </div>
-  );
-}
-
-function ClassCard({ c, meta, isHOD, onAssignIncharge, onNavigate }) {
-  const hasIncharge = !!c.incharge;
-  const activeMeta = meta || {
-    label: c.class_name,
-    level: c.class_name.startsWith("PG") ? "PG" : "UG",
-    year: 1,
-  };
-
-  return (
-    <MobileCard onClick={c.can_view_details ? onNavigate : undefined}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF8365] to-[#F05A2B] flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-md shadow-orange-500/20">
-            {activeMeta.level}
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-gray-900 truncate">{activeMeta.label}</h3>
-            <p className="text-[11px] text-gray-400">
-              {activeMeta.level === "UG" ? "Undergraduate" : "Postgraduate"} · Year {activeMeta.year}
-            </p>
-          </div>
-        </div>
-        {c.can_view_details && <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />}
-      </div>
-
-      {/* Incharge */}
-      <div
-        onClick={(e) => {
-          if (isHOD) {
-            e.preventDefault();
-            e.stopPropagation();
-            onAssignIncharge();
-          }
-        }}
-        className={`flex items-center gap-3 mt-3 p-2.5 rounded-xl bg-gray-50 border border-gray-100 ${
-          isHOD ? "cursor-pointer active:bg-gray-100" : ""
-        }`}
-      >
-        {hasIncharge ? (
-          <Avatar
-            src={c.incharge.profile_picture}
-            name={c.incharge.name}
-            size="sm"
-            className="w-8 h-8 ring-2 ring-primary/20 shrink-0"
-          />
-        ) : (
-          <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 shrink-0">
-            <ShieldCheck className="w-4 h-4" />
-          </div>
-        )}
-        <div className="min-w-0 flex-1">
-          <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider block">
-            Class Incharge
-          </span>
-          <span
-            className={`text-sm font-semibold truncate block ${
-              hasIncharge ? "text-gray-800" : "text-gray-400 italic"
-            }`}
-          >
-            {hasIncharge ? c.incharge.name : "Not Assigned"}
-          </span>
-        </div>
-        {isHOD && <ChevronRight className="w-3.5 h-3.5 text-gray-300 shrink-0" />}
-      </div>
-
-      {/* Stats */}
-      <div className="flex gap-3 mt-3">
-        <div className="flex items-center gap-2 flex-1 p-2 rounded-xl bg-gray-50 border border-gray-100">
-          <Users className="w-4 h-4 text-primary shrink-0" />
-          <div>
-            <span className="text-sm font-bold text-gray-800 block leading-none">
-              {c.student_count ?? 0}
-            </span>
-            <span className="text-[9px] font-semibold text-gray-400 uppercase block mt-0.5">
-              Students
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 flex-1 p-2 rounded-xl bg-gray-50 border border-gray-100">
-          <BookOpen className="w-4 h-4 text-primary shrink-0" />
-          <div>
-            <span className="text-sm font-bold text-gray-800 block leading-none">
-              Year {activeMeta.year}
-            </span>
-            <span className="text-[9px] font-semibold text-gray-400 uppercase block mt-0.5">
-              Level
-            </span>
-          </div>
-        </div>
-      </div>
-    </MobileCard>
   );
 }
