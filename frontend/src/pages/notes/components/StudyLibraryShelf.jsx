@@ -1,4 +1,7 @@
+import { lazy, Suspense, useState } from "react";
 import { Calendar, ChevronRight, GraduationCap, Laptop, Layers, Trophy } from "lucide-react";
+
+const DesktopGlobe3D = lazy(() => import("./DesktopGlobe3D"));
 
 /**
  * 3D-styled Open Green Book emblem for the Study Library header.
@@ -742,6 +745,7 @@ export function StudyLibraryShelf({
   showUgShelf,
   showPgShelf,
 }) {
+  const [useSvgGlobe, setUseSvgGlobe] = useState(false);
   const ugBooks = [
     { key: "UG_Y1", title: "1st Year", themeKey: "ug1", classes: ["UG_1A", "UG_1B"] },
     { key: "UG_Y2", title: "2nd Year", themeKey: "ug2", classes: ["UG_2A", "UG_2B"] },
@@ -848,7 +852,20 @@ export function StudyLibraryShelf({
 
               {/* Globe + 2 Compact PG Year Books + 3 Standing Books */}
               <div className="relative z-10 flex items-end justify-between gap-4 xl:gap-6">
-                <DesktopGlobe className="hidden lg:block w-[88px] h-[102px] min-[1440px]:w-[100px] min-[1440px]:h-[116px] -mb-0.5 ml-1" />
+                {useSvgGlobe ? (
+                  <DesktopGlobe className="hidden lg:block w-[88px] h-[102px] min-[1440px]:w-[100px] min-[1440px]:h-[116px] -mb-0.5 ml-1" />
+                ) : (
+                  <Suspense
+                    fallback={
+                      <DesktopGlobe className="hidden lg:block w-[88px] h-[102px] min-[1440px]:w-[100px] min-[1440px]:h-[116px] -mb-0.5 ml-1" />
+                    }
+                  >
+                    <DesktopGlobe3D
+                      className="hidden lg:block w-[104px] h-[104px] min-[1440px]:w-[116px] min-[1440px]:h-[116px] -mb-1.5 ml-0.5"
+                      onFallback={() => setUseSvgGlobe(true)}
+                    />
+                  </Suspense>
+                )}
 
                 <div className="flex-1 flex flex-col md:flex-row items-end justify-center gap-4 xl:gap-7">
                   {pgBooks.map((book) => {
