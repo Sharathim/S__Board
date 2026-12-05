@@ -1,8 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 import { usePageTransition } from "../../context/TransitionContext";
-import { createPortal } from "react-dom";
-import { listClasses, toggleStudentRegistration, assignIncharge, getStudentRegistration } from "../../api/classes";
+import { listClasses, toggleStudentRegistration, assignIncharge } from "../../api/classes";
 import { listFaculty } from "../../api/faculty";
 import { useAuth } from "../../context/AuthContext";
 import { Spinner } from "../../components/ui/Spinner";
@@ -18,13 +17,14 @@ import {
   toggleForumCoordinator
 } from "../../api/forum";
 import {
-  GraduationCap, Users, ToggleLeft, ToggleRight, Crown,
-  Lock, ChevronRight, ChevronLeft, X, ShieldCheck, BookOpen, UserCog, Copy,
-  Layers, TrendingUp, LayoutGrid, List, MoreVertical, Send, Sparkles,
-  Plus, Search, Trash2, UserPlus, AlertCircle, CheckCircle2
+  Users, Crown,
+  X, BookOpen,
+  LayoutGrid, List,
+  Plus, Search, Trash2, AlertCircle, CheckCircle2
 } from "lucide-react";
-import { useState, useMemo, useEffect, useRef } from "react";
-import { gsap } from "gsap";
+import { useState, useMemo } from "react";
+import { DesktopClassroomHallway } from "./components/ClassroomHallway";
+import { AssignInchargeModal } from "./components/AssignInchargeModal";
 
 // ─── Class display metadata & Theme Palettes (Terracotta Orange Theme) ───────
 const CLASS_META = {
@@ -38,112 +38,6 @@ const CLASS_META = {
   PG_2A: { label:"PG 2A", short:"PG2A", level:"PG", year: 2, colorScheme:"rose", badgeBg:"bg-[#B83610]", ringColor:"#B83610", textAccent:"text-[#B83610]", inchargeBg:"bg-[#FFF5F2]", glowShadow:"shadow-[0_25px_60px_rgba(184,54,16,0.28)] border-orange-300"},
 };
 
-function StudentRegistrationBanner() {
-  return null;
-}
-
-// ─── Standard Mobile & Grid Card Component ──────────────────────────────────
-function ClassCard({ c, meta, isHOD, onAssignIncharge, onNavigate }) {
-  const hasIncharge = !!c.incharge;
-  const activeMeta = meta || {
-    label: c.class_name,
-    level: c.class_name.startsWith("PG") ? "PG" : "UG",
-    year: 1
-  };
-
-  const cardContent = (
-    <div className={`group class-card-redesign mx-auto ${
-      c.can_view_details ? "cursor-pointer" : "opacity-80 cursor-default"
-    }`}>
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-[12px] bg-gradient-to-br from-[#FF8365] to-[#F05A2B] flex items-center justify-center text-white font-bold text-[18px] shrink-0 shadow-md shadow-orange-500/20">
-            {activeMeta.level}
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-[16px] font-[700] leading-[22px] text-gray-900 group-hover:text-primary transition-colors truncate">
-              {activeMeta.label}
-            </h3>
-            <p className="text-[13px] font-[500] text-[var(--text-secondary)] leading-none mt-[2px]">
-              {activeMeta.level === "UG" ? "Undergraduate" : "Postgraduate"}
-            </p>
-          </div>
-        </div>
-        {c.can_view_details && (
-          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0"/>
-        )}
-      </div>
-
-      {/* Class Incharge Info Block */}
-      <div
-        onClick={(e) => {
-          if (isHOD) {
-            e.preventDefault();
-            e.stopPropagation();
-            onAssignIncharge(c.class_name);
-          }
-        }}
-        className={`flex items-center gap-3 h-[48px] bg-[#fafafa] rounded-[10px] p-[10px_14px] border border-slate-100/50 transition-all ${
-          isHOD
-            ?"cursor-pointer hover:bg-slate-100 hover:border-slate-200"
-            : ""
-        }`}
-      >
-        {hasIncharge ? (
-          <Avatar src={c.incharge.profile_picture} name={c.incharge.name} size="sm" className="w-[34px] h-[34px] ring-2 ring-primary/20 shrink-0" />
-        ) : (
-          <div className="w-[34px] h-[34px] rounded-full bg-slate-100 flex items-center justify-center text-gray-400 shrink-0">
-            <ShieldCheck className="w-4 h-4" />
-          </div>
-        )}
-        <div className="min-w-0 flex-1 flex flex-col justify-center">
-          <span className="text-[10px] font-[600] tracking-[0.8px] text-[var(--text-muted)] uppercase leading-none">Class Incharge</span>
-          <span className={`text-[14px] font-[600] leading-[18px] truncate mt-[2px] ${hasIncharge ?"text-gray-800":"text-slate-400 italic"}`}>
-            {hasIncharge ? c.incharge.name : "Not Assigned"}
-          </span>
-        </div>
-      </div>
- 
-      {/* Statistics Block */}
-      <div className="grid grid-cols-[1.15fr_0.85fr] gap-2.5">
-        <div className="h-[52px] bg-[#fafafa] border border-slate-100/50 rounded-[10px] p-2.5 flex items-center gap-[10px]">
-          <Users className="w-[18px] h-[18px] text-primary shrink-0" />
-          <div className="min-w-0 flex-1 flex flex-col justify-center">
-            <span className="text-[14px] font-bold text-gray-800 leading-none">{c.student_count ?? 0}</span>
-            <span className="text-[10px] font-[600] tracking-[0.5px] text-[var(--text-muted)] uppercase mt-[2px] leading-none">Students</span>
-          </div>
-        </div>
- 
-        <div className="h-[52px] bg-[#fafafa] border border-slate-100/50 rounded-[10px] p-2.5 flex items-center gap-[10px]">
-          <BookOpen className="w-[18px] h-[18px] text-primary shrink-0" />
-          <div className="min-w-0 flex-1 flex flex-col justify-center">
-            <span className="text-[14px] font-bold text-gray-800 leading-none">
-              {`Year ${activeMeta.year}`}
-            </span>
-            <span className="text-[10px] font-[600] tracking-[0.5px] text-[var(--text-muted)] uppercase mt-[2px] leading-none">
-              Year
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  if (c.can_view_details) {
-    const meta = CLASS_META[c.class_name];
-    return (
-      <div 
-        onClick={() => onNavigate(`/classes/${c.class_name}`, meta?.label || c.class_name, BookOpen)} 
-        className="block cursor-pointer"
-      >
-        {cardContent}
-      </div>
-    );
-  }
-  return cardContent;
-}
-
 const FORUM_ROLE_META = {
   President: { color:"bg-orange-100 text-orange-700", dot:"bg-orange-500"},
 "Vice President": { color:"bg-amber-100 text-amber-700", dot:"bg-amber-500"},
@@ -152,98 +46,6 @@ const FORUM_ROLE_META = {
   Treasurer: { color:"bg-rose-100 text-rose-700", dot:"bg-rose-500"},
   Member: { color:"bg-slate-100 text-slate-650", dot:"bg-slate-400"},
 };
-
-// ─── Assign Incharge Modal ────────────────────────────────────────────────────
-function AssignInchargeModal({ className, eligibleFaculty, onAssign, onClose, isPending }) {
-  const [selectedFacultyId, setSelectedFacultyId] = useState(null);
-  if (!className) return null;
-  const meta = CLASS_META[className];
-
-  return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/50 backdrop-blur-md p-4 pt-16 animate-fade-in" onClick={onClose}>
-      <div
-        className="bg-white rounded-[32px] shadow-2xl border border-slate-100 w-full max-w-md max-h-[78vh] flex flex-col overflow-hidden transition-all shadow-[0_25px_80px_rgba(0,0,0,0.35)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header bar */}
-        <div className="h-1.5 rounded-t-3xl bg-gradient-to-r from-[#FF8365] via-[#F05A2B] to-[#E04A1B] shrink-0" />
-        <div className="flex items-center justify-between px-6 py-4.5 border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FF8365] to-[#F05A2B] text-white flex items-center justify-center shadow-md shadow-orange-500/20">
-              <Crown className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h3 className="text-base font-black text-slate-900 leading-tight">Assign Incharge</h3>
-              <p className="text-xs font-semibold text-slate-400 mt-0.5">{meta?.label || className} class</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Faculty list */}
-        <div className="p-4 flex-1 overflow-y-auto min-h-0 space-y-2">
-          {eligibleFaculty.length === 0 ? (
-            <div className="text-center py-10">
-              <UserCog className="w-10 h-10 text-slate-300 mx-auto mb-3"/>
-              <p className="text-sm font-bold text-slate-600">No eligible faculty</p>
-              <p className="text-xs font-medium text-slate-400 mt-1">All faculty are already assigned as class incharge.</p>
-            </div>
-          ) : (
-            eligibleFaculty.map((f) => {
-              const isSelected = selectedFacultyId === f.id;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setSelectedFacultyId(f.id)}
-                  disabled={isPending}
-                  className={`w-full flex items-center gap-3.5 p-3.5 rounded-2xl border transition-all text-left disabled:opacity-50 group cursor-pointer ${
-                    isSelected
-                      ?"border-[#F05A2B] bg-[#FFF5F2] shadow-sm shadow-orange-500/10 ring-1 ring-[#F05A2B]/30"
-                      :"border-slate-100 hover:border-orange-200 hover:bg-orange-50/30"
-                  }`}
-                >
-                  <Avatar src={f.profile_picture} name={f.name} size="sm" className="w-9 h-9 ring-2 ring-orange-500/20 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-extrabold text-slate-900 truncate group-hover:text-[#F05A2B] transition-colors">{f.name}</p>
-                    <p className="text-xs font-semibold text-slate-400 truncate mt-0.5">{f.designation}</p>
-                  </div>
-                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                    isSelected ?"border-[#F05A2B] bg-[#F05A2B] text-white":"border-slate-300"
-                  }`}>
-                    {isSelected && <span className="w-1.5 h-1.5 bg-white rounded-full" />}
-                  </div>
-                </button>
-              );
-            })
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 flex justify-end gap-3 border-t border-slate-100 bg-slate-50/50 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2.5 rounded-full border border-slate-200 text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={!selectedFacultyId || isPending}
-            onClick={() => onAssign({ className, facultyId: selectedFacultyId })}
-            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#FF8365] via-[#F05A2B] to-[#E04A1B] hover:brightness-110 text-white disabled:opacity-50 text-xs font-black transition-all shadow-md shadow-orange-500/25 active:scale-95"
-          >
-            Confirm
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-}
 
 // ─── Main Classes Page ────────────────────────────────────────────────────────
 export default function ClassesPage() {
@@ -361,21 +163,23 @@ export default function ClassesPage() {
     <div className="space-y-4 animate-fade-in pb-8">
 
       {/* ── Page Header ── */}
-      <div className="flex flex-row items-center justify-between gap-2 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">Classes</h1>
-          <span className="hidden sm:inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-[#FFF5F2] text-[#F05A2B] border border-orange-200/50">
+          <h1 className="text-[24px] sm:text-[26px] font-extrabold text-[#142619] tracking-tight leading-none">
+            Classrooms
+          </h1>
+          <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-[#FCEEE8] text-[#D85A30] border border-[#F8DCD0]/70">
             {classes.length} Classes Total
           </span>
         </div>
 
         {/* Right side actions */}
-        <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-end">
           {/* Forum Members button */}
-          <div className="flex items-center gap-1.5 bg-white px-3 h-9 rounded-xl border border-gray-200/60 shadow-sm shrink-0">
+          <div className="flex items-center gap-1.5 bg-white px-3.5 h-9 rounded-full border border-[#E6ECE3] shadow-[0_2px_10px_rgba(20,40,25,0.04)] shrink-0">
             <button
               onClick={() => setShowMembersModal(true)}
-              className="flex items-center gap-1.5 hover:opacity-85 transition-opacity text-xs font-bold text-gray-800"
+              className="flex items-center gap-1.5 hover:opacity-85 transition-opacity text-xs font-bold text-[#1A2D1F] cursor-pointer"
               title="View Forum Members"
             >
               <Users className="w-3.5 h-3.5 text-[#F05A2B] shrink-0" />
@@ -386,7 +190,7 @@ export default function ClassesPage() {
             {isHOD && (
               <button
                 onClick={() => setPickerOpen(true)}
-                className="w-5.5 h-5.5 rounded-full bg-gradient-to-r from-[#FF8365] to-[#F05A2B] hover:brightness-110 text-white flex items-center justify-center transition-all active:scale-90 shadow-sm shrink-0 ml-1"
+                className="w-5 h-5 rounded-full bg-gradient-to-r from-[#FF8365] to-[#F05A2B] hover:brightness-110 text-white flex items-center justify-center transition-all active:scale-90 shadow-sm shrink-0 ml-0.5 cursor-pointer"
                 title="Appoint Forum Member"
               >
                 <Plus className="w-3 h-3" />
@@ -395,8 +199,8 @@ export default function ClassesPage() {
           </div>
 
           {isHOD && (
-            <div className="flex items-center gap-2.5 bg-white px-3 h-9 rounded-xl border border-gray-200/60 shadow-sm shrink-0">
-              <span className="text-xs font-bold text-gray-550">New Student</span>
+            <div className="flex items-center gap-2.5 bg-white px-3.5 h-9 rounded-full border border-[#E6ECE3] shadow-[0_2px_10px_rgba(20,40,25,0.04)] shrink-0">
+              <span className="text-xs font-bold text-[#314235]">New Student</span>
               <Switch
                 checked={regOpen}
                 onChange={() => toggleRegMutation.mutate()}
@@ -407,90 +211,53 @@ export default function ClassesPage() {
           )}
 
           {/* Desktop View Switchers */}
-          <div className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-gray-150 border border-gray-200/50 h-9 shrink-0">
+          <div className="hidden md:flex items-center gap-1 p-1 rounded-full bg-white border border-[#E6ECE3] shadow-[0_2px_10px_rgba(20,40,25,0.04)] h-9 shrink-0">
             <button
               onClick={() => setViewMode("grid")}
-              className={`p-1 rounded-lg transition-all ${
+              className={`p-1.5 rounded-full transition-all cursor-pointer ${
                 viewMode === "grid"
-                  ?"bg-white text-[#F05A2B] shadow-sm"
-                  :"text-gray-455 hover:text-gray-650"
+                  ? "bg-[#FFF3EE] text-[#F05A2B]"
+                  : "text-[#6D7C70] hover:text-[#142619]"
               }`}
-              title="Grid View"
+              title="Hallway View"
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => setViewMode("list")}
-              className={`p-1 rounded-lg transition-all ${
+              className={`p-1.5 rounded-full transition-all cursor-pointer ${
                 viewMode === "list"
-                  ?"bg-white text-[#F05A2B] shadow-sm"
-                  :"text-gray-455 hover:text-gray-655"
+                  ? "bg-[#FFF3EE] text-[#F05A2B]"
+                  : "text-[#6D7C70] hover:text-[#142619]"
               }`}
               title="List View"
             >
-              <List className="w-4 h-4" />
+              <List className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* ─── MOBILE VIEW + DESKTOP FALLBACK GRID/LIST VIEWS ─── */}
+      {/* ─── DESKTOP HALLWAY DOORS VIEW OR LIST VIEW ─── */}
       <div className="block">
         {viewMode !== "list" ? (
-          <>
-            {/* UG Classes */}
-            {ugList.length > 0 && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-gray-400 uppercase tracking-widest">Undergraduate ({ugList.length} classes)</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                  {ugList.map((c) => (
-                    <ClassCard
-                      key={c.class_name}
-                      c={c}
-                      meta={CLASS_META[c.class_name]}
-                      isHOD={isHOD}
-                      onAssignIncharge={setInchargeModal}
-                      onNavigate={navigateWithTransition}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* PG Classes */}
-            {pgList.length > 0 && (
-              <div className="space-y-4 pt-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-gray-400 uppercase tracking-widest">Postgraduate ({pgList.length} classes)</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                  {pgList.map((c) => (
-                    <ClassCard
-                      key={c.class_name}
-                      c={c}
-                      meta={CLASS_META[c.class_name]}
-                      isHOD={isHOD}
-                      onAssignIncharge={setInchargeModal}
-                      onNavigate={navigateWithTransition}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
+          <DesktopClassroomHallway
+            ugList={ugList}
+            pgList={pgList}
+            classMeta={CLASS_META}
+            onNavigate={navigateWithTransition}
+          />
         ) : (
           /* List View */
-          <div className="space-y-4">
-            <div className="hidden lg:grid grid-cols-[minmax(180px,1.5fr)_1fr_1.5fr_1fr_120px] gap-4 px-6 py-3 text-[10px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-150">
+          <div className="bg-white rounded-2xl border border-[#DCE8CE] shadow-[0_6px_20px_-10px_rgba(20,48,26,0.08)] overflow-hidden">
+            <div className="hidden lg:grid grid-cols-[minmax(180px,1.5fr)_1fr_1.5fr_1fr_140px] gap-4 px-6 py-3 text-[10px] font-bold text-[#7A8C7D] uppercase tracking-wider border-b border-[#E7EFE0] bg-[#F8FBF4]">
               <span>Class Name</span>
               <span>Level</span>
               <span>Class Incharge</span>
               <span className="text-center">Students</span>
               <span className="text-right">Action</span>
             </div>
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[#EEF4E7]">
               {classes.map((c) => {
                 const meta = CLASS_META[c.class_name];
                 const hasIncharge = !!c.incharge;
@@ -498,46 +265,53 @@ export default function ClassesPage() {
                   <div
                     key={c.class_name}
                     onClick={() => c.can_view_details && navigateWithTransition(`/classes/${c.class_name}`, meta?.label || c.class_name, BookOpen)}
-                    className={`group grid grid-cols-1 lg:grid-cols-[minmax(180px,1.5fr)_1fr_1.5fr_1fr_120px] gap-4 items-center p-4 bg-white rounded-2xl border border-gray-150 shadow-[0_2px_8px_rgba(0,0,0,0.01)] hover:shadow-[0_12px_28px_rgba(99,102,241,0.06)] hover:-translate-y-0.5 hover:border-indigo-500/20 transition-all duration-300 ${
+                    className={`group grid grid-cols-1 lg:grid-cols-[minmax(180px,1.5fr)_1fr_1.5fr_1fr_140px] gap-4 items-center px-6 py-4 hover:bg-[#FAFDF7] transition-all ${
                       c.can_view_details ? "cursor-pointer" : "opacity-80"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-sm">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF8365] to-[#F05A2B] flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-sm shadow-orange-500/20">
                         {meta?.short || c.class_name}
                       </div>
-                      <span className="text-sm font-bold text-gray-900 group-hover:text-primary transition-colors">{meta?.label || c.class_name}</span>
+                      <div className="min-w-0">
+                        <span className="text-sm font-bold text-[#17241B] group-hover:text-[#F05A2B] transition-colors block">
+                          {meta?.label || c.class_name}
+                        </span>
+                        <span className="text-[11px] font-medium text-[#647769] lg:hidden">
+                          {meta?.level === "UG" ? "Undergraduate" : "Postgraduate"} · Year {meta?.year || 1}
+                        </span>
+                      </div>
                     </div>
 
-                    <span className="text-xs text-gray-500 font-medium">
-                      {meta?.level === "UG" ? "Undergraduate" : "Postgraduate"}
+                    <span className="hidden lg:inline text-xs text-[#5B6B5E] font-medium">
+                      {meta?.level === "UG" ? "Undergraduate" : "Postgraduate"} · Year {meta?.year || 1}
                     </span>
 
                     <div className="flex items-center gap-2">
                       {hasIncharge ? (
                         <>
-                          <Avatar src={c.incharge.profile_picture} name={c.incharge.name} size="sm" className="w-6.5 h-6.5 ring-2 ring-primary/10 shrink-0" />
-                          <span className="text-xs font-bold text-gray-800 truncate">{c.incharge.name}</span>
+                          <Avatar src={c.incharge.profile_picture} name={c.incharge.name} size="sm" className="w-6.5 h-6.5 ring-2 ring-[#F05A2B]/15 shrink-0" />
+                          <span className="text-xs font-bold text-[#17241B] truncate">{c.incharge.name}</span>
                         </>
                       ) : (
-                        <span className="text-xs text-gray-400 italic">Not Assigned</span>
+                        <span className="text-xs text-[#8B9B8E] italic">Not Assigned</span>
                       )}
                     </div>
 
-                    <span className="text-xs font-bold text-gray-700 text-center">
-                      {c.student_count ?? 0} Students
+                    <span className="text-xs font-bold text-[#2B4232] lg:text-center">
+                      {c.student_count ?? 0} {c.student_count === 1 ? "Student" : "Students"}
                     </span>
 
-                    <div className="text-right" onClick={(e) => e.stopPropagation()}>
+                    <div className="lg:text-right" onClick={(e) => e.stopPropagation()}>
                       {isHOD ? (
                         <button
                           onClick={() => setInchargeModal(c.class_name)}
-                          className="text-xs font-bold text-indigo-600 hover:text-indigo-755 hover:underline bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100/50 transition-all active:scale-95"
+                          className="text-xs font-bold text-[#F05A2B] hover:text-[#D84A1E] bg-[#FFF5F2] hover:bg-[#FFEBE4] px-3 py-1.5 rounded-lg border border-orange-200/70 transition-all active:scale-95 cursor-pointer"
                         >
-                          Assign Incharge
+                          {hasIncharge ? "Change Incharge" : "Assign Incharge"}
                         </button>
                       ) : (
-                        <span className="text-xs text-gray-400">—</span>
+                        <span className="text-xs text-[#8B9B8E]">—</span>
                       )}
                     </div>
                   </div>
@@ -551,6 +325,7 @@ export default function ClassesPage() {
       {/* ── Assign Incharge Modal ── */}
       <AssignInchargeModal
         className={inchargeModal}
+        classLabel={CLASS_META[inchargeModal]?.label}
         eligibleFaculty={eligibleFaculty}
         onAssign={(payload) => assignInchargeMutation.mutate(payload)}
         onClose={() => setInchargeModal(null)}

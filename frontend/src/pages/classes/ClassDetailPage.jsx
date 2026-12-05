@@ -2,13 +2,16 @@ import { useParams } from "react-router-dom";
 import { usePageTransition } from "../../context/TransitionContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  listClasses, assignIncharge,
   listStudents, removeStudent,
   getStudentDetails, saveStudentDetails, saveStudentDetailsAdmin,
   getStudentsData, getClassStats,
   createForm, listForms, deleteForm, submitFormResponse, getFormResponses,
   listAccomplishments, createAccomplishment, updateAccomplishment, deleteAccomplishment, getResumeData
 } from "../../api/classes";
+import { listFaculty } from "../../api/faculty";
 import { assignForumMember } from "../../api/forum";
+import { AssignInchargeModal } from "./components/AssignInchargeModal";
 import { useAuth } from "../../context/AuthContext";
 import { Spinner } from "../../components/ui/Spinner";
 import { Avatar } from "../../components/ui/Avatar";
@@ -390,10 +393,22 @@ export default function ClassDetailPage() {
 
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [adminDetailModal, setAdminDetailModal] = useState({ open: false, student: null });
+  const [inchargeModalOpen, setInchargeModalOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [createFormOpen, setCreateFormOpen] = useState(false);
   const [viewResponses, setViewResponses] = useState({ open: false, form: null });
   const [fillFormModal, setFillFormModal] = useState({ open: false, form: null });
+
+  const { data: classesData } = useQuery({
+    queryKey: ["classes"],
+    queryFn: () => listClasses().then((r) => r.data),
+  });
+
+  const { data: facultyData } = useQuery({
+    queryKey: ["faculty"],
+    queryFn: () => listFaculty().then((r) => r.data.faculty),
+    enabled: isHOD,
+  });
 
   const { data: students, isLoading } = useQuery({
     queryKey: ["students", className],
@@ -460,6 +475,18 @@ export default function ClassDetailPage() {
     onSuccess: () => { setDetailModalOpen(false); invalidate(); },
   });
 
+  const assignInchargeMutation = useMutation({
+    mutationFn: ({ className: targetClass, facultyId }) => assignIncharge(targetClass, facultyId),
+    onSuccess: () => {
+      setInchargeModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["classes"] });
+      queryClient.invalidateQueries({ queryKey: ["faculty"] });
+    },
+  });
+
+  const currentClassInfo = classesData?.classes?.find((c) => c.class_name === className);
+  const eligibleFaculty = (facultyData || []).filter((f) => !f.class_incharge_of);
+
   const meta = CLASS_META[className] || { label: className?.replace("_", " "), short: className, gradient: "from-primary-500 to-violet-600", bg: "", text: "", border: "" };
 
   const studentList = students || [];
@@ -517,6 +544,31 @@ export default function ClassDetailPage() {
                   {studentList.length} student{studentList.length !== 1 ? "s" : ""}
                 </span>
 
+                <span className="text-gray-300">·</span>
+
+                {isHOD ? (
+                  <button
+                    type="button"
+                    onClick={() => setInchargeModalOpen(true)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                      currentClassInfo?.incharge
+                        ? "bg-[#ECF7EE] text-[#145A21] border-[#B9DFC2] hover:bg-[#DEF2E2]"
+                        : "bg-[#FFF5F2] text-[#D85A30] border-[#F8DCD0] hover:bg-[#FFEBE4]"
+                    }`}
+                    title="Assign or change Class Incharge"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      Incharge: {currentClassInfo?.incharge ? currentClassInfo.incharge.name : "Not Assigned"}
+                    </span>
+                    <Pencil className="w-3 h-3 opacity-70 ml-0.5" />
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F4F7F0] text-[#37473B] border border-[#DCE8CE]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#248D37] shrink-0" />
+                    Incharge: {currentClassInfo?.incharge ? currentClassInfo.incharge.name : "Not Assigned"}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -769,6 +821,15 @@ export default function ClassDetailPage() {
         message={removeTarget ? `Remove ${removeTarget.name} from ${meta.label}? This deletes their account permanently.` : ""}
         confirmText={removeMutation.isPending ? "Removing…" : "Remove"}
         danger
+      />
+
+      <AssignInchargeModal
+        className={inchargeModalOpen ? className : null}
+        classLabel={meta.label}
+        eligibleFaculty={eligibleFaculty}
+        onAssign={(payload) => assignInchargeMutation.mutate(payload)}
+        onClose={() => setInchargeModalOpen(false)}
+        isPending={assignInchargeMutation.isPending}
       />
     </div>
   );

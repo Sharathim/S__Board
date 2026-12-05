@@ -1,12 +1,14 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  listClasses, assignIncharge,
   listStudents, removeStudent,
   getStudentDetails, saveStudentDetails, saveStudentDetailsAdmin,
   getStudentsData, getClassStats,
   createForm, listForms, deleteForm, submitFormResponse, getFormResponses,
   listAccomplishments, createAccomplishment, updateAccomplishment, deleteAccomplishment, getResumeData
 } from "../../../api/classes";
+import { listFaculty } from "../../../api/faculty";
 import { assignForumMember } from "../../../api/forum";
 import { useAuth } from "../../../context/AuthContext";
 import { Spinner } from "../../../components/ui/Spinner";
@@ -25,7 +27,7 @@ import {
   Users, Trash2, Mail, ArrowLeft, MessageSquarePlus, FileText, Eye,
   Download, Plus, Save, CheckCircle2, MoreVertical, Lock, AlertCircle,
   FileSpreadsheet, FileArchive, UploadCloud, CheckCircle, Columns,
-  PlusCircle, ChevronRight, X, Award, Trophy, Printer
+  PlusCircle, ChevronRight, X, Award, Trophy, Printer, ShieldCheck, Crown, UserCog
 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 
@@ -296,8 +298,21 @@ export default function MobileClassDetailPage() {
   const [studentActionSheet, setStudentActionSheet] = useState(null);
   const [detailSheetOpen, setDetailSheetOpen] = useState(false);
   const [adminDetailSheet, setAdminDetailSheet] = useState(null);
+  const [inchargeSheetOpen, setInchargeSheetOpen] = useState(false);
+  const [selectedFacultyId, setSelectedFacultyId] = useState(null);
 
   const meta = CLASS_META[className] || { label: className?.replace("_", " "), short: className, gradient: "from-primary-500 to-violet-600", year: 1, level: "UG" };
+
+  const { data: classesData } = useQuery({
+    queryKey: ["classes"],
+    queryFn: () => listClasses().then((r) => r.data),
+  });
+
+  const { data: facultyData } = useQuery({
+    queryKey: ["faculty"],
+    queryFn: () => listFaculty().then((r) => r.data.faculty),
+    enabled: isHOD,
+  });
 
   const { data: students, isLoading } = useQuery({
     queryKey: ["students", className],
@@ -359,6 +374,19 @@ export default function MobileClassDetailPage() {
     onSuccess: () => { setDetailSheetOpen(false); invalidate(); },
   });
 
+  const assignInchargeMutation = useMutation({
+    mutationFn: ({ className: targetClass, facultyId }) => assignIncharge(targetClass, facultyId),
+    onSuccess: () => {
+      setInchargeSheetOpen(false);
+      setSelectedFacultyId(null);
+      queryClient.invalidateQueries({ queryKey: ["classes"] });
+      queryClient.invalidateQueries({ queryKey: ["faculty"] });
+    },
+  });
+
+  const currentClassInfo = classesData?.classes?.find((c) => c.class_name === className);
+  const eligibleFaculty = (facultyData || []).filter((f) => !f.class_incharge_of);
+
   const studentList = students || [];
 
   const sortedStudents = useMemo(() => {
@@ -406,6 +434,31 @@ export default function MobileClassDetailPage() {
         <div className="flex-1 min-w-0">
           <h1 className="text-base font-black text-gray-900 leading-tight">{meta.label}</h1>
           <p className="text-[11px] text-gray-400">{studentList.length} students · Year {meta.year}</p>
+          <div className="mt-1">
+            {isHOD ? (
+              <button
+                type="button"
+                onClick={() => setInchargeSheetOpen(true)}
+                className={`mobile-tappable inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  currentClassInfo?.incharge
+                    ? "bg-[#ECF7EE] text-[#145A21] border-[#B9DFC2]"
+                    : "bg-[#FFF5F2] text-[#D85A30] border-[#F8DCD0]"
+                }`}
+              >
+                <ShieldCheck className="w-3 h-3 shrink-0" />
+                <span className="truncate max-w-[180px]">
+                  Incharge: {currentClassInfo?.incharge ? currentClassInfo.incharge.name : "Assign"}
+                </span>
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F4F7F0] text-[#37473B] border border-[#DCE8CE]">
+                <ShieldCheck className="w-3 h-3 text-[#248D37] shrink-0" />
+                <span className="truncate max-w-[180px]">
+                  Incharge: {currentClassInfo?.incharge ? currentClassInfo.incharge.name : "Not Assigned"}
+                </span>
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -606,6 +659,86 @@ export default function MobileClassDetailPage() {
         confirmText="Remove"
         danger
       />
+
+      <BottomSheet
+        open={inchargeSheetOpen}
+        onClose={() => {
+          setInchargeSheetOpen(false);
+          setSelectedFacultyId(null);
+        }}
+        title=""
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-3.5 pb-4 border-b border-gray-100">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-500/25 shrink-0">
+              <Crown className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h3 className="text-base font-black text-gray-900 leading-tight">Assign Class Incharge</h3>
+              <p className="text-xs text-gray-400 font-medium mt-0.5">{meta.label} class</p>
+            </div>
+          </div>
+
+          <div className="space-y-2 max-h-[48vh] overflow-y-auto mobile-hide-scrollbar">
+            {eligibleFaculty.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-center">
+                <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mb-3">
+                  <UserCog className="w-6 h-6 text-gray-400" />
+                </div>
+                <p className="text-sm font-bold text-gray-600">No eligible faculty</p>
+                <p className="text-xs text-gray-400 mt-1">All faculty are already assigned as incharge.</p>
+              </div>
+            ) : (
+              eligibleFaculty.map((f) => {
+                const isSelected = selectedFacultyId === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setSelectedFacultyId(f.id)}
+                    className={`mobile-tappable w-full flex items-center gap-3.5 p-3.5 rounded-2xl border-2 text-left transition-all active:scale-[0.98] ${
+                      isSelected
+                        ? "border-orange-500 bg-orange-50 shadow-sm shadow-orange-500/10"
+                        : "border-gray-100 bg-white hover:border-orange-200"
+                    }`}
+                  >
+                    <Avatar src={f.profile_picture} name={f.name} size="sm" className="w-10 h-10 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm font-extrabold truncate ${isSelected ? "text-orange-600" : "text-gray-900"}`}>
+                        {f.name}
+                      </p>
+                      <p className="text-[11px] text-gray-400 truncate mt-0.5">{f.designation}</p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          {eligibleFaculty.length > 0 && (
+            <div className="flex gap-3 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setInchargeSheetOpen(false);
+                  setSelectedFacultyId(null);
+                }}
+                className="mobile-tappable flex-1 py-3 rounded-2xl border-2 border-gray-200 text-sm font-bold text-gray-600 bg-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => assignInchargeMutation.mutate({ className, facultyId: selectedFacultyId })}
+                disabled={!selectedFacultyId || assignInchargeMutation.isPending}
+                className="mobile-tappable flex-1 py-3 rounded-2xl bg-gradient-to-r from-orange-400 to-orange-600 text-white text-sm font-black shadow-lg shadow-orange-500/25 disabled:opacity-40"
+              >
+                {assignInchargeMutation.isPending ? "Assigning..." : "Confirm"}
+              </button>
+            </div>
+          )}
+        </div>
+      </BottomSheet>
     </div>
   );
 }
