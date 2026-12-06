@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, Navigate } from "react-router-dom";
 import { usePageTransition } from "../../context/TransitionContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -380,6 +380,7 @@ export default function ClassDetailPage() {
   const { navigateWithTransition } = usePageTransition();
   const isHOD = user?.role === "HOD";
   const isStudent = user?.role === "STUDENT";
+  const studentClass = user?.student?.class_name || user?.student_profile?.class_name || "";
   const isIncharge = user?.faculty?.class_incharge_of === className;
   const canManage = isHOD || isIncharge;
   const isForumClass = FORUM_CLASSES.includes(className);
@@ -516,20 +517,22 @@ export default function ClassDetailPage() {
     );
   }, [sortedStudents, searchQuery]);
 
+  if (isStudent && studentClass && studentClass !== className) {
+    return <Navigate to="/classes" state={{ restrictedClass: className }} replace />;
+  }
+
   if (isLoading) return <Spinner />;
 
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        {!isStudent && (
-          <div
-            onClick={() => navigateWithTransition("/classes", "Classes", BookOpen)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-primary-600 transition-colors mb-4 group cursor-pointer"
-          >
-            <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            Back to Classes
-          </div>
-        )}
+        <div
+          onClick={() => navigateWithTransition("/classes", "Classes", BookOpen)}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-primary-600 transition-colors mb-4 group cursor-pointer"
+        >
+          <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+          Back to Classes
+        </div>
 
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="flex items-center gap-4">

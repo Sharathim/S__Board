@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Navigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { usePageTransition } from "../../context/TransitionContext";
 import { listClasses, toggleStudentRegistration, assignIncharge } from "../../api/classes";
 import { listFaculty } from "../../api/faculty";
@@ -20,9 +20,9 @@ import {
   Users, Crown,
   X, BookOpen,
   LayoutGrid, List,
-  Plus, Search, Trash2, AlertCircle, CheckCircle2
+  Plus, Search, Trash2, AlertCircle, CheckCircle2, Lock
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { DesktopClassroomHallway } from "./components/ClassroomHallway";
 import { AssignInchargeModal } from "./components/AssignInchargeModal";
 
@@ -50,12 +50,15 @@ const FORUM_ROLE_META = {
 // ─── Main Classes Page ────────────────────────────────────────────────────────
 export default function ClassesPage() {
   const { user } = useAuth();
+  const location = useLocation();
   const isHOD = user?.role === "HOD";
+  const isStudent = user?.role === "STUDENT";
   const queryClient = useQueryClient();
   const { navigateWithTransition } = usePageTransition();
 
   const [inchargeModal, setInchargeModal] = useState(null);
   const [viewMode, setViewMode] = useState("grid"); // Default to Grid view on desktop
+  const [restrictedMessage, setRestrictedMessage] = useState("");
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pendingStudent, setPendingStudent] = useState(null);
@@ -141,26 +144,79 @@ export default function ClassesPage() {
     );
   }, [memberList, memberSearchQuery]);
 
+  const studentRegisteredClass = user?.student?.class_name || user?.student_profile?.class_name || "";
+
+  useEffect(() => {
+    const restrictedTarget = location.state?.restrictedClass;
+    if (restrictedTarget) {
+      const targetLabel = CLASS_META[restrictedTarget]?.label || restrictedTarget.replace("_", " ");
+      const ownLabel = studentRegisteredClass
+        ? (CLASS_META[studentRegisteredClass]?.label || studentRegisteredClass.replace("_", " "))
+        : "your registered class";
+      setRestrictedMessage(
+        isStudent
+          ? `Access restricted: Only your selected classroom (${ownLabel}) can be opened. You cannot open ${targetLabel}.`
+          : `Access restricted: You do not have access to open ${targetLabel}.`
+      );
+    }
+  }, [location.state, isStudent, studentRegisteredClass]);
+
   if (isLoading) return <Spinner />;
 
-  let classes = raw?.classes || [];
+  const classes = raw?.classes || [];
   const regOpen = raw?.student_registration_open || false;
   const facultyList = facultyData || [];
   const eligibleFaculty = facultyList.filter((f) => !f.class_incharge_of);
 
-  if (user?.role === "STUDENT") {
-    const studentClassName = user?.student_profile?.class_name || classes.find((c) => c.can_view_details)?.class_name;
-    if (studentClassName) {
-      return <Navigate to={`/classes/${studentClassName}`} replace />;
+  const ownClassName =
+    studentRegisteredClass || classes.find((c) => c.can_view_details)?.class_name || "";
+
+  const handleRestrictedClassClick = (c, meta) => {
+    const targetLabel = meta?.label || c.class_name?.replace("_", " ");
+    if (isStudent) {
+      const ownLabel = ownClassName
+        ? (CLASS_META[ownClassName]?.label || ownClassName.replace("_", " "))
+        : "your registered class";
+      setRestrictedMessage(
+        `Access restricted: Only your selected classroom (${ownLabel}) can be opened. You cannot open ${targetLabel}.`
+      );
+    } else {
+      setRestrictedMessage(
+        `Access restricted: You can only open classrooms assigned to you. You do not have access to ${targetLabel}.`
+      );
     }
-    classes = classes.filter((c) => c.can_view_details);
-  }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const ugList = classes.filter((c) => c.class_name.startsWith("UG"));
   const pgList = classes.filter((c) => c.class_name.startsWith("PG"));
 
   return (
     <div className="space-y-2.5 animate-fade-in pb-1">
+
+      {restrictedMessage && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 shadow-xs animate-fade-in"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
+              <Lock className="w-4 h-4" />
+            </div>
+            <p className="text-xs sm:text-sm font-bold leading-snug">
+              {restrictedMessage}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRestrictedMessage("")}
+            className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 transition-colors shrink-0 cursor-pointer"
+            aria-label="Dismiss message"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* ── Page Header ── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -246,6 +302,7 @@ export default function ClassesPage() {
             pgList={pgList}
             classMeta={CLASS_META}
             onNavigate={navigateWithTransition}
+            onRestrictedClick={handleRestrictedClassClick}
           />
         ) : (
           /* List View */
@@ -264,9 +321,13 @@ export default function ClassesPage() {
                 return (
                   <div
                     key={c.class_name}
-                    onClick={() => c.can_view_details && navigateWithTransition(`/classes/${c.class_name}`, meta?.label || c.class_name, BookOpen)}
+                    onClick={() =>
+                      c.can_view_details
+                        ? navigateWithTransition(`/classes/${c.class_name}`, meta?.label || c.class_name, BookOpen)
+                        : handleRestrictedClassClick(c, meta)
+                    }
                     className={`group grid grid-cols-1 lg:grid-cols-[minmax(180px,1.5fr)_1fr_1.5fr_1fr_140px] gap-4 items-center px-6 py-4 hover:bg-[#FAFDF7] transition-all ${
-                      c.can_view_details ? "cursor-pointer" : "opacity-80"
+                      c.can_view_details ? "cursor-pointer" : "cursor-not-allowed opacity-80"
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -310,8 +371,19 @@ export default function ClassesPage() {
                         >
                           {hasIncharge ? "Change Incharge" : "Assign Incharge"}
                         </button>
+                      ) : c.can_view_details ? (
+                        <button
+                          type="button"
+                          onClick={() => navigateWithTransition(`/classes/${c.class_name}`, meta?.label || c.class_name, BookOpen)}
+                          className="text-xs font-bold text-[#196D29] hover:underline cursor-pointer"
+                        >
+                          Open →
+                        </button>
                       ) : (
-                        <span className="text-xs text-[#8B9B8E]">—</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B9B8E]">
+                          <Lock className="w-3.5 h-3.5" />
+                          Locked
+                        </span>
                       )}
                     </div>
                   </div>

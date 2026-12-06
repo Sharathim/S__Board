@@ -32,15 +32,13 @@ export function Sidebar() {
   const location = useLocation();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  const studentClass = user?.student_profile?.class_name;
+  const studentClass = user?.student?.class_name || user?.student_profile?.class_name;
   const brandDest =
     user?.role === "HOD"
       ? "/dashboard"
       : user?.role === "FACULTY"
         ? "/faculty"
-        : studentClass
-          ? `/classes/${studentClass}`
-          : "/classes";
+        : "/classes";
 
   const visibleMainItems = mainNavItems.filter((item) => {
     if (item.to === "/dashboard" && user?.role !== "HOD") return false;
@@ -84,10 +82,7 @@ export function Sidebar() {
             <nav aria-label="Main Navigation" className="flex flex-col gap-1">
               {visibleMainItems.map((item, idx) => {
                 const Icon = item.icon;
-                const targetTo =
-                  item.to === "/classes" && user?.role === "STUDENT" && studentClass
-                    ? `/classes/${studentClass}`
-                    : item.to;
+                const targetTo = item.to;
                 const isActive = isRouteActive(item.to);
 
                 return (

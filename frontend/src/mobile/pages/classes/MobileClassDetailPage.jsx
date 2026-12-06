@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Navigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   listClasses, assignIncharge,
@@ -285,6 +285,7 @@ export default function MobileClassDetailPage() {
   const navigate = useNavigate();
   const isHOD = user?.role === "HOD";
   const isStudent = user?.role === "STUDENT";
+  const studentClass = user?.student?.class_name || user?.student_profile?.class_name || "";
   const isIncharge = user?.faculty?.class_incharge_of === className;
   const canManage = isHOD || isIncharge;
   const isForumClass = FORUM_CLASSES.includes(className);
@@ -410,6 +411,10 @@ export default function MobileClassDetailPage() {
     );
   }, [sortedStudents, searchQuery]);
 
+  if (isStudent && studentClass && studentClass !== className) {
+    return <Navigate to="/classes" state={{ restrictedClass: className }} replace />;
+  }
+
   if (isLoading) return <div className="flex items-center justify-center py-20"><Spinner /></div>;
 
   const TABS = [
@@ -423,11 +428,9 @@ export default function MobileClassDetailPage() {
     <div className="mobile-fade-in pb-6 space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        {!isStudent && (
-          <button onClick={() => navigate("/classes")} className="mobile-tappable p-2 -ml-2 rounded-xl">
-            <ArrowLeft className="w-5 h-5 text-gray-600"/>
-          </button>
-        )}
+        <button onClick={() => navigate("/classes")} className="mobile-tappable p-2 -ml-2 rounded-xl">
+          <ArrowLeft className="w-5 h-5 text-gray-600"/>
+        </button>
         <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${meta.gradient} flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-md`}>
           {meta.short}
         </div>

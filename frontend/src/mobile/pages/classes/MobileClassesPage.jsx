@@ -14,7 +14,7 @@ import { SearchPicker } from "../../../components/shared/SearchPicker";
 import MobileSearchBar from "../../components/MobileSearchBar";
 import MobileEmptyState from "../../components/MobileEmptyState";
 import BottomSheet from "../../layout/BottomSheet";
-import { useNavigate, Navigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   Users,
   BookOpen,
@@ -25,6 +25,7 @@ import {
   GraduationCap,
   ChevronDown,
   Calendar,
+  X,
 } from "lucide-react";
 import { useState, useMemo, useRef, useEffect } from "react";
 
@@ -84,7 +85,7 @@ function MiniSidePlant({ uid }) {
  * overhead sconce light, side plant, arched wooden door with nameplate,
  * frosted glass inset, handle, 3D door-swing tap animation, and overlapping info card.
  */
-function MobileDoorTile({ c, meta, isOpening, isDimmed, onOpenDoor }) {
+function MobileDoorTile({ c, meta, isOpening, isDimmed, onOpenDoor, onRestrictedClick }) {
   const activeMeta = meta || {
     label: c.class_name?.replace("_", " "),
     level: c.class_name?.startsWith("PG") ? "PG" : "UG",
@@ -96,10 +97,10 @@ function MobileDoorTile({ c, meta, isOpening, isDimmed, onOpenDoor }) {
   return (
     <button
       type="button"
-      disabled={!isClickable}
-      onClick={() => isClickable && onOpenDoor(c, activeMeta)}
+      aria-disabled={!isClickable || undefined}
+      onClick={() => (isClickable ? onOpenDoor(c, activeMeta) : onRestrictedClick?.(c, activeMeta))}
       className={`group relative flex flex-col items-center w-full rounded-[18px] bg-gradient-to-b from-[#FAFBF8] to-[#F3F7F0] border border-[#E3EAE0] p-1.5 pb-1.5 shadow-[0_4px_12px_-6px_rgba(20,40,25,0.12)] transition-all duration-300 text-left overflow-hidden ${
-        isClickable ? "active:scale-[0.97] cursor-pointer" : "opacity-75 cursor-default"
+        isClickable ? "active:scale-[0.97] cursor-pointer" : "opacity-75 cursor-not-allowed"
       } ${isDimmed ? "opacity-45 scale-[0.98]" : ""} ${isOpening ? "z-20 ring-2 ring-[#F05A2B]/35" : ""}`}
     >
       {/* Subtle organic sage backdrop curve inside tile */}
@@ -235,7 +236,7 @@ function MobileDoorTile({ c, meta, isOpening, isDimmed, onOpenDoor }) {
 /**
  * Collapsible Accordion Section matching Image 1 ("Undergraduate (6 Classes)" / "Postgraduate (2 Classes)").
  */
-function CollapsibleCorridorSection({ title, items, isOpen, onToggle, openingDoor, onOpenDoor }) {
+function CollapsibleCorridorSection({ title, items, isOpen, onToggle, openingDoor, onOpenDoor, onRestrictedClick }) {
   if (items.length === 0) return null;
 
   return (
@@ -286,6 +287,7 @@ function CollapsibleCorridorSection({ title, items, isOpen, onToggle, openingDoo
                 isOpening={openingDoor?.className === c.class_name}
                 isDimmed={!!openingDoor && openingDoor.className !== c.class_name}
                 onOpenDoor={onOpenDoor}
+                onRestrictedClick={onRestrictedClick}
               />
             ))}
           </div>
@@ -298,13 +300,16 @@ function CollapsibleCorridorSection({ title, items, isOpen, onToggle, openingDoo
 export default function MobileClassesPage() {
   const { user } = useAuth();
   const isHOD = user?.role === "HOD";
+  const isStudent = user?.role === "STUDENT";
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [search, setSearch] = useState("");
   const [ugOpen, setUgOpen] = useState(true);
   const [pgOpen, setPgOpen] = useState(true);
   const [openingDoor, setOpeningDoor] = useState(null);
+  const [restrictedMessage, setRestrictedMessage] = useState("");
   const timerRef = useRef(null);
 
   const [membersSheetOpen, setMembersSheetOpen] = useState(false);
@@ -370,6 +375,23 @@ export default function MobileClassesPage() {
     }, 380);
   };
 
+  const studentRegisteredClass = user?.student?.class_name || user?.student_profile?.class_name || "";
+
+  useEffect(() => {
+    const restrictedTarget = location.state?.restrictedClass;
+    if (restrictedTarget) {
+      const targetLabel = CLASS_META[restrictedTarget]?.label || restrictedTarget.replace("_", " ");
+      const ownLabel = studentRegisteredClass
+        ? (CLASS_META[studentRegisteredClass]?.label || studentRegisteredClass.replace("_", " "))
+        : "your registered class";
+      setRestrictedMessage(
+        isStudent
+          ? `Access restricted: Only your selected classroom (${ownLabel}) can be opened. You cannot open ${targetLabel}.`
+          : `Access restricted: You do not have access to open ${targetLabel}.`
+      );
+    }
+  }, [location.state, isStudent, studentRegisteredClass]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -378,17 +400,28 @@ export default function MobileClassesPage() {
     );
   }
 
-  let classes = raw?.classes || [];
+  const classes = raw?.classes || [];
   const regOpen = raw?.student_registration_open || false;
+  const ownClassName =
+    studentRegisteredClass || classes.find((c) => c.can_view_details)?.class_name || "";
 
-  if (user?.role === "STUDENT") {
-    const studentClassName =
-      user?.student_profile?.class_name || classes.find((c) => c.can_view_details)?.class_name;
-    if (studentClassName) {
-      return <Navigate to={`/classes/${studentClassName}`} replace />;
+  const handleRestrictedClick = (c, meta) => {
+    const targetLabel = meta?.label || c.class_name?.replace("_", " ");
+    if (isStudent) {
+      const ownLabel = ownClassName
+        ? (CLASS_META[ownClassName]?.label || ownClassName.replace("_", " "))
+        : "your registered class";
+      setRestrictedMessage(
+        `Access restricted: Only your selected classroom (${ownLabel}) can be opened. You cannot open ${targetLabel}.`
+      );
+    } else {
+      setRestrictedMessage(
+        `Access restricted: You can only open classrooms assigned to you. You do not have access to ${targetLabel}.`
+      );
     }
-    classes = classes.filter((c) => c.can_view_details);
-  }
+    document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const isSearching = search.trim().length > 0;
   const filteredClasses = classes.filter((c) => {
@@ -423,6 +456,30 @@ export default function MobileClassesPage() {
               "radial-gradient(circle at 50% 45%, rgba(255,253,246,0.2) 0%, rgba(244,247,240,0.85) 100%)",
           }}
         />
+      )}
+
+      {restrictedMessage && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 shadow-2xs"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
+              <Lock className="w-3.5 h-3.5" />
+            </div>
+            <p className="text-[11.5px] font-bold leading-snug">
+              {restrictedMessage}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRestrictedMessage("")}
+            className="mobile-tappable p-1 rounded-lg text-amber-700 shrink-0"
+            aria-label="Dismiss message"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       )}
 
       {/* Title & Subtitle (matches Image 1) */}
@@ -503,6 +560,7 @@ export default function MobileClassesPage() {
             onToggle={() => setUgOpen((prev) => !prev)}
             openingDoor={openingDoor}
             onOpenDoor={handleOpenDoor}
+            onRestrictedClick={handleRestrictedClick}
           />
 
           <CollapsibleCorridorSection
@@ -512,6 +570,7 @@ export default function MobileClassesPage() {
             onToggle={() => setPgOpen((prev) => !prev)}
             openingDoor={openingDoor}
             onOpenDoor={handleOpenDoor}
+            onRestrictedClick={handleRestrictedClick}
           />
         </div>
       )}

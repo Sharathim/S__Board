@@ -13,7 +13,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useNotificationContext } from "../../context/NotificationContext";
 import MoreSheet from "./MoreSheet";
 
-const getTabItemsForRole = (role, studentClass) => {
+const getTabItemsForRole = (role) => {
   if (role === "HOD") {
     return [
       { to: "/dashboard", icon: LayoutDashboard, label: "Home" },
@@ -32,7 +32,7 @@ const getTabItemsForRole = (role, studentClass) => {
     return [
       { to: "/projects", icon: FolderKanban, label: "Projects" },
       { to: "/faculty", icon: GraduationCap, label: "Faculty" },
-      { to: studentClass ? `/classes/${studentClass}` : "/classes", icon: BookOpen, label: "Classes" },
+      { to: "/classes", icon: BookOpen, label: "Classes" },
       { to: "/notes", icon: FileText, label: "Notes" },
     ];
   }
@@ -44,8 +44,7 @@ export default function BottomTabBar() {
   const location = useLocation();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
-  const studentClass = user?.student_profile?.class_name;
-  const filteredTabs = getTabItemsForRole(user?.role, studentClass);
+  const filteredTabs = getTabItemsForRole(user?.role);
 
   const isTabRouteActive = (to) =>
     location.pathname === to || location.pathname.startsWith(`${to}/`);

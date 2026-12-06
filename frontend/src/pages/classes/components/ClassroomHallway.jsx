@@ -350,7 +350,7 @@ export function CorridorSectionHeader({ title, count }) {
  * Individual Classroom Door Card with 3D inward door-opening animation on click.
  * Intentionally omits Class Incharge on the exterior door plaque as requested.
  */
-export function ClassroomDoor({ c, meta, isOpening, isDimmed, onOpenDoor }) {
+export function ClassroomDoor({ c, meta, isOpening, isDimmed, onOpenDoor, onRestrictedClick }) {
   const activeMeta = meta || {
     label: c.class_name?.replace("_", " "),
     level: c.class_name?.startsWith("PG") ? "PG" : "UG",
@@ -358,20 +358,28 @@ export function ClassroomDoor({ c, meta, isOpening, isDimmed, onOpenDoor }) {
   };
   const studentCount = c.student_count ?? 0;
   const isClickable = !!c.can_view_details;
+  const handleDoorActivate = () => {
+    if (isClickable) {
+      onOpenDoor(c, activeMeta);
+    } else {
+      onRestrictedClick?.(c, activeMeta);
+    }
+  };
 
   return (
     <div
-      role={isClickable ? "button" : undefined}
-      tabIndex={isClickable ? 0 : undefined}
-      onClick={() => isClickable && onOpenDoor(c, activeMeta)}
+      role="button"
+      tabIndex={0}
+      aria-disabled={!isClickable || undefined}
+      onClick={handleDoorActivate}
       onKeyDown={(e) => {
-        if (isClickable && (e.key === "Enter" || e.key === " ")) {
+        if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onOpenDoor(c, activeMeta);
+          handleDoorActivate();
         }
       }}
       className={`group relative flex flex-col items-center select-none w-full transition-all duration-300 ${
-        isClickable ? "cursor-pointer" : "cursor-default opacity-85"
+        isClickable ? "cursor-pointer" : "cursor-not-allowed opacity-85"
       } ${isDimmed ? "opacity-45 scale-[0.98]" : ""} ${isOpening ? "z-30" : ""}`}
     >
       {/* Overhead Brass/Cream Sconce Light + Warm Glow Cone */}
@@ -399,7 +407,7 @@ export function ClassroomDoor({ c, meta, isOpening, isDimmed, onOpenDoor }) {
       {/* Outer Arched Cream Door Frame */}
       <div
         className={`relative z-10 w-full -mt-8 rounded-t-[24px] bg-gradient-to-b from-[#F4EDE2] via-[#ECE2D3] to-[#E1D5C3] p-[6px] pb-0 border border-[#DED2C0] shadow-[0_12px_24px_-10px_rgba(45,35,20,0.28),inset_0_2px_4px_rgba(255,255,255,0.85)] transition-transform duration-300 ${
-          isOpening ? "scale-[1.03]" : "group-hover:-translate-y-0.5"
+          isOpening ? "scale-[1.03]" : isClickable ? "group-hover:-translate-y-0.5" : ""
         }`}
       >
         {/* Inner Door Cavity (with 3D perspective & glowing classroom interior when opening) */}
@@ -411,7 +419,7 @@ export function ClassroomDoor({ c, meta, isOpening, isDimmed, onOpenDoor }) {
           <div
             aria-hidden="true"
             className={`absolute inset-[2px] bottom-0 rounded-t-[16px] flex flex-col items-center justify-center overflow-hidden transition-opacity duration-300 ${
-              isOpening ? "opacity-100" : "opacity-0 group-hover:opacity-90"
+              isOpening ? "opacity-100" : isClickable ? "opacity-0 group-hover:opacity-90" : "opacity-0"
             }`}
             style={{
               background:
@@ -523,7 +531,7 @@ export function ClassroomDoor({ c, meta, isOpening, isDimmed, onOpenDoor }) {
  * cleanly on a single desktop viewport without scrolling (while gracefully
  * scrolling on smaller/zoomed screens).
  */
-export function DesktopClassroomHallway({ ugList, pgList, classMeta, onNavigate }) {
+export function DesktopClassroomHallway({ ugList, pgList, classMeta, onNavigate, onRestrictedClick }) {
   const [openingDoor, setOpeningDoor] = useState(null);
   const timerRef = useRef(null);
   const navTimerRef = useRef(null);
@@ -582,6 +590,7 @@ export function DesktopClassroomHallway({ ugList, pgList, classMeta, onNavigate 
                       isOpening={openingDoor?.className === c.class_name}
                       isDimmed={!!openingDoor && openingDoor.className !== c.class_name}
                       onOpenDoor={handleOpenDoor}
+                      onRestrictedClick={onRestrictedClick}
                     />
                     <div className="xl:hidden w-[106%] h-3 rounded-full bg-gradient-to-b from-[#E4EAE1] to-transparent border-t border-[#DCE3D8]" />
                   </div>
@@ -649,6 +658,7 @@ export function DesktopClassroomHallway({ ugList, pgList, classMeta, onNavigate 
                       isOpening={openingDoor?.className === c.class_name}
                       isDimmed={!!openingDoor && openingDoor.className !== c.class_name}
                       onOpenDoor={handleOpenDoor}
+                      onRestrictedClick={onRestrictedClick}
                     />
                     <div className="lg:hidden w-[106%] h-3 rounded-full bg-gradient-to-b from-[#E4EAE1] to-transparent border-t border-[#DCE3D8]" />
                   </div>
