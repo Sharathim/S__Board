@@ -3,7 +3,7 @@ import { useParams, useNavigate, Navigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FileText, Search, X, Mail, Bell, CloudUpload, ChevronRight,
-  Plus, FolderOpen, Trash2, AlertCircle, Users
+  Plus, FolderOpen, Trash2, AlertCircle, ArrowLeft, Calendar
 } from "lucide-react";
 import {
   getAllNotes, deleteFile, deleteSubject, deleteUnit
@@ -270,7 +270,7 @@ export default function SemesterNotesPage() {
   return (
     <>
       <div
-        className="relative -mx-4 px-4 sm:px-6 lg:px-7 pt-3 pb-12 min-h-screen font-['Plus_Jakarta_Sans','Inter',sans-serif]"
+        className="relative -mx-4 px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 lg:pt-7 pb-12 min-h-screen font-['Plus_Jakarta_Sans','Inter',sans-serif]"
         style={{
           background:
             "radial-gradient(75% 40% at 75% 0%, rgba(235, 248, 224, 0.55) 0%, rgba(250, 247, 238, 0.94) 52%, #F8F5EC 100%)",
@@ -279,21 +279,30 @@ export default function SemesterNotesPage() {
         <ToastStack toasts={toast.toasts} />
 
         {/* ═══════════════════════════════════════════════════
-             1. TOP HEADER ROW (Title Left · Search, Actions, Upload Right)
+             1. TOP HEADER ROW (Go Back + Title Left · Search, Actions, Upload Right)
            ═══════════════════════════════════════════════════ */}
-        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 mb-3.5">
-          {/* Left: Circular Green Icon + Notes & Docs Title */}
-          <div className="flex items-center gap-3.5 min-w-0">
+        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          {/* Left: Go Back Button + Circular Green Icon + Notes & Docs Title */}
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate("/notes")}
-              className="w-11 h-11 rounded-full bg-[#DCF5D0] border border-[#C0E8B0] flex items-center justify-center text-[#1B842D] shadow-2xs hover:scale-105 transition-transform shrink-0 cursor-pointer"
-              title="Back to Study Library"
+              className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full bg-white border border-[#E5DEC9] text-[#1C3322] hover:bg-[#F5F1E6] hover:border-[#C5D5BF] shadow-[0_3px_12px_-6px_rgba(30,50,25,0.16)] text-xs font-extrabold transition-all active:scale-95 shrink-0 cursor-pointer"
+              title="Back to Notes & Docs"
+              aria-label="Go back to Notes & Docs"
             >
-              <FileText className="w-5 h-5 stroke-[2]" />
+              <ArrowLeft className="w-3.5 h-3.5 stroke-[2.3]" />
+              <span>Back</span>
             </button>
+
+            <div className="hidden sm:block w-px h-7 bg-[#E5DEC9] shrink-0" />
+
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#DCF5D0] to-[#C8EDBA] border border-[#BBE4AC] flex items-center justify-center text-[#197829] shadow-2xs shrink-0">
+              <FileText className="w-5 h-5 stroke-[2]" />
+            </div>
+
             <div className="min-w-0">
-              <h1 className="text-[22px] sm:text-[26px] font-extrabold text-[#142318] tracking-tight leading-tight truncate">
+              <h1 className="text-[22px] sm:text-[25px] font-extrabold text-[#142318] tracking-tight leading-tight truncate">
                 Notes &amp; Docs
               </h1>
               <p className="text-xs sm:text-[13px] text-[#5B6D60] font-medium mt-0.5 truncate">
@@ -374,11 +383,11 @@ export default function SemesterNotesPage() {
         </header>
 
         {/* ═══════════════════════════════════════════════════
-             2. CLASS SECTION SWITCHER (ROLE-AWARE)
+             2. SECTION SWITCHER & SEMESTER CONTEXT BAR
            ═══════════════════════════════════════════════════ */}
-        {yearClasses.length > 0 && (
-          <div className="flex flex-wrap items-center justify-start gap-3 mb-5">
-            <div className="inline-flex items-center p-1 bg-white border border-[#E5DEC9] rounded-full shadow-[0_3px_12px_-6px_rgba(30,50,25,0.12)] gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          {yearClasses.length > 0 ? (
+            <div className="inline-flex items-center p-1 rounded-2xl bg-[#EFE9DA]/85 border border-[#E2D9C4] shadow-[inset_0_1px_2px_rgba(65,50,20,0.06)] gap-1">
               {yearClasses.map((cn) => {
                 const active = cn === activeClassName;
                 const classLetter = cn.slice(-1);
@@ -388,17 +397,27 @@ export default function SemesterNotesPage() {
                     key={cn}
                     type="button"
                     onClick={() => setSelectedSection(cn)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs transition-all duration-200 cursor-pointer ${
                       active
-                        ? "bg-gradient-to-b from-[#237D34] to-[#145B21] text-white font-extrabold shadow-xs"
-                        : "text-[#223426] hover:bg-[#F5F2E6] font-bold"
+                        ? "bg-white text-[#142318] font-extrabold shadow-[0_4px_12px_-4px_rgba(20,60,30,0.18),0_1px_2px_rgba(0,0,0,0.05)] border border-[#D4E6CE]"
+                        : "text-[#516356] hover:text-[#142318] hover:bg-white/60 border border-transparent font-bold"
                     }`}
                   >
-                    <Users className={`w-3.5 h-3.5 ${active ? "text-[#C5F2BB]" : "text-[#4D6352]"}`} />
-                    <span>Class {classLetter}</span>
                     <span
-                      className={`text-[11px] font-semibold ${
-                        active ? "text-[#DCF8D5]" : "text-[#6B7E70]"
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-black transition-colors shrink-0 ${
+                        active
+                          ? "bg-gradient-to-br from-[#2EA444] to-[#176E28] text-white shadow-2xs"
+                          : "bg-[#E4DEC9] text-[#4E5E52]"
+                      }`}
+                    >
+                      {classLetter}
+                    </span>
+                    <span>Section {classLetter}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-bold transition-colors ${
+                        active
+                          ? "bg-[#E9F7E4] text-[#176E28]"
+                          : "text-[#7A8B7E]"
                       }`}
                     >
                       {classLabel}
@@ -407,8 +426,15 @@ export default function SemesterNotesPage() {
                 );
               })}
             </div>
+          ) : (
+            <div />
+          )}
+
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/85 border border-[#E5DEC9] text-xs font-bold text-[#2F4534] shadow-2xs">
+            <Calendar className="w-3.5 h-3.5 text-[#1E7A30]" />
+            <span>{yearMeta.title} &middot; {semesterTitle}</span>
           </div>
-        )}
+        </div>
 
         {/* ═══════════════════════════════════════════════════
              3. SUBJECT CARDS GRID (Multi-Color Pastel Wave Cards)
