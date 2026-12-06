@@ -56,6 +56,8 @@ export function CreateSubjectSheet({
   toast,
   initialClass = "",
   initialSemester = 1,
+  yearLabel = "",
+  hasMultipleSections = false,
 }) {
   const [selectedClass, setSelectedClass] = useState(initialClass || "");
   const [subjectName, setSubjectName] = useState("");
@@ -73,17 +75,22 @@ export function CreateSubjectSheet({
   }, [open, initialClass, initialSemester, targetClasses]);
 
   const handleCreate = async () => {
-    if (!selectedClass) { toast.add("Please select a class section", "error"); return; }
+    const targetCls = selectedClass || targetClasses[0] || "";
+    if (!targetCls) { toast.add("Please select a class section", "error"); return; }
     if (!subjectName.trim()) { toast.add("Please enter a subject name", "error"); return; }
 
     setSaving(true);
     try {
-      await createSubject(selectedClass, {
+      await createSubject(targetCls, {
         name: subjectName.trim(),
         academic_year: CURRENT_ACADEMIC_YEAR,
         semester: Number(semester) || 1,
       });
-      toast.add(`Subject "${subjectName.trim()}" added`);
+      toast.add(
+        yearLabel
+          ? `Subject "${subjectName.trim()}" created for ${yearLabel}${hasMultipleSections ? " (Section A & B)" : ""}`
+          : `Subject "${subjectName.trim()}" added`
+      );
       onSuccess();
       onClose();
     } catch (err) {
@@ -96,13 +103,32 @@ export function CreateSubjectSheet({
   return (
     <BottomSheet open={open} onClose={onClose} title="Add New Subject">
       <div className="space-y-4 pb-6">
-        <div>
-          <label className="block text-[10px] font-black text-[#647769] uppercase tracking-widest mb-1.5">Class Section</label>
-          <select className={inputCls} value={selectedClass} onChange={e => setSelectedClass(e.target.value)}>
-            <option value="">Select class...</option>
-            {targetClasses.map(c => <option key={c} value={c}>{c.replace("_", " ")}</option>)}
-          </select>
-        </div>
+        {yearLabel ? (
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#F4EFE2]/70 border border-[#E5DEC9] flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[9.5px] font-black text-[#6B7E70] uppercase tracking-widest">
+                Academic Year Scope
+              </p>
+              <p className="text-xs font-extrabold text-[#142318] mt-0.5">
+                {yearLabel}
+                {hasMultipleSections ? " · Section A & B" : ""}
+              </p>
+            </div>
+            {hasMultipleSections && (
+              <span className="px-2 py-0.5 rounded-lg bg-[#E7F6E3] text-[#196D29] text-[10px] font-extrabold shrink-0">
+                Both Sections
+              </span>
+            )}
+          </div>
+        ) : (
+          <div>
+            <label className="block text-[10px] font-black text-[#647769] uppercase tracking-widest mb-1.5">Class Section</label>
+            <select className={inputCls} value={selectedClass} onChange={e => setSelectedClass(e.target.value)}>
+              <option value="">Select class...</option>
+              {targetClasses.map(c => <option key={c} value={c}>{c.replace("_", " ")}</option>)}
+            </select>
+          </div>
+        )}
 
         <div>
           <label className="block text-[10px] font-black text-[#647769] uppercase tracking-widest mb-1.5">Subject Name</label>

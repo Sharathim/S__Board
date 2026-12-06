@@ -287,7 +287,7 @@ export default function SemesterNotesPage() {
         {/* ═══════════════════════════════════════════════════
              1. TOP HEADER ROW (Go Back + Title Left · Search, Actions, Upload Right)
            ═══════════════════════════════════════════════════ */}
-        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+        <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 mb-6">
           {/* Left: Go Back Button + Circular Green Icon + Notes & Docs Title */}
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -308,18 +308,18 @@ export default function SemesterNotesPage() {
             </div>
 
             <div className="min-w-0">
-              <h1 className="text-[22px] sm:text-[25px] font-extrabold text-[#142318] tracking-tight leading-tight truncate">
+              <h1 className="text-[22px] sm:text-[24px] font-extrabold text-[#142318] tracking-tight leading-tight truncate">
                 Notes &amp; Docs
               </h1>
-              <p className="text-xs sm:text-[13px] text-[#5B6D60] font-medium mt-0.5 truncate">
-                Your centralized study library &mdash; organized by year, semester, and subject.
+              <p className="text-xs text-[#5B6D60] font-medium mt-0.5 truncate">
+                Organize study materials by year, semester, and subject.
               </p>
             </div>
           </div>
 
           {/* Right: Search + Mail/Bell + Upload Notes */}
-          <div className="flex items-center gap-2.5 flex-wrap justify-between sm:justify-end">
-            <div className="relative flex-1 sm:flex-initial w-full sm:w-[250px] xl:w-[290px]">
+          <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap justify-between sm:justify-end shrink-0">
+            <div className="relative flex-1 sm:flex-initial w-full sm:w-[210px] xl:w-[250px]">
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7A8B7E] pointer-events-none" />
               <input
                 type="text"
@@ -552,6 +552,8 @@ export default function SemesterNotesPage() {
         toast={toast}
         initialClass={createPresetClass}
         initialSemester={activeSemester}
+        yearLabel={yearMeta.title}
+        hasMultipleSections={yearMeta.classes.length > 1}
       />
 
       {/* Upload Modal */}

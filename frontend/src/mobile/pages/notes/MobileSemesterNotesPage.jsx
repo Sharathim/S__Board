@@ -456,6 +456,8 @@ export default function MobileSemesterNotesPage() {
         toast={toast}
         initialClass={createPresetClass}
         initialSemester={activeSemester}
+        yearLabel={yearMeta.title}
+        hasMultipleSections={yearMeta.classes.length > 1}
       />
 
       {/* Upload Sheet */}

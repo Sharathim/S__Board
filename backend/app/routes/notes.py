@@ -28,6 +28,31 @@ def _get_student_accessible_classes(student_profile):
     return [c for c in ALL_CLASSES if c.startswith(f"{level}_") and c.endswith(section)]
 
 
+def _get_year_sibling_classes(class_name):
+    """
+    Return all section classes belonging to the same degree level and year
+    (e.g. 'UG_3A' -> ['UG_3A', 'UG_3B']).
+    """
+    if not class_name or "_" not in class_name:
+        return [class_name] if class_name else []
+    prefix = class_name[:-1]
+    siblings = [c for c in ALL_CLASSES if c[:-1] == prefix]
+    return siblings if siblings else [class_name]
+
+
+def _find_sibling_subjects(subject, exclude_self=True):
+    siblings = _get_year_sibling_classes(subject.class_name)
+    q = Subject.query.filter(
+        Subject.class_name.in_(siblings),
+        Subject.name == subject.name,
+        Subject.academic_year == subject.academic_year,
+        Subject.semester == subject.semester,
+    )
+    if exclude_self:
+        q = q.filter(Subject.id != subject.id)
+    return q.all()
+
+
 # Helper to check if a user can view/access a class
 def _can_access_class(user, class_name):
     if getattr(g, "auth_method", None) == "api_key":
@@ -173,11 +198,10 @@ def get_all_notes():
         incharge = fp.class_incharge_of
         target_classes = list(set(handled + ([incharge] if incharge else [])))
         target_classes.sort()
-        # Faculty sees only subjects they created
+        # Faculty sees subjects across their handled classes
         q = Subject.query.filter(
             Subject.class_name.in_(target_classes),
-            Subject.is_archived == False,
-            Subject.created_by == user.id
+            Subject.is_archived == False
         )
     elif user.role == UserRole.STUDENT:
         sp = user.student_profile
@@ -346,6 +370,8 @@ def get_subjects(class_name):
 @require_auth
 def create_subject(class_name):
     user = g.current_user
+    if class_name not in ALL_CLASSES:
+        return jsonify({"error": "Invalid class"}), 400
     if user.role == UserRole.STUDENT and getattr(g, "auth_method", None) != "api_key":
         return jsonify({"error": "Unauthorized"}), 403
     if not _can_access_class(user, class_name):
@@ -362,33 +388,53 @@ def create_subject(class_name):
     if semester not in (1, 2):
         return jsonify({"error": "Semester must be 1 or 2"}), 400
 
-    # Duplicate check: same name, academic year, AND semester
+    # Duplicate check in the requested class: same name, academic year, AND semester
     existing = Subject.query.filter_by(
         class_name=class_name, name=name, academic_year=academic_year, semester=semester
     ).first()
     if existing:
         return jsonify({"error": "Subject with the same name, academic year and semester already exists in this class"}), 400
 
-    subject = Subject(
-        class_name=class_name,
-        name=name,
-        academic_year=academic_year,
-        semester=semester,
-        created_by=user.id
-    )
-    db.session.add(subject)
+    # Create the subject across all sections of the same year (e.g. UG_3A & UG_3B)
+    # while keeping each section's units and uploaded notes completely independent.
+    sibling_classes = _get_year_sibling_classes(class_name)
+    created_subjects = {}
+    newly_created_classes = []
+    for target_cls in sibling_classes:
+        dup = Subject.query.filter_by(
+            class_name=target_cls, name=name, academic_year=academic_year, semester=semester
+        ).first()
+        if dup:
+            created_subjects[target_cls] = dup
+            continue
+        subj = Subject(
+            class_name=target_cls,
+            name=name,
+            academic_year=academic_year,
+            semester=semester,
+            created_by=user.id
+        )
+        db.session.add(subj)
+        created_subjects[target_cls] = subj
+        newly_created_classes.append(target_cls)
+
     db.session.commit()
 
-    _log_notes_action(
-        class_name=class_name,
-        action="created_subject",
-        target_type="subject",
-        target_name=name,
-        performed_by=user.id,
-        details={"academic_year": academic_year, "semester": semester, "subject_id": subject.id}
-    )
+    for target_cls in newly_created_classes:
+        subj = created_subjects[target_cls]
+        _log_notes_action(
+            class_name=target_cls,
+            action="created_subject",
+            target_type="subject",
+            target_name=name,
+            performed_by=user.id,
+            details={"academic_year": academic_year, "semester": semester, "subject_id": subj.id, "synced_from": class_name}
+        )
 
-    return jsonify({"subject": _serialize_subject(subject)})
+    return jsonify({
+        "subject": _serialize_subject(created_subjects[class_name]),
+        "synced_classes": sibling_classes,
+    })
 
 @notes_bp.route("/<class_name>/notes/subjects/<int:subject_id>", methods=["PATCH"])
 @require_auth
@@ -407,6 +453,7 @@ def edit_subject(class_name, subject_id):
     academic_year = data.get("academic_year", "").strip()
     semester = data.get("semester")
 
+    siblings = _find_sibling_subjects(subject)
     changes = {}
 
     if semester is not None:
@@ -448,6 +495,19 @@ def edit_subject(class_name, subject_id):
         changes["new_academic_year"] = academic_year
         subject.academic_year = academic_year
 
+    for sib in siblings:
+        conflict = Subject.query.filter(
+            Subject.class_name == sib.class_name,
+            Subject.name == subject.name,
+            Subject.academic_year == subject.academic_year,
+            Subject.semester == subject.semester,
+            Subject.id != sib.id
+        ).first()
+        if not conflict:
+            sib.name = subject.name
+            sib.academic_year = subject.academic_year
+            sib.semester = subject.semester
+
     db.session.commit()
 
     _log_notes_action(
@@ -473,28 +533,40 @@ def delete_subject(class_name, subject_id):
     if not _can_modify_resource(user, class_name, subject.created_by):
         return jsonify({"error": "Unauthorized to delete this subject"}), 403
 
-    # Clean up Cloudinary files for all files in this subject's units
-    for unit in subject.units.all():
-        for f in unit.files.all():
-            if f.cloudinary_public_id:
-                try:
-                    res_type = "raw" if f.file_type.lower() in ["ppt", "pptx", "doc", "docx"] else "image"
-                    delete_file(f.cloudinary_public_id, resource_type=res_type)
-                except Exception as e:
-                    print(f"Failed to delete file from Cloudinary: {e}")
+    subjects_to_delete = [subject] + [
+        sib for sib in _find_sibling_subjects(subject)
+        if getattr(g, "auth_method", None) == "api_key"
+        or user.role == UserRole.HOD
+        or user.id == sib.created_by
+        or _is_class_incharge(user, sib.class_name)
+    ]
 
-    subject_name = subject.name
-    db.session.delete(subject)
+    deleted_logs = []
+    for target_subj in subjects_to_delete:
+        # Clean up Cloudinary files for all files in this subject's units
+        for unit in target_subj.units.all():
+            for f in unit.files.all():
+                if f.cloudinary_public_id:
+                    try:
+                        res_type = "raw" if f.file_type.lower() in ["ppt", "pptx", "doc", "docx"] else "image"
+                        delete_file(f.cloudinary_public_id, resource_type=res_type)
+                    except Exception as e:
+                        print(f"Failed to delete file from Cloudinary: {e}")
+
+        deleted_logs.append((target_subj.class_name, target_subj.name, target_subj.id))
+        db.session.delete(target_subj)
+
     db.session.commit()
 
-    _log_notes_action(
-        class_name=class_name,
-        action="deleted_subject",
-        target_type="subject",
-        target_name=subject_name,
-        performed_by=user.id,
-        details={"subject_id": subject_id}
-    )
+    for log_cls, log_name, log_id in deleted_logs:
+        _log_notes_action(
+            class_name=log_cls,
+            action="deleted_subject",
+            target_type="subject",
+            target_name=log_name,
+            performed_by=user.id,
+            details={"subject_id": log_id}
+        )
 
     return jsonify({"ok": True})
 
@@ -510,7 +582,10 @@ def archive_subject_route(class_name, subject_id):
     if not _can_modify_resource(user, class_name, subject.created_by):
         return jsonify({"error": "Unauthorized to archive this subject"}), 403
 
+    siblings = _find_sibling_subjects(subject)
     subject.is_archived = True
+    for sib in siblings:
+        sib.is_archived = True
     db.session.commit()
 
     _log_notes_action(
@@ -536,7 +611,10 @@ def unarchive_subject_route(class_name, subject_id):
     if not _can_modify_resource(user, class_name, subject.created_by):
         return jsonify({"error": "Unauthorized to unarchive this subject"}), 403
 
+    siblings = _find_sibling_subjects(subject)
     subject.is_archived = False
+    for sib in siblings:
+        sib.is_archived = False
     db.session.commit()
 
     _log_notes_action(

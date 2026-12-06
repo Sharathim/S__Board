@@ -55,6 +55,8 @@ export function CreateSubjectModal({
   toast,
   initialClass = "",
   initialSemester = 1,
+  yearLabel = "",
+  hasMultipleSections = false,
 }) {
   const [selectedClass, setSelectedClass] = useState(initialClass || "");
   const [subjectName, setSubjectName] = useState("");
@@ -71,7 +73,8 @@ export function CreateSubjectModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedClass) {
+    const targetCls = selectedClass || targetClasses[0] || "";
+    if (!targetCls) {
       toast.add("Please select a class section", "error");
       return;
     }
@@ -82,12 +85,16 @@ export function CreateSubjectModal({
 
     setSaving(true);
     try {
-      await createSubject(selectedClass, {
+      await createSubject(targetCls, {
         name: subjectName.trim(),
         academic_year: CURRENT_ACADEMIC_YEAR,
         semester: Number(semester) || 1,
       });
-      toast.add(`Subject "${subjectName.trim()}" created in ${selectedClass.replace("_", " ")}`);
+      toast.add(
+        yearLabel
+          ? `Subject "${subjectName.trim()}" created for ${yearLabel}${hasMultipleSections ? " (Section A & B)" : ""}`
+          : `Subject "${subjectName.trim()}" created in ${targetCls.replace("_", " ")}`
+      );
       onSuccess();
       onClose();
     } catch (err) {
@@ -100,21 +107,40 @@ export function CreateSubjectModal({
   return (
     <Modal open={open} onClose={onClose} title="Add New Subject" size="sm">
       <form onSubmit={handleSubmit} className="space-y-4 py-1">
-        <div>
-          <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-            Class Section
-          </label>
-          <select
-            className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37]"
-            value={selectedClass}
-            onChange={e => setSelectedClass(e.target.value)}
-          >
-            <option value="">Select class...</option>
-            {targetClasses.map(c => (
-              <option key={c} value={c}>{c.replace("_", " ")}</option>
-            ))}
-          </select>
-        </div>
+        {yearLabel ? (
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#F4EFE2]/70 border border-[#E5DEC9] flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-bold text-[#6B7E70] uppercase tracking-wider">
+                Academic Year Scope
+              </p>
+              <p className="text-xs font-extrabold text-[#142318] mt-0.5">
+                {yearLabel}
+                {hasMultipleSections ? " · Shared across Section A & B" : ""}
+              </p>
+            </div>
+            {hasMultipleSections && (
+              <span className="px-2 py-0.5 rounded-lg bg-[#E7F6E3] text-[#196D29] text-[10.5px] font-extrabold shrink-0">
+                Both Sections
+              </span>
+            )}
+          </div>
+        ) : (
+          <div>
+            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+              Class Section
+            </label>
+            <select
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37]"
+              value={selectedClass}
+              onChange={e => setSelectedClass(e.target.value)}
+            >
+              <option value="">Select class...</option>
+              {targetClasses.map(c => (
+                <option key={c} value={c}>{c.replace("_", " ")}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div>
           <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
