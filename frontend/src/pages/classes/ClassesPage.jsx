@@ -1,8 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { usePageTransition } from "../../context/TransitionContext";
-import { listClasses, toggleStudentRegistration, assignIncharge } from "../../api/classes";
-import { listFaculty } from "../../api/faculty";
+import { listClasses, toggleStudentRegistration } from "../../api/classes";
 import { useAuth } from "../../context/AuthContext";
 import { Spinner } from "../../components/ui/Spinner";
 import { Avatar } from "../../components/ui/Avatar";
@@ -18,13 +17,11 @@ import {
 } from "../../api/forum";
 import {
   Users, Crown,
-  X, BookOpen,
-  LayoutGrid, List,
+  X,
   Plus, Search, Trash2, AlertCircle, CheckCircle2, Lock
 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { DesktopClassroomHallway } from "./components/ClassroomHallway";
-import { AssignInchargeModal } from "./components/AssignInchargeModal";
 
 // ─── Class display metadata & Theme Palettes (Terracotta Orange Theme) ───────
 const CLASS_META = {
@@ -56,8 +53,6 @@ export default function ClassesPage() {
   const queryClient = useQueryClient();
   const { navigateWithTransition } = usePageTransition();
 
-  const [inchargeModal, setInchargeModal] = useState(null);
-  const [viewMode, setViewMode] = useState("grid"); // Default to Grid view on desktop
   const [restrictedMessage, setRestrictedMessage] = useState("");
 
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -78,12 +73,6 @@ export default function ClassesPage() {
     queryFn: () => listClasses().then((r) => r.data),
   });
 
-  const { data: facultyData } = useQuery({
-    queryKey: ["faculty"],
-    queryFn: () => listFaculty().then((r) => r.data.faculty),
-    enabled: isHOD,
-  });
-
   const { data: forumMembers } = useQuery({
     queryKey: ["forum-members"],
     queryFn: () => listForumMembers().then((r) => r.data.members),
@@ -92,15 +81,6 @@ export default function ClassesPage() {
   const toggleRegMutation = useMutation({
     mutationFn: toggleStudentRegistration,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["classes"] }),
-  });
-
-  const assignInchargeMutation = useMutation({
-    mutationFn: ({ className, facultyId }) => assignIncharge(className, facultyId),
-    onSuccess: () => {
-      setInchargeModal(null);
-      queryClient.invalidateQueries({ queryKey: ["classes"] });
-      queryClient.invalidateQueries({ queryKey: ["faculty"] });
-    },
   });
 
   const removeMutation = useMutation({
@@ -165,8 +145,6 @@ export default function ClassesPage() {
 
   const classes = raw?.classes || [];
   const regOpen = raw?.student_registration_open || false;
-  const facultyList = facultyData || [];
-  const eligibleFaculty = facultyList.filter((f) => !f.class_incharge_of);
 
   const ownClassName =
     studentRegisteredClass || classes.find((c) => c.can_view_details)?.class_name || "";
@@ -265,145 +243,19 @@ export default function ClassesPage() {
               />
             </div>
           )}
-
-          {/* Desktop View Switchers */}
-          <div className="hidden md:flex items-center gap-1 p-1 rounded-full bg-white border border-[#E6ECE3] shadow-[0_2px_10px_rgba(20,40,25,0.04)] h-9 shrink-0">
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`p-1.5 rounded-full transition-all cursor-pointer ${
-                viewMode === "grid"
-                  ? "bg-[#FFF3EE] text-[#F05A2B]"
-                  : "text-[#6D7C70] hover:text-[#142619]"
-              }`}
-              title="Hallway View"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => setViewMode("list")}
-              className={`p-1.5 rounded-full transition-all cursor-pointer ${
-                viewMode === "list"
-                  ? "bg-[#FFF3EE] text-[#F05A2B]"
-                  : "text-[#6D7C70] hover:text-[#142619]"
-              }`}
-              title="List View"
-            >
-              <List className="w-3.5 h-3.5" />
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* ─── DESKTOP HALLWAY DOORS VIEW OR LIST VIEW ─── */}
+      {/* ─── DESKTOP HALLWAY DOORS VIEW ─── */}
       <div className="block">
-        {viewMode !== "list" ? (
-          <DesktopClassroomHallway
-            ugList={ugList}
-            pgList={pgList}
-            classMeta={CLASS_META}
-            onNavigate={navigateWithTransition}
-            onRestrictedClick={handleRestrictedClassClick}
-          />
-        ) : (
-          /* List View */
-          <div className="bg-white rounded-2xl border border-[#DCE8CE] shadow-[0_6px_20px_-10px_rgba(20,48,26,0.08)] overflow-hidden">
-            <div className="hidden lg:grid grid-cols-[minmax(180px,1.5fr)_1fr_1.5fr_1fr_140px] gap-4 px-6 py-3 text-[10px] font-bold text-[#7A8C7D] uppercase tracking-wider border-b border-[#E7EFE0] bg-[#F8FBF4]">
-              <span>Class Name</span>
-              <span>Level</span>
-              <span>Class Incharge</span>
-              <span className="text-center">Students</span>
-              <span className="text-right">Action</span>
-            </div>
-            <div className="divide-y divide-[#EEF4E7]">
-              {classes.map((c) => {
-                const meta = CLASS_META[c.class_name];
-                const hasIncharge = !!c.incharge;
-                return (
-                  <div
-                    key={c.class_name}
-                    onClick={() =>
-                      c.can_view_details
-                        ? navigateWithTransition(`/classes/${c.class_name}`, meta?.label || c.class_name, BookOpen)
-                        : handleRestrictedClassClick(c, meta)
-                    }
-                    className={`group grid grid-cols-1 lg:grid-cols-[minmax(180px,1.5fr)_1fr_1.5fr_1fr_140px] gap-4 items-center px-6 py-4 hover:bg-[#FAFDF7] transition-all ${
-                      c.can_view_details ? "cursor-pointer" : "cursor-not-allowed opacity-80"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF8365] to-[#F05A2B] flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-sm shadow-orange-500/20">
-                        {meta?.short || c.class_name}
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-sm font-bold text-[#17241B] group-hover:text-[#F05A2B] transition-colors block">
-                          {meta?.label || c.class_name}
-                        </span>
-                        <span className="text-[11px] font-medium text-[#647769] lg:hidden">
-                          {meta?.level === "UG" ? "Undergraduate" : "Postgraduate"} · Year {meta?.year || 1}
-                        </span>
-                      </div>
-                    </div>
-
-                    <span className="hidden lg:inline text-xs text-[#5B6B5E] font-medium">
-                      {meta?.level === "UG" ? "Undergraduate" : "Postgraduate"} · Year {meta?.year || 1}
-                    </span>
-
-                    <div className="flex items-center gap-2">
-                      {hasIncharge ? (
-                        <>
-                          <Avatar src={c.incharge.profile_picture} name={c.incharge.name} size="sm" className="w-6.5 h-6.5 ring-2 ring-[#F05A2B]/15 shrink-0" />
-                          <span className="text-xs font-bold text-[#17241B] truncate">{c.incharge.name}</span>
-                        </>
-                      ) : (
-                        <span className="text-xs text-[#8B9B8E] italic">Not Assigned</span>
-                      )}
-                    </div>
-
-                    <span className="text-xs font-bold text-[#2B4232] lg:text-center">
-                      {c.student_count ?? 0} {c.student_count === 1 ? "Student" : "Students"}
-                    </span>
-
-                    <div className="lg:text-right" onClick={(e) => e.stopPropagation()}>
-                      {isHOD ? (
-                        <button
-                          onClick={() => setInchargeModal(c.class_name)}
-                          className="text-xs font-bold text-[#F05A2B] hover:text-[#D84A1E] bg-[#FFF5F2] hover:bg-[#FFEBE4] px-3 py-1.5 rounded-lg border border-orange-200/70 transition-all active:scale-95 cursor-pointer"
-                        >
-                          {hasIncharge ? "Change Incharge" : "Assign Incharge"}
-                        </button>
-                      ) : c.can_view_details ? (
-                        <button
-                          type="button"
-                          onClick={() => navigateWithTransition(`/classes/${c.class_name}`, meta?.label || c.class_name, BookOpen)}
-                          className="text-xs font-bold text-[#196D29] hover:underline cursor-pointer"
-                        >
-                          Open →
-                        </button>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B9B8E]">
-                          <Lock className="w-3.5 h-3.5" />
-                          Locked
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <DesktopClassroomHallway
+          ugList={ugList}
+          pgList={pgList}
+          classMeta={CLASS_META}
+          onNavigate={navigateWithTransition}
+          onRestrictedClick={handleRestrictedClassClick}
+        />
       </div>
-
-      {/* ── Assign Incharge Modal ── */}
-      <AssignInchargeModal
-        className={inchargeModal}
-        classLabel={CLASS_META[inchargeModal]?.label}
-        currentIncharge={classes.find((c) => c.class_name === inchargeModal)?.incharge}
-        eligibleFaculty={eligibleFaculty}
-        onAssign={(payload) => assignInchargeMutation.mutate(payload)}
-        onClose={() => setInchargeModal(null)}
-        isPending={assignInchargeMutation.isPending}
-      />
 
       {/* Toast Notifications */}
       {successMessage && (
