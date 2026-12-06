@@ -16,6 +16,7 @@ import { OpenGreenBookLogo } from "../../../pages/notes/components/StudyLibraryS
 import {
   ALL_PG_CLASSES,
   ALL_UG_CLASSES,
+  computeYearStats,
   getStudentLevel,
   getStudentSection,
 } from "../../../pages/notes/notesMeta";
@@ -395,25 +396,7 @@ export default function MobileFacultyNotesPage() {
     return !book.classes.some((c) => targetClasses.includes(c));
   };
 
-  const yearStats = useMemo(() => {
-    const groups = {
-      UG_Y1: ["UG_1A", "UG_1B"],
-      UG_Y2: ["UG_2A", "UG_2B"],
-      UG_Y3: ["UG_3A", "UG_3B"],
-      PG_Y1: ["PG_1A"],
-      PG_Y2: ["PG_2A"],
-    };
-
-    const result = {};
-    Object.entries(groups).forEach(([key, groupClasses]) => {
-      const matching = allSubjects.filter(s => groupClasses.includes(s.class_name));
-      result[key] = {
-        oddCount: matching.filter(s => Number(s.semester || 1) === 1).length,
-        evenCount: matching.filter(s => Number(s.semester) === 2).length,
-      };
-    });
-    return result;
-  }, [allSubjects]);
+  const yearStats = useMemo(() => computeYearStats(allSubjects), [allSubjects]);
 
   const ugBooks = [
     { key: "UG_Y1", title: "1st Year", themeKey: "ug1", classes: ["UG_1A", "UG_1B"] },

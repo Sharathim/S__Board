@@ -18,6 +18,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import {
   ALL_PG_CLASSES,
   ALL_UG_CLASSES,
+  computeYearStats,
   getStudentLevel,
   getStudentSection,
 } from "./notesMeta";
@@ -92,25 +93,9 @@ export default function FacultyNotesPage() {
     return !book.classes.some((c) => targetClasses.includes(c));
   };
 
-  // Compute Odd/Even subject counts for each of the 5 Year Books
-  const yearStats = useMemo(() => {
-    const groups = {
-      UG_Y1: ["UG_1A", "UG_1B"],
-      UG_Y2: ["UG_2A", "UG_2B"],
-      UG_Y3: ["UG_3A", "UG_3B"],
-      PG_Y1: ["PG_1A"],
-      PG_Y2: ["PG_2A"],
-    };
-
-    const result = {};
-    Object.entries(groups).forEach(([key, groupClasses]) => {
-      const matchingSubjects = allSubjects.filter(s => groupClasses.includes(s.class_name));
-      const oddCount = matchingSubjects.filter(s => Number(s.semester || 1) === 1).length;
-      const evenCount = matchingSubjects.filter(s => Number(s.semester) === 2).length;
-      result[key] = { oddCount, evenCount };
-    });
-    return result;
-  }, [allSubjects]);
+  // Compute unique Odd/Even subject counts for each of the 5 Year Books
+  // (deduplicating shared subjects mirrored across Section A & Section B)
+  const yearStats = useMemo(() => computeYearStats(allSubjects), [allSubjects]);
 
   useEffect(() => {
     if (pageRef.current) {

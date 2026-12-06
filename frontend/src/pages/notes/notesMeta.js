@@ -60,6 +60,31 @@ export function resolveYearClassesForUser({ yearMeta, isHOD, isStudent, studentC
   return yearMeta.classes.filter((c) => targetClasses.includes(c));
 }
 
+export function computeYearStats(allSubjects = []) {
+  const result = {};
+  Object.values(STUDY_YEARS).forEach((yearMeta) => {
+    const oddKeys = new Set();
+    const evenKeys = new Set();
+
+    allSubjects.forEach((s) => {
+      if (!yearMeta.classes.includes(s.class_name)) return;
+      const sem = Number(s.semester || 1) === 2 ? 2 : 1;
+      const dedupeKey = `${(s.academic_year || "").trim().toLowerCase()}::${(s.name || "").trim().toLowerCase()}`;
+      if (sem === 2) {
+        evenKeys.add(dedupeKey);
+      } else {
+        oddKeys.add(dedupeKey);
+      }
+    });
+
+    result[yearMeta.key] = {
+      oddCount: oddKeys.size,
+      evenCount: evenKeys.size,
+    };
+  });
+  return result;
+}
+
 export const STUDY_YEARS = {
   UG_Y1: { key: "UG_Y1", level: "Undergraduate", title: "1st Year", classes: ["UG_1A", "UG_1B"], themeKey: "ug1" },
   UG_Y2: { key: "UG_Y2", level: "Undergraduate", title: "2nd Year", classes: ["UG_2A", "UG_2B"], themeKey: "ug2" },
