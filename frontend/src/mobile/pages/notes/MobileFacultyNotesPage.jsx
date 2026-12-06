@@ -390,6 +390,10 @@ export default function MobileFacultyNotesPage() {
   const showPgShelf = isHOD || isStudent || pgTargetClasses.length > 0 || ugTargetClasses.length === 0;
   const ugLocked = isStudent && studentLevel === "PG";
   const pgLocked = isStudent && studentLevel === "UG";
+  const isBookLocked = (book) => {
+    if (isHOD || isStudent || isLoading) return false;
+    return !book.classes.some((c) => targetClasses.includes(c));
+  };
 
   const yearStats = useMemo(() => {
     const groups = {
@@ -589,6 +593,7 @@ export default function MobileFacultyNotesPage() {
               <div className="space-y-2.5">
                 {ugBooks.map((book) => {
                   const s = yearStats[book.key] || { oddCount: 0, evenCount: 0 };
+                  const bookLocked = ugLocked || isBookLocked(book);
                   return (
                     <MobileHorizontalYearBook
                       key={book.key}
@@ -596,8 +601,15 @@ export default function MobileFacultyNotesPage() {
                       themeKey={book.themeKey}
                       oddCount={s.oddCount}
                       evenCount={s.evenCount}
-                      locked={ugLocked}
-                      onLockedClick={() => toast.add("Undergraduate notes are restricted to UG students", "error")}
+                      locked={bookLocked}
+                      onLockedClick={() =>
+                        toast.add(
+                          isStudent
+                            ? "Undergraduate notes are restricted to UG students"
+                            : `You are not assigned to any classes in ${book.title}`,
+                          "error"
+                        )
+                      }
                       onOpenSemester={(sem) => navigate(`/notes/${book.key}/${sem}`)}
                     />
                   );
@@ -630,6 +642,7 @@ export default function MobileFacultyNotesPage() {
               <div className="space-y-2.5">
                 {pgBooks.map((book) => {
                   const s = yearStats[book.key] || { oddCount: 0, evenCount: 0 };
+                  const bookLocked = pgLocked || isBookLocked(book);
                   return (
                     <MobileHorizontalYearBook
                       key={book.key}
@@ -637,8 +650,15 @@ export default function MobileFacultyNotesPage() {
                       themeKey={book.themeKey}
                       oddCount={s.oddCount}
                       evenCount={s.evenCount}
-                      locked={pgLocked}
-                      onLockedClick={() => toast.add("Postgraduate notes are restricted to PG students", "error")}
+                      locked={bookLocked}
+                      onLockedClick={() =>
+                        toast.add(
+                          isStudent
+                            ? "Postgraduate notes are restricted to PG students"
+                            : `You are not assigned to any classes in ${book.title}`,
+                          "error"
+                        )
+                      }
                       onOpenSemester={(sem) => navigate(`/notes/${book.key}/${sem}`)}
                     />
                   );

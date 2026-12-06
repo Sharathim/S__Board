@@ -87,6 +87,10 @@ export default function FacultyNotesPage() {
   const showPgShelf = isHOD || isStudent || pgFilterPills.length > 0 || ugFilterPills.length === 0;
   const ugLocked = isStudent && studentLevel === "PG";
   const pgLocked = isStudent && studentLevel === "UG";
+  const isBookLocked = (book) => {
+    if (isHOD || isStudent || isLoading) return false;
+    return !book.classes.some((c) => targetClasses.includes(c));
+  };
 
   // Compute Odd/Even subject counts for each of the 5 Year Books
   const yearStats = useMemo(() => {
@@ -270,7 +274,7 @@ export default function FacultyNotesPage() {
                   placeholder="Search subjects, notes or files..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full h-9 pl-9 pr-8 rounded-full border border-[#E5DEC9] bg-white/95 text-[#15241A] placeholder:text-[#88988B] text-xs font-medium shadow-[0_3px_12px_-6px_rgba(80,60,20,0.18)] focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
+                  className="w-full h-9 pl-10 pr-8 rounded-full border border-[#E5DEC9] bg-white/95 text-[#15241A] placeholder:text-[#88988B] text-xs font-medium shadow-[0_3px_12px_-6px_rgba(80,60,20,0.18)] focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
                 />
                 {searchQuery && (
                   <button
@@ -368,10 +372,13 @@ export default function FacultyNotesPage() {
               showPgShelf={showPgShelf}
               ugLocked={ugLocked}
               pgLocked={pgLocked}
+              isBookLocked={isBookLocked}
               studentSection={studentSection}
-              onLockedClick={(levelLabel) =>
+              onLockedClick={(label) =>
                 toast.add(
-                  `${levelLabel} notes are restricted to ${levelLabel === "Postgraduate" ? "PG" : "UG"} students`,
+                  isStudent
+                    ? `${label} notes are restricted to ${label === "Postgraduate" ? "PG" : "UG"} students`
+                    : `You are not assigned to any classes in ${label}`,
                   "error"
                 )
               }

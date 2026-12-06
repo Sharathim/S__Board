@@ -2,9 +2,8 @@ import { useState, useMemo, useEffect } from "react";
 import { useParams, useNavigate, Navigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  FileText, Search, X, ChevronRight, LayoutGrid, GraduationCap,
-  Plus, FolderOpen, Folder, Trash2, AlertCircle, Eye, Download,
-  Clock, BookOpen, Loader2, Users, Layers, Calendar, ArrowLeftRight
+  FileText, Search, X, ChevronRight, Plus, FolderOpen,
+  Trash2, AlertCircle, Loader2, Users, ArrowLeftRight, Home
 } from "lucide-react";
 import { getAllNotes, deleteFile, deleteSubject, deleteUnit } from "../../../api/notes";
 import { useAuth } from "../../../context/AuthContext";
@@ -13,7 +12,6 @@ import MobileFAB from "../../components/MobileFAB";
 import {
   STUDY_YEARS,
   getSubjectTheme,
-  getFileTypeDetails,
   getStudentLevel,
   resolveYearClassesForUser,
 } from "../../../pages/notes/notesMeta";
@@ -26,91 +24,70 @@ import {
   FilePreviewSheet,
 } from "./MobileNotesShared";
 
-function sortUnitsNaturally(units = []) {
-  return [...units].sort((a, b) =>
-    (a.name || "").localeCompare(b.name || "", undefined, { numeric: true, sensitivity: "base" })
-  );
-}
-
 function MobileSubjectTile({ subject, index, canDelete, onOpen, onDelete }) {
   const theme = getSubjectTheme(subject.name, index);
   const Icon = theme.Icon;
-  const sortedUnits = useMemo(() => sortUnitsNaturally(subject.units || []), [subject.units]);
-  const totalFiles = sortedUnits.reduce((acc, u) => acc + (u.files?.length || 0), 0);
-  const visibleUnits = sortedUnits.slice(0, 3);
-  const extraCount = Math.max(0, sortedUnits.length - 3);
+  const unitCount = subject.units?.length || 0;
+  const totalFiles = (subject.units || []).reduce((acc, u) => acc + (u.files?.length || 0), 0);
 
   return (
     <div
-      onClick={() => onOpen(subject, sortedUnits[0]?.name || "Unit 1")}
-      className="mobile-tappable relative overflow-hidden bg-white border border-[#EAE5D7] rounded-2xl p-3.5 shadow-[0_6px_16px_-10px_rgba(25,45,25,0.12)] active:scale-[0.985] transition-all flex flex-col gap-2.5 cursor-pointer"
+      onClick={() => onOpen(subject)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(subject);
+        }
+      }}
+      className="mobile-tappable group relative overflow-hidden bg-white border border-[#EAE5D7] rounded-2xl px-3.5 py-3.5 shadow-[0_6px_16px_-10px_rgba(25,45,25,0.12)] active:scale-[0.985] transition-all flex items-center justify-between gap-3 cursor-pointer"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className={`w-10 h-10 rounded-xl ${theme.iconBg} ${theme.iconColor} flex items-center justify-center shrink-0`}>
-            <Icon className="w-5 h-5 stroke-[1.9]" />
-          </div>
+      {/* Pastel Curved Wave Along Bottom-Right */}
+      <svg
+        viewBox="0 0 220 46"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute bottom-0 right-0 w-[72%] h-9 opacity-70"
+      >
+        <path
+          d="M0,46 C55,44 92,18 148,22 C182,24 202,8 220,0 L220,46 Z"
+          fill={theme.waveColor}
+        />
+      </svg>
 
-          <div className="min-w-0 flex-1">
-            <h3 className="text-[14px] font-extrabold text-[#142318] truncate">
-              {subject.name}
-            </h3>
-            <p className="text-[11px] font-semibold text-[#5E6F63] mt-0.5 truncate">
-              {sortedUnits.length} {sortedUnits.length === 1 ? "Unit" : "Units"} · {totalFiles} {totalFiles === 1 ? "File" : "Files"}
-            </p>
-          </div>
+      <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
+        <div className={`w-10 h-10 rounded-xl ${theme.iconBg} ${theme.iconColor} flex items-center justify-center shrink-0`}>
+          <Icon className="w-5 h-5 stroke-[2]" />
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
-          {canDelete && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(subject);
-              }}
-              className="w-7 h-7 rounded-full flex items-center justify-center text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
-              title="Delete Subject"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          )}
-          <span className="w-7 h-7 rounded-full flex items-center justify-center text-[#5E6F63]">
-            <ChevronRight className="w-4 h-4" />
-          </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[14.5px] font-extrabold text-[#142318] leading-snug line-clamp-2">
+            {subject.name}
+          </h3>
+          <p className="text-[11.5px] font-semibold text-[#5E6F63] mt-0.5 truncate">
+            {unitCount} {unitCount === 1 ? "Unit" : "Units"} &bull; {totalFiles} {totalFiles === 1 ? "File" : "Files"}
+          </p>
         </div>
       </div>
 
-      {/* Interactive Unit Chips */}
-      <div className="flex items-center gap-1.5 flex-wrap">
-        {visibleUnits.length > 0 ? (
-          <>
-            {visibleUnits.map((unit) => (
-              <button
-                key={unit.id}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpen(subject, unit.name);
-                }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#F4FAF2] border border-[#DCECD5] text-[#1D5E29] text-[10.5px] font-bold"
-              >
-                <Folder className="w-2.5 h-2.5 shrink-0" />
-                <span>{unit.name}</span>
-              </button>
-            ))}
-            {extraCount > 0 && (
-              <span className="px-2 py-0.5 rounded-lg bg-[#E4F4DF] text-[#176426] text-[10.5px] font-extrabold">
-                +{extraCount}
-              </span>
-            )}
-          </>
-        ) : (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FAF8F2] border border-[#EAE5D7] text-[#839487] text-[10.5px] font-semibold">
-            <FolderOpen className="w-2.5 h-2.5 shrink-0" />
-            No units yet
-          </span>
+      <div className="relative z-10 flex items-center gap-1 shrink-0">
+        {canDelete && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(subject);
+            }}
+            className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+            title="Delete Subject"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
         )}
+        <span className="w-7 h-7 rounded-full border border-[#E2E7DF] bg-white/90 flex items-center justify-center text-[#5E6F63]">
+          <ChevronRight className="w-3.5 h-3.5" />
+        </span>
       </div>
     </div>
   );
@@ -126,11 +103,9 @@ export default function MobileSemesterNotesPage() {
   const yearMeta = STUDY_YEARS[yearKey];
   const activeSemester = semParam === "2" || semParam === "even" ? 2 : 1;
 
-  const [activeTab, setActiveTab] = useState("subjects"); // subjects | units | files
   const [selectedSection, setSelectedSection] = useState("");
-  const [sortBy, setSortBy] = useState("name"); // name | files | units | recent
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSubjectState, setSelectedSubjectState] = useState(null); // { id, unitName }
+  const [selectedSubjectId, setSelectedSubjectId] = useState(null);
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadPreset, setUploadPreset] = useState({ className: "", semester: activeSemester, subjectId: "" });
@@ -185,91 +160,35 @@ export default function MobileSemesterNotesPage() {
     [classes]
   );
 
-  const activeClassSubjectsRaw = useMemo(() => {
+  const activeClassSubjects = useMemo(() => {
     if (!activeClassName) return [];
     const clsObj = classes.find(c => c.class_name === activeClassName);
-    return (clsObj?.subjects || []).filter(
-      s => Number(s.semester || 1) === activeSemester
-    );
+    return (clsObj?.subjects || [])
+      .filter(s => Number(s.semester || 1) === activeSemester)
+      .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   }, [classes, activeClassName, activeSemester]);
-
-  const heroMetrics = useMemo(() => {
-    let totalFiles = 0;
-    const contributors = new Set();
-
-    activeClassSubjectsRaw.forEach((subj) => {
-      if (subj.created_by?.name) contributors.add(subj.created_by.name);
-      (subj.units || []).forEach((unit) => {
-        (unit.files || []).forEach((file) => {
-          totalFiles += 1;
-          if (file.uploaded_by?.name) contributors.add(file.uploaded_by.name);
-        });
-      });
-    });
-
-    return {
-      subjectsCount: activeClassSubjectsRaw.length,
-      filesCount: totalFiles,
-      contributorsCount: contributors.size,
-    };
-  }, [activeClassSubjectsRaw]);
 
   const visibleSubjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const filtered = !q
-      ? activeClassSubjectsRaw
-      : activeClassSubjectsRaw.filter(s =>
-          s.name.toLowerCase().includes(q) ||
-          (s.created_by?.name || "").toLowerCase().includes(q) ||
-          s.units.some(u => u.name.toLowerCase().includes(q)) ||
-          s.units.some(u => u.files.some(f => f.file_name.toLowerCase().includes(q)))
-        );
-
-    const getFileCount = (s) => (s.units || []).reduce((acc, u) => acc + (u.files?.length || 0), 0);
-    const getLatestTs = (s) => {
-      let maxTs = new Date(s.created_at || 0).getTime();
-      (s.units || []).forEach((u) => {
-        (u.files || []).forEach((f) => {
-          const ts = new Date(f.created_at || 0).getTime();
-          if (ts > maxTs) maxTs = ts;
-        });
-      });
-      return maxTs;
-    };
-
-    return [...filtered].sort((a, b) => {
-      if (sortBy === "files") return getFileCount(b) - getFileCount(a) || a.name.localeCompare(b.name);
-      if (sortBy === "units") return (b.units?.length || 0) - (a.units?.length || 0) || a.name.localeCompare(b.name);
-      if (sortBy === "recent") return getLatestTs(b) - getLatestTs(a);
-      return (a.name || "").localeCompare(b.name || "");
-    });
-  }, [activeClassSubjectsRaw, searchQuery, sortBy]);
-
-  const classFiles = useMemo(() => {
-    const items = [];
-    visibleSubjects.forEach(subj => {
-      (subj.units || []).forEach(unit => {
-        (unit.files || []).forEach(file => {
-          items.push({
-            ...file,
-            className: activeClassName,
-            subjectId: subj.id,
-            subjectName: subj.name,
-            unitId: unit.id,
-            unitName: unit.name,
-          });
-        });
-      });
-    });
-    return items.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-  }, [visibleSubjects, activeClassName]);
+    if (!q) return activeClassSubjects;
+    return activeClassSubjects.filter(s =>
+      s.name.toLowerCase().includes(q) ||
+      (s.created_by?.name || "").toLowerCase().includes(q) ||
+      s.units.some(u => u.name.toLowerCase().includes(q)) ||
+      s.units.some(u => u.files.some(f => f.file_name.toLowerCase().includes(q)))
+    );
+  }, [activeClassSubjects, searchQuery]);
 
   const activeSubjectSheetObj = useMemo(() => {
-    if (!selectedSubjectState?.id) return null;
-    return allSubjects.find(s => s.id === selectedSubjectState.id) || null;
-  }, [allSubjects, selectedSubjectState]);
+    if (!selectedSubjectId) return null;
+    return allSubjects.find(s => s.id === selectedSubjectId) || null;
+  }, [allSubjects, selectedSubjectId]);
 
   if (!yearMeta || (isStudent && studentLevel && yearLevel !== studentLevel)) {
+    return <Navigate to="/notes" replace />;
+  }
+
+  if (!isLoading && !isHOD && !isStudent && yearClasses.length === 0) {
     return <Navigate to="/notes" replace />;
   }
 
@@ -286,7 +205,7 @@ export default function MobileSemesterNotesPage() {
       const { type, id, className, subjectId, unitId } = confirmDelete;
       if (type === "subject") {
         await deleteSubject(className, id);
-        if (selectedSubjectState?.id === id) setSelectedSubjectState(null);
+        if (selectedSubjectId === id) setSelectedSubjectId(null);
       } else if (type === "unit") {
         await deleteUnit(className, subjectId, id);
       } else if (type === "file") {
@@ -328,15 +247,36 @@ export default function MobileSemesterNotesPage() {
     >
       <MobileToastStack toasts={toast.toasts} />
 
-      {/* ── Breadcrumb & Title Header ── */}
+      {/* ── Header & Search ── */}
       <header className="space-y-2.5">
-        <div className="flex items-center gap-1 text-[11px] overflow-x-auto mobile-hide-scrollbar">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/notes")}
-            className="text-[#5C6D60] font-semibold shrink-0"
+            className="w-10 h-10 rounded-full bg-[#DCF5D0] border border-[#C0E8B0] flex items-center justify-center text-[#1B842D] shrink-0"
+            title="Back to Study Library"
           >
-            Notes &amp; Docs
+            <FileText className="w-5 h-5 stroke-[2]" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-[19px] font-extrabold text-[#142318] tracking-tight leading-tight truncate">
+              Notes &amp; Docs
+            </h1>
+            <p className="text-[11px] text-[#5E6F63] font-medium mt-0.5 truncate">
+              Organized by year, semester, and subject.
+            </p>
+          </div>
+        </div>
+
+        {/* Breadcrumb */}
+        <div className="flex items-center gap-1.5 text-[11px] overflow-x-auto mobile-hide-scrollbar">
+          <button
+            type="button"
+            onClick={() => navigate("/notes")}
+            className="text-[#5C6D60] shrink-0"
+            aria-label="Notes & Docs Home"
+          >
+            <Home className="w-3.5 h-3.5" />
           </button>
           <ChevronRight className="w-3 h-3 text-[#9FAE9F] shrink-0" />
           <button
@@ -352,29 +292,10 @@ export default function MobileSemesterNotesPage() {
           <button
             type="button"
             onClick={() => navigate(`/notes/${yearMeta.key}/${activeSemester === 1 ? 2 : 1}`, { replace: true })}
-            className="text-[#197229] font-extrabold shrink-0"
+            className="px-2 py-0.5 rounded-full bg-[#DCF5D0] text-[#156925] font-extrabold shrink-0"
           >
             {semesterTitle}
           </button>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate("/notes")}
-            className="w-10 h-10 rounded-xl bg-[#E3F5DE] border border-[#C5E4BC] flex items-center justify-center text-[#197229] shrink-0"
-            title="Back to Study Library"
-          >
-            <BookOpen className="w-5 h-5 stroke-[2]" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-[19px] font-extrabold text-[#142318] tracking-tight leading-tight truncate">
-              {yearMeta.title} &ndash; {semesterTitle}
-            </h1>
-            <p className="text-[11px] text-[#5E6F63] font-medium mt-0.5 truncate">
-              Class-wise study materials for {levelShort} {yearMeta.title}.
-            </p>
-          </div>
         </div>
 
         {/* Search Pill */}
@@ -385,13 +306,14 @@ export default function MobileSemesterNotesPage() {
             placeholder="Search subjects, units or files..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full h-10 pl-9.5 pr-9 text-xs font-medium rounded-full border border-[#E7DEC9] bg-white text-[#142318] placeholder:text-[#88988B] shadow-[0_4px_14px_-6px_rgba(85,60,20,0.16)] focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
+            className="w-full h-10 pl-10 pr-9 text-xs font-medium rounded-full border border-[#E7DEC9] bg-white text-[#142318] placeholder:text-[#88988B] shadow-[0_4px_14px_-6px_rgba(85,60,20,0.16)] focus:outline-none focus:ring-2 focus:ring-[#248D37]/20 focus:border-[#248D37] transition-all"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
               className="absolute right-3 p-1 text-[#7A8B7E]"
+              aria-label="Clear search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -427,110 +349,45 @@ export default function MobileSemesterNotesPage() {
         </div>
       )}
 
-      {/* ── Compact Botanical Hero Semester Banner ── */}
+      {/* ── Semester Hub Hero Banner ── */}
       <section
-        className="relative overflow-hidden rounded-2xl border border-[#CBE6C2] p-3.5 shadow-[0_8px_22px_-12px_rgba(30,95,40,0.2)] space-y-3"
+        className="relative overflow-hidden rounded-2xl border border-[#2C6444]/25 p-4 shadow-[0_10px_24px_-12px_rgba(20,62,38,0.34)]"
         style={{
-          background: "linear-gradient(115deg, #F5FBF3 0%, #E7F6E2 54%, #D4EFC8 100%)",
+          background: "linear-gradient(120deg, #133E28 0%, #1D5738 58%, #2E6F49 100%)",
         }}
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-white/85 border border-[#C6E4BC] flex items-center justify-center text-[#197229] shrink-0">
-              <Calendar className="w-5 h-5 stroke-[1.9]" />
-            </div>
-            <div className="min-w-0">
-              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider text-white bg-[#196D29]">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white border border-white/25">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8DF07D]" />
+              Semester Hub
+            </span>
+            {activeClassLabel && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DCF5D0] text-[#144623]">
                 {activeClassLabel}
               </span>
-              <h2 className="text-[17px] font-black text-[#112416] leading-tight mt-0.5 truncate">
-                {semesterTitle}
-              </h2>
-            </div>
+            )}
           </div>
 
           <button
             type="button"
             onClick={() => navigate(`/notes/${yearMeta.key}/${activeSemester === 1 ? 2 : 1}`, { replace: true })}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold text-[#1D632B] bg-white/85 border border-[#C7E2BE] shrink-0"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold text-white bg-white/15 border border-white/25 shrink-0"
           >
             <ArrowLeftRight className="w-3 h-3" />
-            <span>{activeSemester === 1 ? "Even" : "Odd"}</span>
+            <span>{activeSemester === 1 ? "Even Sem" : "Odd Sem"}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#C6DFC0]">
-          <div className="flex items-center gap-1.5">
-            <Layers className="w-4 h-4 text-[#197229] shrink-0" />
-            <div>
-              <p className="text-sm font-black text-[#122617] leading-none">{heroMetrics.subjectsCount}</p>
-              <p className="text-[10px] font-semibold text-[#546B59]">Subjects</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <FileText className="w-4 h-4 text-[#197229] shrink-0" />
-            <div>
-              <p className="text-sm font-black text-[#122617] leading-none">{heroMetrics.filesCount}</p>
-              <p className="text-[10px] font-semibold text-[#546B59]">Files</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Users className="w-4 h-4 text-[#197229] shrink-0" />
-            <div>
-              <p className="text-sm font-black text-[#122617] leading-none">{heroMetrics.contributorsCount}</p>
-              <p className="text-[10px] font-semibold text-[#546B59]">Faculty</p>
-            </div>
-          </div>
-        </div>
+        <h2 className="text-[19px] font-black text-white leading-tight">
+          {yearMeta.title} &ndash; {semesterTitle}
+        </h2>
+        <p className="text-[11.5px] text-white/85 font-medium mt-0.5">
+          All subjects, units, and study materials in one place.
+        </p>
       </section>
 
-      {/* ── Segmented Tabs (Subjects | Units | All Files) + Compact Sort ── */}
-      <div className="space-y-2">
-        <div className="flex items-center p-1 bg-white border border-[#E5DEC9] rounded-full shadow-2xs gap-1">
-          {[
-            { id: "subjects", label: "Subjects", Icon: LayoutGrid },
-            { id: "units", label: "Units", Icon: GraduationCap },
-            { id: "files", label: "All Files", Icon: FileText },
-          ].map(tab => {
-            const active = activeTab === tab.id;
-            const TabIcon = tab.Icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-full text-xs font-extrabold transition-all ${
-                  active
-                    ? "bg-gradient-to-b from-[#237D34] to-[#145B21] text-white shadow-xs"
-                    : "text-[#3D5042]"
-                }`}
-              >
-                <TabIcon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold text-[#5E6F63]">
-            Showing {visibleSubjects.length} {visibleSubjects.length === 1 ? "subject" : "subjects"} in {activeClassLabel}
-          </p>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            aria-label="Sort subjects"
-            className="bg-white border border-[#E5DEC9] rounded-full px-3 py-1 text-[11px] font-extrabold text-[#142318] focus:outline-none"
-          >
-            <option value="name">Sort: Name</option>
-            <option value="files">Sort: Most Files</option>
-            <option value="units">Sort: Most Units</option>
-            <option value="recent">Sort: Recent</option>
-          </select>
-        </div>
-      </div>
-
-      {/* ── Main Content for Active Class Section ── */}
+      {/* ── Subject Cards List ── */}
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3">
           <Loader2 className="w-7 h-7 text-[#248D37] animate-spin" />
@@ -542,197 +399,47 @@ export default function MobileSemesterNotesPage() {
           <p className="text-xs font-bold text-slate-700">Failed to load notes</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {/* Subjects Tab */}
-          {activeTab === "subjects" && (
-            <div className="space-y-2.5">
-              {visibleSubjects.map((subject, idx) => (
-                <MobileSubjectTile
-                  key={subject.id}
-                  subject={subject}
-                  index={idx}
-                  canDelete={canDeleteItem(subject)}
-                  onOpen={(s, unitName) =>
-                    setSelectedSubjectState({ id: s.id, unitName: unitName || "Unit 1" })
-                  }
-                  onDelete={(s) =>
-                    setConfirmDelete({
-                      type: "subject",
-                      id: s.id,
-                      className: activeClassName,
-                      name: s.name,
-                    })
-                  }
-                />
-              ))}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {visibleSubjects.map((subject, idx) => (
+            <MobileSubjectTile
+              key={subject.id}
+              subject={subject}
+              index={idx}
+              canDelete={canDeleteItem(subject)}
+              onOpen={(s) => setSelectedSubjectId(s.id)}
+              onDelete={(s) =>
+                setConfirmDelete({
+                  type: "subject",
+                  id: s.id,
+                  className: activeClassName,
+                  name: s.name,
+                })
+              }
+            />
+          ))}
 
-              {isStaff && (
-                <button
-                  type="button"
-                  onClick={() => openCreateSheet(activeClassName)}
-                  className="mobile-tappable w-full border-2 border-dashed border-[#B7D7AA] bg-[#FAFDF7]/85 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-[#196D29]"
-                >
-                  <span className="w-6 h-6 rounded-full border border-[#248D37]/40 bg-white flex items-center justify-center">
-                    <Plus className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="text-xs font-extrabold">Add Subject</span>
-                </button>
-              )}
+          {isStaff && (
+            <button
+              type="button"
+              onClick={() => openCreateSheet(activeClassName)}
+              className="mobile-tappable w-full border-2 border-dashed border-[#C7D7C2] bg-[#FAFDF8]/85 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-[#196D29] min-h-[76px]"
+            >
+              <span className="w-6 h-6 rounded-full border border-[#248D37]/40 bg-white flex items-center justify-center">
+                <Plus className="w-3.5 h-3.5" />
+              </span>
+              <span className="text-xs font-extrabold">Add Subject</span>
+            </button>
+          )}
 
-              {!isStaff && visibleSubjects.length === 0 && (
-                <div className="py-8 text-center bg-white/85 border border-dashed border-[#D3E1C7] rounded-2xl">
-                  <p className="text-xs font-semibold text-[#647769]">
-                    No subjects in {activeClassLabel} yet
-                  </p>
-                </div>
-              )}
+          {!isStaff && visibleSubjects.length === 0 && (
+            <div className="col-span-full py-8 text-center bg-white/85 border border-dashed border-[#D3E1C7] rounded-2xl">
+              <FolderOpen className="w-8 h-8 mx-auto mb-1.5 text-[#9EB3A2]" />
+              <p className="text-xs font-semibold text-[#647769]">
+                {searchQuery
+                  ? `No subjects matched "${searchQuery}" in ${activeClassLabel}`
+                  : `No subjects in ${activeClassLabel} yet`}
+              </p>
             </div>
-          )}
-
-          {/* Units Tab */}
-          {activeTab === "units" && (
-            visibleSubjects.length === 0 ? (
-              <div className="py-8 text-center bg-white/85 border border-dashed border-[#D3E1C7] rounded-2xl">
-                <p className="text-xs font-semibold text-[#647769]">
-                  No subjects in {activeClassLabel} yet
-                </p>
-              </div>
-            ) : (
-              <div>
-                {visibleSubjects.map(subject => (
-                  <MobileSubjectCard
-                    key={subject.id}
-                    subject={subject}
-                    className={activeClassName}
-                    canDeleteItem={canDeleteItem}
-                    onDeleteSubject={setConfirmDelete}
-                    onDeleteUnit={setConfirmDelete}
-                    onDeleteFile={setConfirmDelete}
-                    onPreviewFile={setPreviewFile}
-                    onUploadToSubject={isStaff ? (s) => openUploadSheet(activeClassName, s.id) : null}
-                  />
-                ))}
-              </div>
-            )
-          )}
-
-          {/* All Files Tab */}
-          {activeTab === "files" && (
-            classFiles.length === 0 ? (
-              <div className="py-8 text-center bg-white/85 border border-dashed border-[#D3E1C7] rounded-2xl">
-                <p className="text-xs font-semibold text-[#647769]">
-                  No files uploaded in {activeClassLabel} yet
-                </p>
-              </div>
-            ) : (
-              <div className="bg-white border border-[#E5DEC9] rounded-2xl divide-y divide-[#EEF4E7] overflow-hidden">
-                {classFiles.map(file => {
-                  const fd = getFileTypeDetails(file.file_type);
-                  const FIcon = fd.icon;
-                  return (
-                    <div key={file.id} className="px-3.5 py-3 flex items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div className="w-8 h-8 rounded-xl bg-[#EBF7DC] text-[#196D29] flex items-center justify-center shrink-0">
-                          <FIcon className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-extrabold text-[#142318] truncate">{file.file_name}</p>
-                          <p className="text-[10.5px] font-semibold text-[#5E6F63] truncate">
-                            {file.subjectName} · {file.unitName} · {fd.label}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewFile(file)}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5E6F63]"
-                          title="Preview"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <a
-                          href={file.file_url}
-                          download
-                          target="_blank"
-                          rel="noreferrer"
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5E6F63]"
-                          title="Download"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </a>
-                        {canDeleteItem(file) && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setConfirmDelete({
-                                type: "file",
-                                id: file.id,
-                                className: activeClassName,
-                                subjectId: file.subjectId,
-                                unitId: file.unitId,
-                                name: file.file_name,
-                              })
-                            }
-                            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-500"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )
-          )}
-
-          {/* Recent Files */}
-          {activeTab === "subjects" && classFiles.length > 0 && (
-            <section className="space-y-2 pt-1">
-              <div className="flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-[#196D29]" />
-                <h2 className="text-xs font-extrabold text-[#142318] uppercase tracking-wider">
-                  Recent Files &middot; {activeClassLabel}
-                </h2>
-              </div>
-              <div className="bg-white border border-[#E5DEC9] rounded-2xl divide-y divide-[#EEF4E7] overflow-hidden">
-                {classFiles.slice(0, 5).map(file => (
-                  <div key={`${activeClassName}-${file.id}`} className="px-3.5 py-2.5 flex items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <div className="w-8 h-8 rounded-xl bg-[#EBF7DC] text-[#196D29] flex items-center justify-center shrink-0">
-                        <BookOpen className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold text-[#142318] truncate">{file.file_name}</p>
-                        <p className="text-[10px] font-semibold text-[#5E6F63] truncate">
-                          {file.subjectName} · {file.unitName}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewFile(file)}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center text-[#5E6F63]"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-                      <a
-                        href={file.file_url}
-                        download
-                        target="_blank"
-                        rel="noreferrer"
-                        className="w-7 h-7 rounded-lg flex items-center justify-center text-[#5E6F63]"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
           )}
         </div>
       )}
@@ -749,7 +456,7 @@ export default function MobileSemesterNotesPage() {
       {/* Subject Units & Files BottomSheet */}
       <BottomSheet
         open={!!activeSubjectSheetObj}
-        onClose={() => setSelectedSubjectState(null)}
+        onClose={() => setSelectedSubjectId(null)}
         title={
           activeSubjectSheetObj
             ? `${activeSubjectSheetObj.name} — ${activeSubjectSheetObj.class_name.replace("_", " ")}`
@@ -761,7 +468,6 @@ export default function MobileSemesterNotesPage() {
             <MobileSubjectCard
               subject={activeSubjectSheetObj}
               className={activeSubjectSheetObj.class_name}
-              initialUnitName={selectedSubjectState?.unitName || "Unit 1"}
               canDeleteItem={canDeleteItem}
               onDeleteSubject={setConfirmDelete}
               onDeleteUnit={setConfirmDelete}

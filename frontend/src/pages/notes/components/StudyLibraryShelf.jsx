@@ -863,6 +863,7 @@ export function StudyLibraryShelf({
   showPgShelf,
   ugLocked = false,
   pgLocked = false,
+  isBookLocked,
   studentSection = "",
   onLockedClick,
 }) {
@@ -942,6 +943,7 @@ export function StudyLibraryShelf({
                 <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 xl:gap-6 items-end">
                   {ugBooks.map((book) => {
                     const stats = yearStats[book.key] || { oddCount: 0, evenCount: 0 };
+                    const bookLocked = ugLocked || Boolean(isBookLocked?.(book));
                     return (
                       <TactileYearBook
                         key={book.key}
@@ -949,8 +951,10 @@ export function StudyLibraryShelf({
                         themeKey={book.themeKey}
                         oddCount={stats.oddCount}
                         evenCount={stats.evenCount}
-                        locked={ugLocked}
-                        onLockedClick={() => onLockedClick?.("Undergraduate")}
+                        locked={bookLocked}
+                        onLockedClick={() =>
+                          onLockedClick?.(ugLocked ? "Undergraduate" : book.title)
+                        }
                         onOpenSemester={(sem) => onOpenYearSemester(book, sem)}
                       />
                     );
@@ -1038,6 +1042,7 @@ export function StudyLibraryShelf({
                 <div className="flex-1 flex flex-col md:flex-row items-end justify-center gap-4 xl:gap-7">
                   {pgBooks.map((book) => {
                     const stats = yearStats[book.key] || { oddCount: 0, evenCount: 0 };
+                    const bookLocked = pgLocked || Boolean(isBookLocked?.(book));
                     return (
                       <div key={book.key} className="w-full md:w-[258px] min-[1440px]:w-[292px] shrink-0">
                         <TactileYearBook
@@ -1046,8 +1051,10 @@ export function StudyLibraryShelf({
                           oddCount={stats.oddCount}
                           evenCount={stats.evenCount}
                           wide
-                          locked={pgLocked}
-                          onLockedClick={() => onLockedClick?.("Postgraduate")}
+                          locked={bookLocked}
+                          onLockedClick={() =>
+                            onLockedClick?.(pgLocked ? "Postgraduate" : book.title)
+                          }
                           onOpenSemester={(sem) => onOpenYearSemester(book, sem)}
                         />
                       </div>

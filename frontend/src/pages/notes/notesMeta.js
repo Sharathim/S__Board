@@ -45,6 +45,7 @@ export function getStudentAccessibleClasses(className = "") {
 
 export function resolveYearClassesForUser({ yearMeta, isHOD, isStudent, studentClass, targetClasses = [] }) {
   if (!yearMeta) return [];
+  if (isHOD) return yearMeta.classes;
   if (isStudent) {
     const accessible = getStudentAccessibleClasses(studentClass);
     if (accessible.length > 0) {
@@ -55,9 +56,8 @@ export function resolveYearClassesForUser({ yearMeta, isHOD, isStudent, studentC
     }
     return [];
   }
-  if (isHOD || targetClasses.length === 0) return yearMeta.classes;
-  const allowed = yearMeta.classes.filter((c) => targetClasses.includes(c));
-  return allowed.length > 0 ? allowed : yearMeta.classes;
+  if (targetClasses.length === 0) return [];
+  return yearMeta.classes.filter((c) => targetClasses.includes(c));
 }
 
 export const STUDY_YEARS = {
@@ -72,66 +72,78 @@ export const SUBJECT_PALETTES = [
   {
     iconBg: "bg-[#E7F6E3]",
     iconColor: "text-[#248D37]",
-    waveColor: "#D8F0D1",
+    waveColor: "#CBEAC2",
     borderHover: "hover:border-[#8FD17F]",
+    chevronHover: "group-hover:bg-[#1E7A30] group-hover:border-[#1E7A30]",
     Icon: Code2,
   },
   {
     iconBg: "bg-[#FEEEE6]",
     iconColor: "text-[#E65D26]",
-    waveColor: "#FCE0D2",
+    waveColor: "#FAD9C7",
     borderHover: "hover:border-[#F5B08F]",
+    chevronHover: "group-hover:bg-[#E65D26] group-hover:border-[#E65D26]",
     Icon: Database,
   },
   {
     iconBg: "bg-[#F2ECFE]",
     iconColor: "text-[#7B3FE4]",
-    waveColor: "#E4D7FB",
+    waveColor: "#E0D1FA",
     borderHover: "hover:border-[#C2A3F7]",
+    chevronHover: "group-hover:bg-[#7B3FE4] group-hover:border-[#7B3FE4]",
     Icon: Share2,
   },
   {
     iconBg: "bg-[#E8F2FE]",
     iconColor: "text-[#2563EB]",
-    waveColor: "#D4E6FC",
+    waveColor: "#CBE0FA",
     borderHover: "hover:border-[#93C5FD]",
+    chevronHover: "group-hover:bg-[#2563EB] group-hover:border-[#2563EB]",
     Icon: Sigma,
   },
   {
-    iconBg: "bg-[#E7F8EE]",
-    iconColor: "text-[#16A34A]",
-    waveColor: "#D1F1DF",
-    borderHover: "hover:border-[#86EFAC]",
+    iconBg: "bg-[#E6F8F4]",
+    iconColor: "text-[#0D9488]",
+    waveColor: "#C3EDE5",
+    borderHover: "hover:border-[#5EEAD4]",
+    chevronHover: "group-hover:bg-[#0D9488] group-hover:border-[#0D9488]",
     Icon: Leaf,
   },
   {
     iconBg: "bg-[#FEF6E0]",
-    iconColor: "text-[#CA8A04]",
-    waveColor: "#FCEBB8",
-    borderHover: "hover:border-[#FDE047]",
+    iconColor: "text-[#D97706]",
+    waveColor: "#FBE5AC",
+    borderHover: "hover:border-[#FCD34D]",
+    chevronHover: "group-hover:bg-[#D97706] group-hover:border-[#D97706]",
     Icon: Settings,
   },
   {
     iconBg: "bg-[#FCEAF2]",
     iconColor: "text-[#DB2777]",
-    waveColor: "#F9D2E4",
+    waveColor: "#F7C8DE",
     borderHover: "hover:border-[#F9A8D4]",
+    chevronHover: "group-hover:bg-[#DB2777] group-hover:border-[#DB2777]",
     Icon: Layers,
   },
 ];
 
-export function getSubjectTheme(subjectName = "", index = 0) {
+function getSemanticSubjectIcon(subjectName = "") {
   const n = subjectName.toLowerCase();
-  if (/(asp|web|java|python|c\+\+|program|react|html|code)/.test(n)) return SUBJECT_PALETTES[0];
-  if (/(dbms|sql|database|data|mining|warehouse)/.test(n)) return SUBJECT_PALETTES[1];
-  if (/(network|cn|cloud|iot|security|cyber|dist)/.test(n)) return SUBJECT_PALETTES[2];
-  if (/(math|prob|stat|discrete|algo|dsa|calc)/.test(n)) return SUBJECT_PALETTES[3];
-  if (/(soft|se|agile|ethics|green|bio)/.test(n)) return SUBJECT_PALETTES[4];
-  if (/(os|operat|arch|system|compiler|micro)/.test(n)) return SUBJECT_PALETTES[5];
-  if (/(project|mini|lab|graphics|ai|ml)/.test(n)) return SUBJECT_PALETTES[6];
-  return SUBJECT_PALETTES[Math.abs(index) % SUBJECT_PALETTES.length] || {
-    ...SUBJECT_PALETTES[0],
-    Icon: BookMarked,
+  if (/(asp|web|java|python|c\+\+|program|react|html|code)/.test(n)) return Code2;
+  if (/(dbms|sql|database|data|mining|warehouse)/.test(n)) return Database;
+  if (/(network|cn|cloud|iot|security|cyber|dist)/.test(n)) return Share2;
+  if (/(math|prob|stat|discrete|algo|dsa|calc)/.test(n)) return Sigma;
+  if (/(soft|se|agile|ethics|green|bio)/.test(n)) return Leaf;
+  if (/(os|operat|arch|system|compiler|micro)/.test(n)) return Settings;
+  if (/(project|mini|lab|graphics|ai|ml)/.test(n)) return Layers;
+  return BookMarked;
+}
+
+export function getSubjectTheme(subjectName = "", index = 0) {
+  const palette = SUBJECT_PALETTES[Math.abs(index) % SUBJECT_PALETTES.length] || SUBJECT_PALETTES[0];
+  return {
+    ...palette,
+    Icon: getSemanticSubjectIcon(subjectName) || palette.Icon,
   };
 }
 
