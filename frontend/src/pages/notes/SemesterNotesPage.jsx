@@ -3,7 +3,7 @@ import { useParams, useNavigate, Navigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FileText, Search, X, Mail, Bell, CloudUpload, ChevronRight,
-  Plus, FolderOpen, Trash2, AlertCircle, Users, ArrowLeftRight, Home
+  Plus, FolderOpen, Trash2, AlertCircle, Users
 } from "lucide-react";
 import {
   getAllNotes, deleteFile, deleteSubject, deleteUnit
@@ -29,145 +29,6 @@ import {
   RedesignedSubjectCard,
   FilePreviewModal,
 } from "./components/NotesShared";
-
-/**
- * Sunlit study desk scene rendered inside the right side of the Semester Hub banner:
- * warm window light, floating shelf with trailing plant & books, stacked books, and graduation cap.
- */
-function SemesterHubDeskArt() {
-  return (
-    <svg
-      viewBox="0 0 380 170"
-      className="w-full h-full object-cover object-right pointer-events-none select-none"
-      preserveAspectRatio="xMaxYMax slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="hubSkyLight" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FFFDF5" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#FCE9B8" stopOpacity="0.95" />
-        </linearGradient>
-        <linearGradient id="hubSunRay" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFF7DA" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#FFF7DA" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="hubDeskWood" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#F5D39F" />
-          <stop offset="55%" stopColor="#DFA563" />
-          <stop offset="100%" stopColor="#BC7C3B" />
-        </linearGradient>
-        <linearGradient id="hubShelfOak" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#EEC184" />
-          <stop offset="100%" stopColor="#BD8240" />
-        </linearGradient>
-        <linearGradient id="hubLeafBright" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#94E24B" />
-          <stop offset="100%" stopColor="#358C23" />
-        </linearGradient>
-        <linearGradient id="hubLeafDark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#5BB63D" />
-          <stop offset="100%" stopColor="#1D6219" />
-        </linearGradient>
-        <linearGradient id="hubOrangeBook" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#DF7C12" />
-          <stop offset="50%" stopColor="#F7A028" />
-          <stop offset="100%" stopColor="#E48414" />
-        </linearGradient>
-        <linearGradient id="hubCreamBook" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#D7B57E" />
-          <stop offset="50%" stopColor="#F5E0B6" />
-          <stop offset="100%" stopColor="#E2C289" />
-        </linearGradient>
-        <linearGradient id="hubCapNavy" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#264C3B" />
-          <stop offset="100%" stopColor="#132A20" />
-        </linearGradient>
-      </defs>
-
-      {/* Sunlit Window on Far Right */}
-      <g transform="translate(298, 6)">
-        <rect x="0" y="0" width="76" height="106" rx="6" fill="#E6CFA7" />
-        <rect x="6" y="6" width="64" height="94" rx="3" fill="url(#hubSkyLight)" />
-        <line x1="38" y1="6" x2="38" y2="100" stroke="#D7B684" strokeWidth="3.5" />
-        <line x1="6" y1="48" x2="70" y2="48" stroke="#D7B684" strokeWidth="3.5" />
-      </g>
-
-      {/* Diagonal Sunbeam Wash */}
-      <polygon points="304,12 374,12 240,152 135,152" fill="url(#hubSunRay)" />
-
-      {/* Wall Shelf with Planter on Top */}
-      <g transform="translate(178, 18)">
-        <rect x="0" y="34" width="96" height="7" rx="3.5" fill="url(#hubShelfOak)" />
-        <path d="M28 16 L66 16 L62 34 L32 34 Z" fill="#F2ECE0" stroke="#D4C7AE" strokeWidth="0.9" />
-        <ellipse cx="47" cy="16" rx="19" ry="3.2" fill="#FDF9F0" />
-        <path d="M36 16 C22 2, 16 -4, 24 -8 C34 -4, 38 6, 38 16 Z" fill="url(#hubLeafDark)" />
-        <path d="M46 15 C42 -2, 46 -12, 54 -10 C60 -2, 56 8, 48 15 Z" fill="url(#hubLeafBright)" />
-        <path d="M56 16 C68 2, 78 -2, 82 6 C76 14, 64 16, 56 16 Z" fill="url(#hubLeafBright)" />
-        <path d="M32 18 C20 26, 16 38, 22 48" stroke="#357A23" strokeWidth="1.5" fill="none" />
-        <ellipse cx="22" cy="28" rx="4.5" ry="2.8" transform="rotate(-25 22 28)" fill="url(#hubLeafBright)" />
-        <ellipse cx="19" cy="40" rx="4.2" ry="2.6" transform="rotate(15 19 40)" fill="url(#hubLeafDark)" />
-        <path d="M62 17 C72 24, 78 34, 76 44" stroke="#357A23" strokeWidth="1.5" fill="none" />
-        <ellipse cx="70" cy="27" rx="4.5" ry="2.8" transform="rotate(24 70 27)" fill="url(#hubLeafBright)" />
-      </g>
-
-      {/* Warm Wooden Study Desk Surface */}
-      <rect x="20" y="144" width="360" height="26" rx="4" fill="url(#hubDeskWood)" />
-      <rect x="22" y="145" width="356" height="2.5" fill="#FCE4BE" opacity="0.7" />
-
-      {/* Standing Hardcover Books on Desk */}
-      <g transform="translate(184, 88)">
-        <g transform="rotate(-12 10 54)">
-          <rect x="0" y="12" width="13" height="44" rx="2" fill="#2A6E3E" />
-          <rect x="2" y="18" width="9" height="2" fill="#A5D9A0" opacity="0.65" />
-        </g>
-        <rect x="18" y="8" width="14" height="48" rx="2" fill="#E39D3A" />
-        <rect x="34" y="13" width="12" height="43" rx="2" fill="#EFE8D6" />
-        <rect x="48" y="6" width="15" height="50" rx="2" fill="#467C46" />
-        <rect x="65" y="11" width="13" height="45" rx="2" fill="#3B6978" />
-        <rect x="80" y="16" width="11" height="40" rx="2" fill="#C9724B" />
-      </g>
-
-      {/* Small Window Sill Potted Plant */}
-      <g transform="translate(310, 108)">
-        <path d="M16 14 C8 4, 2 2, 6 -4 C14 -2, 18 6, 18 14 Z" fill="url(#hubLeafDark)" />
-        <path d="M22 14 C20 2, 24 -6, 30 -4 C34 2, 30 10, 24 14 Z" fill="url(#hubLeafBright)" />
-        <path d="M27 14 C36 4, 42 4, 42 10 C36 14, 30 15, 27 14 Z" fill="url(#hubLeafBright)" />
-        <path d="M12 14 L34 14 L31 36 L15 36 Z" fill="#FFFFFF" stroke="#DDD4C2" strokeWidth="0.9" />
-      </g>
-
-      {/* Stacked Books + Graduation Cap (Focal Study Emblem) */}
-      <g transform="translate(26, 46)">
-        <path d="M14 66 C-2 52, -8 34, -2 20 C12 28, 18 46, 20 66 Z" fill="url(#hubLeafBright)" />
-        <path d="M24 62 C10 46, 8 28, 16 18 C26 28, 30 46, 28 62 Z" fill="url(#hubLeafDark)" />
-        <path d="M118 66 C134 50, 140 30, 134 16 C120 26, 114 46, 112 66 Z" fill="url(#hubLeafBright)" />
-        <path d="M124 72 C140 62, 146 48, 140 40 C128 46, 122 60, 118 72 Z" fill="url(#hubLeafDark)" />
-
-        <ellipse cx="70" cy="98" rx="64" ry="6" fill="rgba(45, 28, 8, 0.22)" />
-
-        {/* Bottom Orange Book */}
-        <path d="M14 78 L124 78 C129 78, 132 82, 132 87 C132 92, 129 96, 124 96 L14 96 C8 96, 4 92, 4 87 C4 82, 8 78, 14 78 Z" fill="url(#hubOrangeBook)" />
-        <path d="M16 81 L126 81 L126 93 L16 93 C12 93, 10 90, 10 87 C10 84, 12 81, 16 81 Z" fill="#FFFDF6" />
-        <rect x="4" y="78" width="11" height="18" rx="4" fill="#C46609" />
-
-        {/* Middle Cream Book */}
-        <g transform="translate(8, -18)">
-          <path d="M14 78 L116 78 C121 78, 124 82, 124 87 C124 92, 121 96, 116 96 L14 96 C8 96, 4 92, 4 87 C4 82, 8 78, 14 78 Z" fill="url(#hubCreamBook)" />
-          <path d="M16 81 L118 81 L118 93 L16 93 C12 93, 10 90, 10 87 C10 84, 12 81, 16 81 Z" fill="#FFFDF8" />
-          <rect x="4" y="78" width="11" height="18" rx="4" fill="#BA8F54" />
-        </g>
-
-        {/* Graduation Cap */}
-        <g transform="translate(4, -2)">
-          <path d="M40 44 L96 44 L94 56 C94 60, 82 64, 68 64 C54 64, 42 60, 42 56 Z" fill="#132A20" />
-          <polygon points="68,18 118,35 68,52 18,35" fill="url(#hubCapNavy)" stroke="#487C64" strokeWidth="1.2" strokeLinejoin="round" />
-          <circle cx="68" cy="34" r="2.8" fill="#F2B830" />
-          <path d="M68 34 Q86 38 98 48 L98 66" fill="none" stroke="#EAA621" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M94 66 L102 66 L103 77 L93 77 Z" fill="#F4B732" />
-        </g>
-      </g>
-    </svg>
-  );
-}
 
 /**
  * Clean Subject Card matching the target reference:
@@ -404,10 +265,6 @@ export default function SemesterNotesPage() {
     setCreateOpen(true);
   };
 
-  const handleSwitchSemester = (nextSem) => {
-    navigate(`/notes/${yearMeta.key}/${nextSem}`, { replace: true });
-  };
-
   const semesterTitle = activeSemester === 1 ? "Odd Semester" : "Even Semester";
 
   return (
@@ -517,41 +374,10 @@ export default function SemesterNotesPage() {
         </header>
 
         {/* ═══════════════════════════════════════════════════
-             2. BREADCRUMB + CLASS SECTION SWITCHER (ROLE-AWARE)
+             2. CLASS SECTION SWITCHER (ROLE-AWARE)
            ═══════════════════════════════════════════════════ */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs flex-wrap">
-            <button
-              type="button"
-              onClick={() => navigate("/notes")}
-              className="inline-flex items-center text-[#5C6D60] hover:text-[#142318] transition-colors cursor-pointer"
-              title="Notes & Docs Home"
-            >
-              <Home className="w-3.5 h-3.5" />
-            </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[#9FAE9F]" />
-            <button
-              type="button"
-              onClick={() => navigate("/notes")}
-              className="text-[#5C6D60] hover:text-[#142318] font-semibold transition-colors cursor-pointer"
-            >
-              {yearMeta.level}
-            </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[#9FAE9F]" />
-            <span className="text-[#455849] font-semibold">{yearMeta.title}</span>
-            <ChevronRight className="w-3.5 h-3.5 text-[#9FAE9F]" />
-            <button
-              type="button"
-              onClick={() => handleSwitchSemester(activeSemester === 1 ? 2 : 1)}
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCF5D0] text-[#156925] hover:bg-[#CDECC0] font-extrabold transition-colors cursor-pointer"
-              title={`Click to switch to ${activeSemester === 1 ? "Even" : "Odd"} Semester`}
-            >
-              <span>{semesterTitle}</span>
-            </button>
-          </nav>
-
-          {/* Class A / Class B Capsule Switcher */}
-          {yearClasses.length > 0 && (
+        {yearClasses.length > 0 && (
+          <div className="flex flex-wrap items-center justify-start gap-3 mb-5">
             <div className="inline-flex items-center p-1 bg-white border border-[#E5DEC9] rounded-full shadow-[0_3px_12px_-6px_rgba(30,50,25,0.12)] gap-1">
               {yearClasses.map((cn) => {
                 const active = cn === activeClassName;
@@ -581,60 +407,11 @@ export default function SemesterNotesPage() {
                 );
               })}
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* ═══════════════════════════════════════════════════
-             3. HERO SEMESTER HUB BANNER (Matches Reference Design)
-           ═══════════════════════════════════════════════════ */}
-        <section
-          className="relative overflow-hidden rounded-[22px] border border-[#2C6444]/25 mb-6 shadow-[0_14px_30px_-16px_rgba(20,62,38,0.34)] min-h-[144px] sm:min-h-[160px] flex items-center"
-          style={{
-            background:
-              "linear-gradient(100deg, #133E28 0%, #1C5537 40%, #3E7454 64%, #D2E1BE 84%, #F2EBD7 100%)",
-          }}
-        >
-          {/* Left Text Column */}
-          <div className="relative z-10 w-full md:max-w-[62%] px-5 py-5 sm:px-7 sm:py-6">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 backdrop-blur-xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#8DF07D]" />
-                Semester Hub
-              </span>
-
-              {activeClassLabel && (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#DCF5D0] text-[#144623] shadow-2xs">
-                  {activeClassLabel}
-                </span>
-              )}
-
-              <button
-                type="button"
-                onClick={() => handleSwitchSemester(activeSemester === 1 ? 2 : 1)}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-colors cursor-pointer"
-                title={`Switch to ${activeSemester === 1 ? "Even" : "Odd"} Semester`}
-              >
-                <ArrowLeftRight className="w-3 h-3" />
-                <span>{activeSemester === 1 ? "Even Sem" : "Odd Sem"}</span>
-              </button>
-            </div>
-
-            <h2 className="text-[22px] sm:text-[26px] lg:text-[29px] font-black text-white tracking-tight leading-tight">
-              {yearMeta.title} &ndash; {semesterTitle}
-            </h2>
-            <p className="text-xs sm:text-[13.5px] text-white/85 font-medium mt-1">
-              All subjects, units, and study materials in one place.
-            </p>
-          </div>
-
-          {/* Right Sunlit Study Desk Artwork */}
-          <div className="hidden md:block absolute right-0 inset-y-0 w-[320px] lg:w-[390px] pointer-events-none select-none">
-            <SemesterHubDeskArt />
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════
-             4. SUBJECT CARDS GRID (Multi-Color Pastel Wave Cards)
+             3. SUBJECT CARDS GRID (Multi-Color Pastel Wave Cards)
            ═══════════════════════════════════════════════════ */}
         {isLoading ? (
           <div className="flex justify-center items-center py-20">

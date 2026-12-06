@@ -3,7 +3,7 @@ import { useParams, useNavigate, Navigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FileText, Search, X, ChevronRight, Plus, FolderOpen,
-  Trash2, AlertCircle, Loader2, Users, ArrowLeftRight, Home
+  Trash2, AlertCircle, Loader2, Users
 } from "lucide-react";
 import { getAllNotes, deleteFile, deleteSubject, deleteUnit } from "../../../api/notes";
 import { useAuth } from "../../../context/AuthContext";
@@ -236,7 +236,6 @@ export default function MobileSemesterNotesPage() {
   };
 
   const semesterTitle = activeSemester === 1 ? "Odd Semester" : "Even Semester";
-  const levelShort = yearMeta.level === "Undergraduate" ? "UG" : "PG";
 
   return (
     <div
@@ -266,36 +265,6 @@ export default function MobileSemesterNotesPage() {
               Organized by year, semester, and subject.
             </p>
           </div>
-        </div>
-
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-1.5 text-[11px] overflow-x-auto mobile-hide-scrollbar">
-          <button
-            type="button"
-            onClick={() => navigate("/notes")}
-            className="text-[#5C6D60] shrink-0"
-            aria-label="Notes & Docs Home"
-          >
-            <Home className="w-3.5 h-3.5" />
-          </button>
-          <ChevronRight className="w-3 h-3 text-[#9FAE9F] shrink-0" />
-          <button
-            type="button"
-            onClick={() => navigate("/notes")}
-            className="text-[#5C6D60] font-semibold shrink-0"
-          >
-            {levelShort}
-          </button>
-          <ChevronRight className="w-3 h-3 text-[#9FAE9F] shrink-0" />
-          <span className="text-[#455849] font-semibold shrink-0">{yearMeta.title}</span>
-          <ChevronRight className="w-3 h-3 text-[#9FAE9F] shrink-0" />
-          <button
-            type="button"
-            onClick={() => navigate(`/notes/${yearMeta.key}/${activeSemester === 1 ? 2 : 1}`, { replace: true })}
-            className="px-2 py-0.5 rounded-full bg-[#DCF5D0] text-[#156925] font-extrabold shrink-0"
-          >
-            {semesterTitle}
-          </button>
         </div>
 
         {/* Search Pill */}
@@ -348,44 +317,6 @@ export default function MobileSemesterNotesPage() {
           })}
         </div>
       )}
-
-      {/* ── Semester Hub Hero Banner ── */}
-      <section
-        className="relative overflow-hidden rounded-2xl border border-[#2C6444]/25 p-4 shadow-[0_10px_24px_-12px_rgba(20,62,38,0.34)]"
-        style={{
-          background: "linear-gradient(120deg, #133E28 0%, #1D5738 58%, #2E6F49 100%)",
-        }}
-      >
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white border border-white/25">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#8DF07D]" />
-              Semester Hub
-            </span>
-            {activeClassLabel && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DCF5D0] text-[#144623]">
-                {activeClassLabel}
-              </span>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigate(`/notes/${yearMeta.key}/${activeSemester === 1 ? 2 : 1}`, { replace: true })}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold text-white bg-white/15 border border-white/25 shrink-0"
-          >
-            <ArrowLeftRight className="w-3 h-3" />
-            <span>{activeSemester === 1 ? "Even Sem" : "Odd Sem"}</span>
-          </button>
-        </div>
-
-        <h2 className="text-[19px] font-black text-white leading-tight">
-          {yearMeta.title} &ndash; {semesterTitle}
-        </h2>
-        <p className="text-[11.5px] text-white/85 font-medium mt-0.5">
-          All subjects, units, and study materials in one place.
-        </p>
-      </section>
 
       {/* ── Subject Cards List ── */}
       {isLoading ? (
