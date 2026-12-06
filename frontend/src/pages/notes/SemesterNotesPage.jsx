@@ -209,6 +209,12 @@ export default function SemesterNotesPage() {
     );
   }, [activeClassSubjects, searchQuery]);
 
+  const activeSubjectModalIndex = useMemo(() => {
+    if (!selectedSubjectId) return 0;
+    const idx = visibleSubjects.findIndex(s => s.id === selectedSubjectId);
+    return idx >= 0 ? idx : 0;
+  }, [visibleSubjects, selectedSubjectId]);
+
   const activeSubjectModalObj = useMemo(() => {
     if (!selectedSubjectId) return null;
     return allSubjects.find(s => s.id === selectedSubjectId) || null;
@@ -383,10 +389,10 @@ export default function SemesterNotesPage() {
         </header>
 
         {/* ═══════════════════════════════════════════════════
-             2. SECTION SWITCHER & SEMESTER CONTEXT BAR
+             2. SECTION SWITCHER (MULTI-SECTION) & CONTEXT STRIP
            ═══════════════════════════════════════════════════ */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          {yearClasses.length > 0 ? (
+          {yearClasses.length > 1 ? (
             <div className="inline-flex items-center p-1 rounded-2xl bg-[#EFE9DA]/85 border border-[#E2D9C4] shadow-[inset_0_1px_2px_rgba(65,50,20,0.06)] gap-1">
               {yearClasses.map((cn) => {
                 const active = cn === activeClassName;
@@ -427,13 +433,25 @@ export default function SemesterNotesPage() {
               })}
             </div>
           ) : (
-            <div />
+            <div className="inline-flex items-center gap-2">
+              {activeClassLabel && (
+                <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-[#15241A] text-white text-xs font-extrabold tracking-wide shadow-2xs">
+                  {activeClassLabel}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/85 border border-[#E5DEC9] text-xs font-bold text-[#2F4534] shadow-2xs">
+                <Calendar className="w-3.5 h-3.5 text-[#1E7A30]" />
+                <span>{yearMeta.title} &middot; {semesterTitle}</span>
+              </span>
+            </div>
           )}
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/85 border border-[#E5DEC9] text-xs font-bold text-[#2F4534] shadow-2xs">
-            <Calendar className="w-3.5 h-3.5 text-[#1E7A30]" />
-            <span>{yearMeta.title} &middot; {semesterTitle}</span>
-          </div>
+          {yearClasses.length > 1 && (
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/85 border border-[#E5DEC9] text-xs font-bold text-[#2F4534] shadow-2xs">
+              <Calendar className="w-3.5 h-3.5 text-[#1E7A30]" />
+              <span>{yearMeta.title} &middot; {semesterTitle}</span>
+            </div>
+          )}
         </div>
 
         {/* ═══════════════════════════════════════════════════
@@ -501,17 +519,16 @@ export default function SemesterNotesPage() {
       <Modal
         open={!!activeSubjectModalObj}
         onClose={() => setSelectedSubjectId(null)}
-        title={
-          activeSubjectModalObj
-            ? `${activeSubjectModalObj.name} — ${activeSubjectModalObj.class_name.replace("_", " ")}`
-            : ""
-        }
+        hideHeader
         size="lg"
       >
         {activeSubjectModalObj && (
           <RedesignedSubjectCard
             subject={activeSubjectModalObj}
             className={activeSubjectModalObj.class_name}
+            inModal
+            onClose={() => setSelectedSubjectId(null)}
+            subjectIndex={activeSubjectModalIndex}
             canDeleteItem={canDeleteItem}
             onDeleteSubject={setConfirmDelete}
             onDeleteUnit={setConfirmDelete}

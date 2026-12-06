@@ -11,6 +11,7 @@ import {
   UNIT_OPTIONS,
   getFileTypeDetails,
   getPreviewUrl,
+  getSubjectTheme,
 } from "../notesMeta";
 
 // ─── Toast System ─────────────────────────────────────────────────────────────
@@ -484,17 +485,17 @@ export function FileItemCard({ file, canDelete, onDelete, onPreview }) {
   const IconComponent = fileDetails.icon;
 
   return (
-    <div className="group flex items-center justify-between p-3 rounded-xl bg-[#FAFDF7] border border-[#E3ECD9] hover:border-[#A8D69B] shadow-2xs hover:shadow-xs transition-all gap-3">
+    <div className="group flex items-center justify-between px-3.5 py-3 rounded-2xl bg-[#FCFBF8] border border-[#EAE4D5] hover:border-[#CFC6B0] hover:bg-white shadow-2xs transition-all gap-3">
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div className="p-2.5 rounded-xl bg-[#EBF7DC] text-[#1D632B] flex items-center justify-center shrink-0">
-          <IconComponent className="w-4.5 h-4.5" />
+        <div className={`w-10 h-10 rounded-xl border ${fileDetails.iconBg} ${fileDetails.iconColor} flex items-center justify-center shrink-0`}>
+          <IconComponent className="w-4 h-4 stroke-[2]" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold text-[#15241A] truncate group-hover:text-[#1D632B] transition-colors">
+          <p className="text-[13px] font-extrabold text-[#142318] truncate">
             {file.file_name}
           </p>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-            <span className={`text-[10px] font-black px-1.5 py-0.5 rounded border ${fileDetails.badgeBg}`}>
+            <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border ${fileDetails.badgeBg}`}>
               {fileDetails.label}
             </span>
             <span className="text-[11px] text-[#647769] font-medium truncate">
@@ -504,31 +505,34 @@ export function FileItemCard({ file, canDelete, onDelete, onPreview }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         <button
+          type="button"
           onClick={() => onPreview(file)}
-          className="p-2 text-[#5E6F63] hover:text-[#1D632B] hover:bg-[#EBF7DC] rounded-lg transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#E5DEC9] text-[#2F4534] hover:bg-[#15241A] hover:text-white hover:border-[#15241A] text-[11px] font-bold transition-colors cursor-pointer"
           title="Preview Document"
         >
-          <Eye className="w-4 h-4" />
+          <Eye className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">View</span>
         </button>
         <a
           href={file.file_url}
           download
           target="_blank"
           rel="noreferrer"
-          className="p-2 text-[#5E6F63] hover:text-[#1D632B] hover:bg-[#EBF7DC] rounded-lg transition-colors"
+          className="w-8 h-8 rounded-xl bg-white border border-[#E5DEC9] flex items-center justify-center text-[#455849] hover:bg-[#F3EFE4] transition-colors"
           title="Download Document"
         >
-          <Download className="w-4 h-4" />
+          <Download className="w-3.5 h-3.5" />
         </a>
         {canDelete && (
           <button
+            type="button"
             onClick={() => onDelete(file)}
-            className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-xl border border-transparent flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
             title="Delete File"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
@@ -547,9 +551,14 @@ export function RedesignedSubjectCard({
   onPreviewFile,
   onUploadToSubject,
   initialUnitName = "Unit 1",
+  inModal = false,
+  onClose,
+  subjectIndex = 0,
 }) {
   const [activeUnitName, setActiveUnitName] = useState(initialUnitName || "Unit 1");
   const units = subject.units || [];
+  const theme = getSubjectTheme(subject.name, subjectIndex);
+  const SubjectIcon = theme.Icon || BookMarked;
 
   useEffect(() => {
     setActiveUnitName(initialUnitName || "Unit 1");
@@ -565,37 +574,44 @@ export function RedesignedSubjectCard({
   const totalFiles = units.reduce((acc, u) => acc + (u.files?.length || 0), 0);
 
   return (
-    <div className="relative overflow-hidden bg-white border border-[#DCE8CE] rounded-3xl p-5 shadow-sm hover:shadow-md hover:border-[#B5D7A8] transition-all flex flex-col justify-between">
+    <div
+      className={
+        inModal
+          ? "flex flex-col justify-between"
+          : "relative overflow-hidden bg-white border border-[#EAE5D7] rounded-3xl p-5 shadow-sm hover:shadow-md hover:border-[#D5CEBC] transition-all flex flex-col justify-between"
+      }
+    >
       <div>
-        <div className="flex items-start justify-between gap-3 pt-1 mb-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#2EA444] to-[#176E28] flex items-center justify-center text-white shadow-md shadow-emerald-600/20 shrink-0">
-              <BookMarked className="w-5 h-5" />
+        {/* Header */}
+        <div className={`flex items-start justify-between gap-3 ${inModal ? "pb-4 mb-4 border-b border-[#EFEAE0]" : "pt-1 mb-4"}`}>
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className={`w-11 h-11 rounded-2xl ${theme.iconBg} ${theme.iconColor} flex items-center justify-center shadow-2xs shrink-0`}>
+              <SubjectIcon className="w-5 h-5 stroke-[2]" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                <span className="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white bg-[#248D37] rounded-md shadow-2xs">
-                  {className.replace("_", " ")}
-                </span>
-                <span className="px-2 py-0.5 text-[10px] font-bold text-[#425448] bg-[#F2F7EC] border border-[#DCE8CE] rounded-md">
-                  {subject.semester === 2 ? "Even Sem" : "Odd Sem"}
-                </span>
-                <span className="text-[11px] text-[#647769] font-bold">
-                  {units.length} units · {totalFiles} files
-                </span>
-              </div>
-              <h3 className="font-extrabold text-[#15241A] text-base truncate">
+              <h3 className="font-extrabold text-[#142318] text-[17px] leading-tight truncate">
                 {subject.name}
               </h3>
+              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white bg-[#15241A] rounded-md">
+                  {className.replace("_", " ")}
+                </span>
+                <span className="px-2 py-0.5 text-[10px] font-bold text-[#425448] bg-[#F4EFE2] border border-[#E5DEC9] rounded-md">
+                  {subject.semester === 2 ? "Even Sem" : "Odd Sem"}
+                </span>
+                <span className="text-[11px] text-[#647769] font-semibold">
+                  {units.length} {units.length === 1 ? "Unit" : "Units"} &bull; {totalFiles} {totalFiles === 1 ? "File" : "Files"}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {onUploadToSubject && (
               <button
                 type="button"
                 onClick={() => onUploadToSubject(subject)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EBF7DC] text-[#1D632B] hover:bg-[#248D37] hover:text-white text-xs font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#197829] text-white hover:bg-[#145E20] text-xs font-bold shadow-2xs transition-colors cursor-pointer"
                 title="Upload notes to this subject"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -604,44 +620,67 @@ export function RedesignedSubjectCard({
             )}
             {canDeleteItem(subject) && (
               <button
+                type="button"
                 onClick={() => onDeleteSubject({ type: "subject", id: subject.id, className, name: subject.name })}
-                className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                 title="Delete Subject"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
             )}
+            {inModal && onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#142318] hover:bg-[#F4EFE2] transition-colors cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="bg-[#F4F8EF] p-1 rounded-2xl border border-[#E2EBD9] grid grid-cols-5 gap-1 mb-4">
+        {/* Unit Selector Bar */}
+        <div className="bg-[#F4EFE2]/80 p-1 rounded-2xl border border-[#E5DEC9] grid grid-cols-5 gap-1 mb-4">
           {UNIT_OPTIONS.map(unitName => {
-            const hasUnit = units.some(u => u.name === unitName);
+            const unitObj = units.find(u => u.name === unitName);
+            const fileCount = unitObj?.files?.length || 0;
             const isActive = activeUnitName === unitName;
             return (
               <button
                 key={unitName}
+                type="button"
                 onClick={() => setActiveUnitName(unitName)}
-                className={`py-2 px-1 rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`py-2 px-1.5 rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
                   isActive
-                    ? "bg-[#248D37] text-white shadow-xs"
-                    : hasUnit
-                    ? "bg-white text-[#15241A] hover:bg-white border border-transparent"
-                    : "text-[#8C9D90]"
+                    ? "bg-[#15241A] text-white shadow-sm"
+                    : unitObj
+                    ? "bg-white/85 text-[#15241A] hover:bg-white shadow-2xs"
+                    : "text-[#8A998D] hover:text-[#455849] hover:bg-white/50"
                 }`}
               >
                 <span>{unitName}</span>
-                {hasUnit && <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-white" : "bg-[#248D37]"}`} />}
+                {fileCount > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold leading-tight ${
+                      isActive ? "bg-white/20 text-white" : "bg-[#E9E3D3] text-[#455849]"
+                    }`}
+                  >
+                    {fileCount}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1 scrollbar-thin">
+        {/* Files List */}
+        <div className="space-y-2 max-h-[290px] overflow-y-auto pr-1 scrollbar-thin">
           {activeFiles.length === 0 ? (
-            <div className="py-8 text-center bg-[#FAFDF7] border border-dashed border-[#D3E1C7] rounded-2xl space-y-1">
-              <FolderOpen className="w-8 h-8 mx-auto text-[#B5C7B8]" />
-              <p className="text-xs font-semibold text-[#7A8D80]">No notes uploaded for {activeUnitName}</p>
+            <div className="py-10 text-center bg-[#FAF8F2] border border-dashed border-[#DDD4BE] rounded-2xl space-y-1.5">
+              <FolderOpen className="w-8 h-8 mx-auto text-[#B8AE98]" />
+              <p className="text-xs font-bold text-[#6F6858]">No notes uploaded for {activeUnitName}</p>
             </div>
           ) : (
             activeFiles.map(file => (
@@ -663,12 +702,14 @@ export function RedesignedSubjectCard({
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-[#EEF4E7] flex items-center justify-between text-xs text-[#647769] font-semibold">
+      {/* Footer */}
+      <div className="mt-4 pt-3 border-t border-[#EFEAE0] flex items-center justify-between text-xs text-[#647769] font-semibold">
         <span className="flex items-center gap-1.5">
           <User className="w-3.5 h-3.5 text-[#7D8F82]" /> Created by {subject.created_by?.name || "Faculty"}
         </span>
         {activeUnitObj && canDeleteItem(activeUnitObj) && (
           <button
+            type="button"
             onClick={() => onDeleteUnit({
               type: "unit", id: activeUnitObj.id,
               className, subjectId: subject.id, name: activeUnitObj.name

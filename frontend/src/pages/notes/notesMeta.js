@@ -153,8 +153,9 @@ export function getFileTypeDetails(type) {
     return {
       label: "PDF",
       icon: FileText,
-      badgeBg: "bg-[#EBF7DC] text-[#1D632B] border-[#CBE2B8]",
-      iconColor: "text-[#1E6E2D]",
+      badgeBg: "bg-rose-50 text-rose-700 border-rose-200",
+      iconBg: "bg-rose-50 border-rose-200/70",
+      iconColor: "text-rose-600",
     };
   }
   if (["ppt", "pptx"].includes(ext)) {
@@ -162,14 +163,16 @@ export function getFileTypeDetails(type) {
       label: ext.toUpperCase(),
       icon: Presentation,
       badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
-      iconColor: "text-amber-700",
+      iconBg: "bg-amber-50 border-amber-200/70",
+      iconColor: "text-amber-600",
     };
   }
   return {
     label: ext.toUpperCase() || "DOC",
     icon: File,
-    badgeBg: "bg-slate-100 text-slate-600 border-slate-200",
-    iconColor: "text-slate-600",
+    badgeBg: "bg-sky-50 text-sky-700 border-sky-200",
+    iconBg: "bg-sky-50 border-sky-200/70",
+    iconColor: "text-sky-600",
   };
 }
 

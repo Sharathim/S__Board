@@ -179,6 +179,12 @@ export default function MobileSemesterNotesPage() {
     );
   }, [activeClassSubjects, searchQuery]);
 
+  const activeSubjectSheetIndex = useMemo(() => {
+    if (!selectedSubjectId) return 0;
+    const idx = visibleSubjects.findIndex(s => s.id === selectedSubjectId);
+    return idx >= 0 ? idx : 0;
+  }, [visibleSubjects, selectedSubjectId]);
+
   const activeSubjectSheetObj = useMemo(() => {
     if (!selectedSubjectId) return null;
     return allSubjects.find(s => s.id === selectedSubjectId) || null;
@@ -272,10 +278,17 @@ export default function MobileSemesterNotesPage() {
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#E5DEC9] text-[10.5px] font-bold text-[#2F4534] shrink-0">
-            <Calendar className="w-3 h-3 text-[#1E7A30]" />
-            <span>{activeSemester === 1 ? "Odd" : "Even"}</span>
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {activeClassLabel && (
+              <span className="px-2 py-1 rounded-lg bg-[#15241A] text-white text-[10px] font-extrabold">
+                {activeClassLabel}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#E5DEC9] text-[10.5px] font-bold text-[#2F4534]">
+              <Calendar className="w-3 h-3 text-[#1E7A30]" />
+              <span>{activeSemester === 1 ? "Odd" : "Even"}</span>
+            </span>
+          </div>
         </div>
 
         {/* Search Pill */}
@@ -301,8 +314,8 @@ export default function MobileSemesterNotesPage() {
         </div>
       </header>
 
-      {/* ── Section Switcher ── */}
-      {yearClasses.length > 0 && (
+      {/* ── Section Switcher (Only when multiple sections exist for user) ── */}
+      {yearClasses.length > 1 && (
         <div className="flex items-center p-1 bg-[#EFE9DA]/90 border border-[#E2D9C4] rounded-2xl shadow-[inset_0_1px_2px_rgba(65,50,20,0.06)] gap-1">
           {yearClasses.map((cn) => {
             const active = cn === activeClassName;
@@ -411,17 +424,14 @@ export default function MobileSemesterNotesPage() {
       <BottomSheet
         open={!!activeSubjectSheetObj}
         onClose={() => setSelectedSubjectId(null)}
-        title={
-          activeSubjectSheetObj
-            ? `${activeSubjectSheetObj.name} — ${activeSubjectSheetObj.class_name.replace("_", " ")}`
-            : ""
-        }
       >
         {activeSubjectSheetObj && (
-          <div className="pb-6">
+          <div className="pb-4">
             <MobileSubjectCard
               subject={activeSubjectSheetObj}
               className={activeSubjectSheetObj.class_name}
+              inSheet
+              subjectIndex={activeSubjectSheetIndex}
               canDeleteItem={canDeleteItem}
               onDeleteSubject={setConfirmDelete}
               onDeleteUnit={setConfirmDelete}

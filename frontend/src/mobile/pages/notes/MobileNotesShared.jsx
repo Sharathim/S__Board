@@ -11,6 +11,7 @@ import {
   UNIT_OPTIONS,
   getFileTypeDetails,
   getPreviewUrl,
+  getSubjectTheme,
 } from "../../../pages/notes/notesMeta";
 
 // ─── Toast Hook ───────────────────────────────────────────────────────────────
@@ -402,48 +403,53 @@ export function MobileFileRow({ file, subject, canDeleteFile, onDeleteFile, onPr
   const IconComp = fd.icon;
 
   return (
-    <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAFDF7] border border-[#E3ECD9] transition-all gap-2 mb-2 last:mb-0">
+    <div className="flex items-center justify-between p-3 rounded-2xl bg-[#FCFBF8] border border-[#EAE4D5] transition-all gap-2.5 mb-2.5 last:mb-0">
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div className="w-8 h-8 rounded-lg bg-[#EBF7DC] flex items-center justify-center shrink-0">
-          <IconComp className="w-4 h-4 text-[#1D632B]" />
+        <div className={`w-9 h-9 rounded-xl border ${fd.iconBg} ${fd.iconColor} flex items-center justify-center shrink-0`}>
+          <IconComp className="w-4 h-4 stroke-[2]" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold text-[#15241A] truncate leading-tight">{file.file_name}</p>
+          <p className="text-[12.5px] font-extrabold text-[#142318] truncate leading-tight">{file.file_name}</p>
           <div className="flex items-center gap-2 mt-1">
-            <span className="inline-block px-1.5 py-0.5 bg-[#EBF7DC] text-[#1D632B] rounded text-[9px] font-black">
+            <span className={`inline-block px-1.5 py-0.5 rounded-md border text-[9px] font-black ${fd.badgeBg}`}>
               {fd.label}
             </span>
-            <span className="text-[10px] text-[#647769] font-medium truncate">
+            <span className="text-[10.5px] text-[#647769] font-medium truncate">
               {file.uploaded_by?.name || "Faculty"}
             </span>
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         <button
+          type="button"
           onClick={() => onPreviewFile(file)}
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5E6F63] hover:text-[#1D632B] hover:bg-[#EBF7DC] transition-colors"
+          className="mobile-tappable w-9 h-9 rounded-xl bg-white border border-[#E5DEC9] flex items-center justify-center text-[#1C2D20] shadow-2xs"
           title="Preview"
+          aria-label="Preview document"
         >
-          <Eye className="w-3.5 h-3.5" />
+          <Eye className="w-4 h-4" />
         </button>
         <a
           href={file.file_url}
           download
           target="_blank"
           rel="noreferrer"
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5E6F63] hover:text-[#1D632B] hover:bg-[#EBF7DC] transition-colors"
+          className="mobile-tappable w-9 h-9 rounded-xl bg-white border border-[#E5DEC9] flex items-center justify-center text-[#1C2D20] shadow-2xs"
           title="Download"
+          aria-label="Download document"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-4 h-4" />
         </a>
         {canDeleteFile && (
           <button
+            type="button"
             onClick={() => onDeleteFile({ type: "file", id: file.id, className: file._className, subjectId: subject.id, unitId: file.unit_id, name: file.file_name })}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+            className="mobile-tappable w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50"
             title="Delete"
+            aria-label="Delete document"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-4 h-4" />
           </button>
         )}
       </div>
@@ -462,9 +468,13 @@ export function MobileSubjectCard({
   onPreviewFile,
   onUploadToSubject,
   initialUnitName = "Unit 1",
+  inSheet = false,
+  subjectIndex = 0,
 }) {
   const [activeUnit, setActiveUnit] = useState(initialUnitName || "Unit 1");
   const units = subject.units || [];
+  const theme = getSubjectTheme(subject.name, subjectIndex);
+  const SubjectIcon = theme.Icon || BookMarked;
 
   useEffect(() => {
     setActiveUnit(initialUnitName || "Unit 1");
@@ -480,27 +490,34 @@ export function MobileSubjectCard({
   const totalFiles = units.reduce((acc, u) => acc + (u.files?.length || 0), 0);
 
   return (
-    <div className="relative overflow-hidden bg-white border border-[#DCE8CE] rounded-3xl p-4 shadow-xs transition-all mb-3.5">
-      <div className="flex items-start justify-between gap-3 pt-0.5 mb-3">
+    <div
+      className={
+        inSheet
+          ? "pt-1"
+          : "relative overflow-hidden bg-white border border-[#EAE5D7] rounded-3xl p-4 shadow-xs transition-all mb-3.5"
+      }
+    >
+      {/* Header */}
+      <div className={`flex items-start justify-between gap-3 ${inSheet ? "pb-3.5 mb-3.5 border-b border-[#EFEAE0]" : "pt-0.5 mb-3"}`}>
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#2EA444] to-[#176E28] text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
-            <BookMarked className="w-5 h-5" />
+          <div className={`w-11 h-11 rounded-2xl ${theme.iconBg} ${theme.iconColor} flex items-center justify-center shrink-0`}>
+            <SubjectIcon className="w-5 h-5 stroke-[2]" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-              <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white bg-[#248D37] rounded-md">
-                {className.replace(/_/g, " ")}
-              </span>
-              <span className="px-2 py-0.5 text-[9px] font-bold bg-[#F2F7EC] text-[#1D632B] rounded-md">
-                {subject.semester === 2 ? "Even Sem" : "Odd Sem"}
-              </span>
-              <span className="text-[10px] text-[#647769] font-bold">
-                {units.length} units · {totalFiles} files
-              </span>
-            </div>
-            <h3 className="font-extrabold text-[#15241A] text-sm truncate leading-snug">
+            <h3 className="font-extrabold text-[#142318] text-[16px] truncate leading-snug">
               {subject.name}
             </h3>
+            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+              <span className="px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-white bg-[#15241A] rounded-md">
+                {className.replace(/_/g, " ")}
+              </span>
+              <span className="px-2 py-0.5 text-[9.5px] font-bold bg-[#F4EFE2] border border-[#E5DEC9] text-[#425448] rounded-md">
+                {subject.semester === 2 ? "Even Sem" : "Odd Sem"}
+              </span>
+              <span className="text-[10.5px] text-[#647769] font-semibold">
+                {units.length} {units.length === 1 ? "Unit" : "Units"} &bull; {totalFiles} {totalFiles === 1 ? "File" : "Files"}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -509,7 +526,7 @@ export function MobileSubjectCard({
             <button
               type="button"
               onClick={() => onUploadToSubject(subject)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EBF7DC] text-[#1D632B] text-[11px] font-bold"
+              className="mobile-tappable inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#197829] text-white text-[11px] font-bold"
             >
               <Plus className="w-3 h-3" />
               Upload
@@ -517,8 +534,9 @@ export function MobileSubjectCard({
           )}
           {canDeleteItem(subject) && (
             <button
+              type="button"
               onClick={() => onDeleteSubject({ type: "subject", id: subject.id, className, name: subject.name })}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
+              className="mobile-tappable w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
               title="Delete Subject"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -527,34 +545,46 @@ export function MobileSubjectCard({
         </div>
       </div>
 
-      <div className="bg-[#F4F8EF] p-1 rounded-2xl flex items-center gap-1 mb-3 overflow-x-auto mobile-hide-scrollbar border border-[#E2EBD9]">
+      {/* Scrollable Unit Pill Tabs */}
+      <div className="bg-[#F4EFE2]/80 p-1 rounded-2xl flex items-center gap-1 mb-3.5 overflow-x-auto mobile-hide-scrollbar border border-[#E5DEC9]">
         {UNIT_OPTIONS.map(unitName => {
-          const hasUnit = units.some(u => u.name === unitName);
+          const unitObj = units.find(u => u.name === unitName);
+          const fileCount = unitObj?.files?.length || 0;
           const isActive = activeUnit === unitName;
           return (
             <button
               key={unitName}
+              type="button"
               onClick={() => setActiveUnit(unitName)}
-              className={`flex-1 min-w-[48px] py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`mobile-tappable shrink-0 py-2 px-3 rounded-xl text-[11.5px] font-bold transition-all text-center flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 isActive
-                  ? "bg-[#248D37] text-white shadow-xs"
-                  : hasUnit
-                  ? "bg-white text-[#15241A]"
-                  : "text-[#8C9D90]"
+                  ? "bg-[#15241A] text-white shadow-xs"
+                  : unitObj
+                  ? "bg-white/90 text-[#15241A]"
+                  : "text-[#8A998D]"
               }`}
             >
-              <span>{unitName.replace("Unit ", "U")}</span>
-              {hasUnit && <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-white" : "bg-[#248D37]"}`} />}
+              <span>{unitName}</span>
+              {fileCount > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold leading-none ${
+                    isActive ? "bg-white/20 text-white" : "bg-[#E9E3D3] text-[#455849]"
+                  }`}
+                >
+                  {fileCount}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
+      {/* Files List */}
       <div>
         {activeFiles.length === 0 ? (
-          <div className="py-6 text-center bg-[#FAFDF7] border border-dashed border-[#D3E1C7] rounded-2xl">
-            <FolderOpen className="w-6 h-6 mx-auto mb-1 text-[#B5C7B8]" />
-            <p className="text-xs font-semibold text-[#7A8D80]">No files uploaded in {activeUnit}</p>
+          <div className="py-8 text-center bg-[#FAF8F2] border border-dashed border-[#DDD4BE] rounded-2xl">
+            <FolderOpen className="w-7 h-7 mx-auto mb-1.5 text-[#B8AE98]" />
+            <p className="text-xs font-bold text-[#6F6858]">No files uploaded in {activeUnit}</p>
           </div>
         ) : (
           activeFiles.map(file => (
@@ -570,17 +600,19 @@ export function MobileSubjectCard({
         )}
       </div>
 
-      <div className="flex items-center justify-between pt-3 mt-3 border-t border-[#EEF4E7] text-[10px]">
-        <span className="text-[#647769] font-semibold flex items-center gap-1">
-          <User className="w-3 h-3 text-[#7D8F82]" />
-          {subject.created_by?.name || "Faculty"}
+      {/* Footer */}
+      <div className="flex items-center justify-between pt-3 mt-3.5 border-t border-[#EFEAE0] text-[11px]">
+        <span className="text-[#647769] font-semibold flex items-center gap-1.5">
+          <User className="w-3.5 h-3.5 text-[#7D8F82]" />
+          Created by {subject.created_by?.name || "Faculty"}
         </span>
         {activeUnitObj && canDeleteItem(activeUnitObj) && (
           <button
+            type="button"
             onClick={() => onDeleteUnit({ type: "unit", id: activeUnitObj.id, className, subjectId: subject.id, name: activeUnitObj.name })}
             className="font-bold text-red-500 hover:text-red-600 flex items-center gap-1 transition-colors"
           >
-            <Trash2 className="w-3 h-3" />
+            <Trash2 className="w-3.5 h-3.5" />
             Delete {activeUnit}
           </button>
         )}
