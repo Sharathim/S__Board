@@ -18,7 +18,6 @@ import BottomSheet from "./BottomSheet";
 
 const getMoreItemsForRole = (user) => {
   const role = user?.role;
-  const isIncharge = Boolean(user?.faculty_profile?.class_incharge_of);
 
   if (role === "HOD") {
     return [
@@ -28,13 +27,11 @@ const getMoreItemsForRole = (user) => {
       { icon: Settings, label: "Settings", to: "/settings" },
     ];
   } else if (role === "FACULTY") {
-    const items = [];
-    if (isIncharge) {
-      items.push({ icon: Briefcase, label: "Placement AI", to: "/placement" });
-    }
-    items.push({ icon: Megaphone, label: "Announcements", to: "/updates" });
-    items.push({ icon: Settings, label: "Settings", to: "/settings" });
-    return items;
+    return [
+      { icon: Briefcase, label: "Placement AI", to: "/placement" },
+      { icon: Megaphone, label: "Announcements", to: "/updates" },
+      { icon: Settings, label: "Settings", to: "/settings" },
+    ];
   } else {
     return [
       { icon: Briefcase, label: "Placement AI", to: "/placement" },
