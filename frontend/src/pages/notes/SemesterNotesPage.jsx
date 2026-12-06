@@ -22,6 +22,8 @@ import {
   STUDY_YEARS,
   getSubjectTheme,
   getFileTypeDetails,
+  getStudentLevel,
+  resolveYearClassesForUser,
 } from "./notesMeta";
 import {
   useToast,
@@ -435,6 +437,10 @@ export default function SemesterNotesPage() {
 
   const isStaff = user?.role === "FACULTY" || user?.role === "HOD";
   const isHOD = user?.role === "HOD";
+  const isStudent = user?.role === "STUDENT";
+  const studentClass = user?.student?.class_name || "";
+  const studentLevel = isStudent ? getStudentLevel(studentClass) : "";
+  const yearLevel = yearMeta?.level === "Postgraduate" ? "PG" : "UG";
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["notes-all"],
@@ -446,12 +452,17 @@ export default function SemesterNotesPage() {
   const targetClasses = data?.target_classes || [];
 
   // Classes belonging to this Year that the current user can access
-  const yearClasses = useMemo(() => {
-    if (!yearMeta) return [];
-    if (isHOD || targetClasses.length === 0) return yearMeta.classes;
-    const allowed = yearMeta.classes.filter(c => targetClasses.includes(c));
-    return allowed.length > 0 ? allowed : yearMeta.classes;
-  }, [yearMeta, isHOD, targetClasses]);
+  const yearClasses = useMemo(
+    () =>
+      resolveYearClassesForUser({
+        yearMeta,
+        isHOD,
+        isStudent,
+        studentClass,
+        targetClasses,
+      }),
+    [yearMeta, isHOD, isStudent, studentClass, targetClasses]
+  );
 
   // Keep selectedSection synced when switching academic years
   useEffect(() => {
@@ -559,7 +570,7 @@ export default function SemesterNotesPage() {
     return allSubjects.find(s => s.id === selectedSubjectState.id) || null;
   }, [allSubjects, selectedSubjectState]);
 
-  if (!yearMeta) {
+  if (!yearMeta || (isStudent && studentLevel && yearLevel !== studentLevel)) {
     return <Navigate to="/notes" replace />;
   }
 
@@ -756,9 +767,9 @@ export default function SemesterNotesPage() {
         <div className="relative flex items-end justify-between gap-4 mb-3.5">
           {/* Class A / Class B Toggle Pill */}
           <div className="inline-flex items-center p-1 bg-white border border-[#E5DEC9] rounded-full shadow-[0_3px_12px_-6px_rgba(30,50,25,0.12)] gap-1 relative z-20">
-            {yearClasses.map((cn, idx) => {
+            {yearClasses.map((cn) => {
               const active = cn === activeClassName;
-              const classLetter = String.fromCharCode(65 + idx);
+              const classLetter = cn.slice(-1);
               const classLabel = cn.replace("_", " ");
               return (
                 <button

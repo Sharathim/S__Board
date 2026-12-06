@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { Calendar, ChevronRight, GraduationCap, Laptop, Layers, Trophy } from "lucide-react";
+import { Calendar, ChevronRight, GraduationCap, Laptop, Layers, Lock, Trophy } from "lucide-react";
 
 const DesktopGlobe3D = lazy(() => import("./DesktopGlobe3D"));
 const StandingBooks3D = lazy(() => import("./StandingBooks3D"));
@@ -639,23 +639,38 @@ function TactileYearBook({
   oddCount,
   evenCount,
   wide = false,
+  locked = false,
+  onLockedClick,
   onOpenSemester,
 }) {
   const theme = BOOK_THEMES[themeKey] || BOOK_THEMES.ug1;
   const EmblemIcon = theme.Icon;
+  const defaultSemester = oddCount > 0 || evenCount === 0 ? 1 : 2;
+  const handleBookActivate = () => {
+    if (locked) {
+      onLockedClick?.();
+      return;
+    }
+    onOpenSemester(defaultSemester);
+  };
 
   return (
     <div
-      onClick={() => onOpenSemester(oddCount > 0 || evenCount === 0 ? 1 : 2)}
+      onClick={handleBookActivate}
       role="button"
       tabIndex={0}
+      aria-disabled={locked || undefined}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onOpenSemester(oddCount > 0 || evenCount === 0 ? 1 : 2);
+          handleBookActivate();
         }
       }}
-      className="group relative flex flex-col select-none cursor-pointer transition-all duration-300 ease-out hover:-translate-y-1.5 focus:outline-none w-full pt-[6px]"
+      className={`group relative flex flex-col select-none transition-all duration-300 ease-out focus:outline-none w-full pt-[6px] ${
+        locked
+          ? "cursor-not-allowed opacity-70 saturate-[0.55]"
+          : "cursor-pointer hover:-translate-y-1.5"
+      }`}
       style={{
         filter: `drop-shadow(0 8px 10px ${theme.shadowColor})`,
       }}
@@ -789,41 +804,42 @@ function TactileYearBook({
 
           {/* Unified White Semester Pill Card (with crisp hairline divider) */}
           <div className="w-full bg-white/95 backdrop-blur-xs border border-white rounded-[11px] overflow-hidden shadow-[0_3px_10px_rgba(0,0,0,0.08)] divide-y divide-black/[0.06]">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenSemester(1);
-              }}
-              className={`w-full px-2.5 py-1.5 min-[1440px]:py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer ${theme.rowAccent}`}
-            >
-              <span className="flex items-center gap-1.5 text-[11px] min-[1440px]:text-[12px] font-bold text-[#1C2C20] truncate">
-                <Calendar className="w-3.5 h-3.5 text-[#5D6D61] shrink-0" />
-                <span>Odd Semester</span>
-              </span>
-              <span className="flex items-center gap-0.5 text-[10.5px] min-[1440px]:text-[11px] font-semibold text-[#5E6F63] shrink-0 tabular-nums">
-                <span>{oddCount} {oddCount === 1 ? "Subject" : "Subjects"}</span>
-                <ChevronRight className="w-3 h-3 text-[#829386]" />
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenSemester(2);
-              }}
-              className={`w-full px-2.5 py-1.5 min-[1440px]:py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer ${theme.rowAccent}`}
-            >
-              <span className="flex items-center gap-1.5 text-[11px] min-[1440px]:text-[12px] font-bold text-[#1C2C20] truncate">
-                <Calendar className="w-3.5 h-3.5 text-[#5D6D61] shrink-0" />
-                <span>Even Semester</span>
-              </span>
-              <span className="flex items-center gap-0.5 text-[10.5px] min-[1440px]:text-[11px] font-semibold text-[#5E6F63] shrink-0 tabular-nums">
-                <span>{evenCount} {evenCount === 1 ? "Subject" : "Subjects"}</span>
-                <ChevronRight className="w-3 h-3 text-[#829386]" />
-              </span>
-            </button>
+            {[
+              { sem: 1, label: "Odd Semester", count: oddCount },
+              { sem: 2, label: "Even Semester", count: evenCount },
+            ].map(({ sem, label, count }) => (
+              <button
+                key={sem}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (locked) {
+                    onLockedClick?.();
+                    return;
+                  }
+                  onOpenSemester(sem);
+                }}
+                className={`w-full px-2.5 py-1.5 min-[1440px]:py-2 flex items-center justify-between gap-2 transition-colors ${
+                  locked ? "cursor-not-allowed" : `cursor-pointer ${theme.rowAccent}`
+                }`}
+              >
+                <span className="flex items-center gap-1.5 text-[11px] min-[1440px]:text-[12px] font-bold text-[#1C2C20] truncate">
+                  <Calendar className="w-3.5 h-3.5 text-[#5D6D61] shrink-0" />
+                  <span>{label}</span>
+                </span>
+                {locked ? (
+                  <span className="flex items-center gap-1 text-[10.5px] min-[1440px]:text-[11px] font-semibold text-[#7A8B7E] shrink-0">
+                    <Lock className="w-3 h-3" />
+                    <span>Restricted</span>
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-0.5 text-[10.5px] min-[1440px]:text-[11px] font-semibold text-[#5E6F63] shrink-0 tabular-nums">
+                    <span>{count} {count === 1 ? "Subject" : "Subjects"}</span>
+                    <ChevronRight className="w-3 h-3 text-[#829386]" />
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -845,6 +861,10 @@ export function StudyLibraryShelf({
   onOpenYearSemester,
   showUgShelf,
   showPgShelf,
+  ugLocked = false,
+  pgLocked = false,
+  studentSection = "",
+  onLockedClick,
 }) {
   const [useSvgGlobe, setUseSvgGlobe] = useState(false);
   const [useSvgBooks, setUseSvgBooks] = useState(false);
@@ -868,11 +888,23 @@ export function StudyLibraryShelf({
       {showUgShelf && (
         <section className="rounded-[24px] bg-[#FAF6EB] border border-[#EAE0CA] shadow-[0_12px_30px_-14px_rgba(95,70,28,0.18)] overflow-visible">
           {/* Shelf Header Strip */}
-          <div className="px-5 py-2 min-[1440px]:py-2.5 flex items-center gap-2.5 rounded-t-[24px] bg-[#FCF9F0]">
-            <GraduationCap className="w-5 h-5 text-[#1A3321]" />
-            <h2 className="text-[15px] min-[1440px]:text-[16.5px] font-extrabold text-[#15241A] tracking-tight">
-              Undergraduate
-            </h2>
+          <div className="px-5 py-2 min-[1440px]:py-2.5 flex items-center justify-between gap-2.5 rounded-t-[24px] bg-[#FCF9F0]">
+            <div className="flex items-center gap-2.5">
+              <GraduationCap className="w-5 h-5 text-[#1A3321]" />
+              <h2 className="text-[15px] min-[1440px]:text-[16.5px] font-extrabold text-[#15241A] tracking-tight">
+                Undergraduate
+              </h2>
+            </div>
+            {ugLocked ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EDE5D0] text-[#6E5C3B] border border-[#DDD1B5]">
+                <Lock className="w-3 h-3" />
+                Restricted · UG Only
+              </span>
+            ) : studentSection ? (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E6F4DF] text-[#1D632B] border border-[#C6E4BC]">
+                Section {studentSection} Access
+              </span>
+            ) : null}
           </div>
 
           {/* Outer Cream Frame + Recessed Illuminated Niche */}
@@ -917,6 +949,8 @@ export function StudyLibraryShelf({
                         themeKey={book.themeKey}
                         oddCount={stats.oddCount}
                         evenCount={stats.evenCount}
+                        locked={ugLocked}
+                        onLockedClick={() => onLockedClick?.("Undergraduate")}
                         onOpenSemester={(sem) => onOpenYearSemester(book, sem)}
                       />
                     );
@@ -951,11 +985,23 @@ export function StudyLibraryShelf({
       {showPgShelf && (
         <section className="rounded-[24px] bg-[#FAF6EB] border border-[#EAE0CA] shadow-[0_12px_30px_-14px_rgba(95,70,28,0.18)] overflow-visible">
           {/* Shelf Header Strip */}
-          <div className="px-5 py-2 min-[1440px]:py-2.5 flex items-center gap-2.5 rounded-t-[24px] bg-[#FCF9F0]">
-            <GraduationCap className="w-5 h-5 text-[#1A3321]" />
-            <h2 className="text-[15px] min-[1440px]:text-[16.5px] font-extrabold text-[#15241A] tracking-tight">
-              Postgraduate
-            </h2>
+          <div className="px-5 py-2 min-[1440px]:py-2.5 flex items-center justify-between gap-2.5 rounded-t-[24px] bg-[#FCF9F0]">
+            <div className="flex items-center gap-2.5">
+              <GraduationCap className="w-5 h-5 text-[#1A3321]" />
+              <h2 className="text-[15px] min-[1440px]:text-[16.5px] font-extrabold text-[#15241A] tracking-tight">
+                Postgraduate
+              </h2>
+            </div>
+            {pgLocked ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EDE5D0] text-[#6E5C3B] border border-[#DDD1B5]">
+                <Lock className="w-3 h-3" />
+                Restricted · PG Only
+              </span>
+            ) : studentSection ? (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E6F4DF] text-[#1D632B] border border-[#C6E4BC]">
+                Section {studentSection} Access
+              </span>
+            ) : null}
           </div>
 
           {/* Outer Cream Frame + Recessed Illuminated Niche */}
@@ -1000,6 +1046,8 @@ export function StudyLibraryShelf({
                           oddCount={stats.oddCount}
                           evenCount={stats.evenCount}
                           wide
+                          locked={pgLocked}
+                          onLockedClick={() => onLockedClick?.("Postgraduate")}
                           onOpenSemester={(sem) => onOpenYearSemester(book, sem)}
                         />
                       </div>

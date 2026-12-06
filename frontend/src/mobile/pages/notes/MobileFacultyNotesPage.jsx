@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Trash2, X, Loader2, FolderOpen, AlertCircle, Search,
   GraduationCap, Layers, Trophy, Laptop, Calendar,
-  ChevronRight, ArrowLeft
+  ChevronRight, ArrowLeft, Lock
 } from "lucide-react";
 import {
   getAllNotes, deleteFile, deleteSubject, deleteUnit
@@ -13,7 +13,12 @@ import { useAuth } from "../../../context/AuthContext";
 import BottomSheet from "../../layout/BottomSheet";
 import MobileFAB from "../../components/MobileFAB";
 import { OpenGreenBookLogo } from "../../../pages/notes/components/StudyLibraryShelf";
-import { ALL_PG_CLASSES, ALL_UG_CLASSES } from "../../../pages/notes/notesMeta";
+import {
+  ALL_PG_CLASSES,
+  ALL_UG_CLASSES,
+  getStudentLevel,
+  getStudentSection,
+} from "../../../pages/notes/notesMeta";
 import {
   useMobileToast,
   MobileToastStack,
@@ -175,23 +180,38 @@ function MobileHorizontalYearBook({
   themeKey,
   oddCount,
   evenCount,
+  locked = false,
+  onLockedClick,
   onOpenSemester,
 }) {
   const theme = MOBILE_BOOK_THEMES[themeKey] || MOBILE_BOOK_THEMES.ug1;
   const EmblemIcon = theme.Icon;
+  const defaultSemester = oddCount > 0 || evenCount === 0 ? 1 : 2;
+  const handleBookActivate = () => {
+    if (locked) {
+      onLockedClick?.();
+      return;
+    }
+    onOpenSemester(defaultSemester);
+  };
 
   return (
     <div
-      onClick={() => onOpenSemester(oddCount > 0 || evenCount === 0 ? 1 : 2)}
+      onClick={handleBookActivate}
       role="button"
       tabIndex={0}
+      aria-disabled={locked || undefined}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onOpenSemester(oddCount > 0 || evenCount === 0 ? 1 : 2);
+          handleBookActivate();
         }
       }}
-      className="mobile-tappable group relative flex flex-col select-none cursor-pointer transition-transform active:scale-[0.985] pt-[5px]"
+      className={`mobile-tappable group relative flex flex-col select-none transition-transform pt-[5px] ${
+        locked
+          ? "cursor-not-allowed opacity-70 saturate-[0.55]"
+          : "cursor-pointer active:scale-[0.985]"
+      }`}
       style={{
         filter: `drop-shadow(0 6px 8px ${theme.shadowColor})`,
       }}
@@ -275,49 +295,46 @@ function MobileHorizontalYearBook({
           </div>
 
           <div className="flex-1 min-w-0 bg-white/95 backdrop-blur-xs border border-white rounded-[11px] overflow-hidden shadow-[0_3px_10px_rgba(0,0,0,0.08)] divide-y divide-black/[0.06] pr-1">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenSemester(1);
-              }}
-              className="w-full px-2.5 py-2 flex items-center justify-between gap-1.5 active:bg-[#F2F8EE] transition-colors cursor-pointer"
-            >
-              <span className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#1C2C20] truncate">
-                <Calendar className="w-3.5 h-3.5 text-[#5D6D61] shrink-0" />
-                <span className="truncate">Odd Semester</span>
-              </span>
-              <span className="flex items-center gap-1 text-[10.5px] font-bold text-[#5E6F63] shrink-0 tabular-nums">
-                {oddCount > 0 && (
-                  <span className="px-1.5 py-[1px] rounded-full bg-[#EEF5EA] text-[#1D632B] text-[9.5px]">
-                    {oddCount}
+            {[
+              { sem: 1, label: "Odd Semester", count: oddCount },
+              { sem: 2, label: "Even Semester", count: evenCount },
+            ].map(({ sem, label, count }) => (
+              <button
+                key={sem}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (locked) {
+                    onLockedClick?.();
+                    return;
+                  }
+                  onOpenSemester(sem);
+                }}
+                className={`w-full px-2.5 py-2 flex items-center justify-between gap-1.5 transition-colors ${
+                  locked ? "cursor-not-allowed" : "active:bg-[#F2F8EE] cursor-pointer"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#1C2C20] truncate">
+                  <Calendar className="w-3.5 h-3.5 text-[#5D6D61] shrink-0" />
+                  <span className="truncate">{label}</span>
+                </span>
+                {locked ? (
+                  <span className="flex items-center gap-1 text-[10px] font-semibold text-[#7A8B7E] shrink-0">
+                    <Lock className="w-3 h-3" />
+                    <span>Restricted</span>
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1 text-[10.5px] font-bold text-[#5E6F63] shrink-0 tabular-nums">
+                    {count > 0 && (
+                      <span className="px-1.5 py-[1px] rounded-full bg-[#EEF5EA] text-[#1D632B] text-[9.5px]">
+                        {count}
+                      </span>
+                    )}
+                    <ChevronRight className="w-3.5 h-3.5 text-[#5E6F63]" />
                   </span>
                 )}
-                <ChevronRight className="w-3.5 h-3.5 text-[#5E6F63]" />
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenSemester(2);
-              }}
-              className="w-full px-2.5 py-2 flex items-center justify-between gap-1.5 active:bg-[#F2F8EE] transition-colors cursor-pointer"
-            >
-              <span className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#1C2C20] truncate">
-                <Calendar className="w-3.5 h-3.5 text-[#5D6D61] shrink-0" />
-                <span className="truncate">Even Semester</span>
-              </span>
-              <span className="flex items-center gap-1 text-[10.5px] font-bold text-[#5E6F63] shrink-0 tabular-nums">
-                {evenCount > 0 && (
-                  <span className="px-1.5 py-[1px] rounded-full bg-[#EEF5EA] text-[#1D632B] text-[9.5px]">
-                    {evenCount}
-                  </span>
-                )}
-                <ChevronRight className="w-3.5 h-3.5 text-[#5E6F63]" />
-              </span>
-            </button>
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -340,6 +357,7 @@ export default function MobileFacultyNotesPage() {
 
   const isStaff = user?.role === "FACULTY" || user?.role === "HOD";
   const isHOD = user?.role === "HOD";
+  const isStudent = user?.role === "STUDENT";
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["notes-all"],
@@ -349,6 +367,10 @@ export default function MobileFacultyNotesPage() {
 
   const classes = data?.classes || [];
   const targetClasses = data?.target_classes || [];
+  const studentClass = user?.student?.class_name || targetClasses[0] || "";
+  const studentLevel = isStudent ? getStudentLevel(studentClass) : "";
+  const studentSection = isStudent ? getStudentSection(studentClass) : "";
+
   const allSubjects = useMemo(
     () => classes.flatMap(c => c.subjects.map(s => ({ ...s, class_name: c.class_name }))),
     [classes]
@@ -364,8 +386,10 @@ export default function MobileFacultyNotesPage() {
     return ALL_PG_CLASSES.filter(c => targetClasses.includes(c));
   }, [isHOD, targetClasses]);
 
-  const showUgShelf = isHOD || ugTargetClasses.length > 0 || pgTargetClasses.length === 0;
-  const showPgShelf = isHOD || pgTargetClasses.length > 0 || ugTargetClasses.length === 0;
+  const showUgShelf = isHOD || isStudent || ugTargetClasses.length > 0 || pgTargetClasses.length === 0;
+  const showPgShelf = isHOD || isStudent || pgTargetClasses.length > 0 || ugTargetClasses.length === 0;
+  const ugLocked = isStudent && studentLevel === "PG";
+  const pgLocked = isStudent && studentLevel === "UG";
 
   const yearStats = useMemo(() => {
     const groups = {
@@ -543,11 +567,23 @@ export default function MobileFacultyNotesPage() {
         <div className="space-y-3.5">
           {showUgShelf && (
             <section className="rounded-[22px] bg-[#FCF9F0]/90 border border-[#ECE4D1] p-3.5 shadow-[0_8px_22px_-14px_rgba(95,70,28,0.16)] space-y-2.5">
-              <div className="flex items-center gap-2 px-0.5">
-                <GraduationCap className="w-5 h-5 text-[#15241A]" />
-                <h2 className="text-[15px] font-extrabold text-[#15241A] tracking-tight">
-                  Undergraduate
-                </h2>
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <div className="flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5 text-[#15241A]" />
+                  <h2 className="text-[15px] font-extrabold text-[#15241A] tracking-tight">
+                    Undergraduate
+                  </h2>
+                </div>
+                {ugLocked ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EDE5D0] text-[#6E5C3B] border border-[#DDD1B5]">
+                    <Lock className="w-2.5 h-2.5" />
+                    UG Only
+                  </span>
+                ) : studentSection ? (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F4DF] text-[#1D632B] border border-[#C6E4BC]">
+                    Section {studentSection}
+                  </span>
+                ) : null}
               </div>
 
               <div className="space-y-2.5">
@@ -560,6 +596,8 @@ export default function MobileFacultyNotesPage() {
                       themeKey={book.themeKey}
                       oddCount={s.oddCount}
                       evenCount={s.evenCount}
+                      locked={ugLocked}
+                      onLockedClick={() => toast.add("Undergraduate notes are restricted to UG students", "error")}
                       onOpenSemester={(sem) => navigate(`/notes/${book.key}/${sem}`)}
                     />
                   );
@@ -570,11 +608,23 @@ export default function MobileFacultyNotesPage() {
 
           {showPgShelf && (
             <section className="rounded-[22px] bg-[#FCF9F0]/90 border border-[#ECE4D1] p-3.5 shadow-[0_8px_22px_-14px_rgba(95,70,28,0.16)] space-y-2.5">
-              <div className="flex items-center gap-2 px-0.5">
-                <GraduationCap className="w-5 h-5 text-[#15241A]" />
-                <h2 className="text-[15px] font-extrabold text-[#15241A] tracking-tight">
-                  Postgraduate
-                </h2>
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <div className="flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5 text-[#15241A]" />
+                  <h2 className="text-[15px] font-extrabold text-[#15241A] tracking-tight">
+                    Postgraduate
+                  </h2>
+                </div>
+                {pgLocked ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EDE5D0] text-[#6E5C3B] border border-[#DDD1B5]">
+                    <Lock className="w-2.5 h-2.5" />
+                    PG Only
+                  </span>
+                ) : studentSection ? (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F4DF] text-[#1D632B] border border-[#C6E4BC]">
+                    Section {studentSection}
+                  </span>
+                ) : null}
               </div>
 
               <div className="space-y-2.5">
@@ -587,6 +637,8 @@ export default function MobileFacultyNotesPage() {
                       themeKey={book.themeKey}
                       oddCount={s.oddCount}
                       evenCount={s.evenCount}
+                      locked={pgLocked}
+                      onLockedClick={() => toast.add("Postgraduate notes are restricted to PG students", "error")}
                       onOpenSemester={(sem) => navigate(`/notes/${book.key}/${sem}`)}
                     />
                   );

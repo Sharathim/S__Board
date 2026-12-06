@@ -15,7 +15,12 @@ import MailComposerModal from "../dashboard/MailComposerModal";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Spinner } from "../../components/ui/Spinner";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { ALL_PG_CLASSES, ALL_UG_CLASSES } from "./notesMeta";
+import {
+  ALL_PG_CLASSES,
+  ALL_UG_CLASSES,
+  getStudentLevel,
+  getStudentSection,
+} from "./notesMeta";
 import {
   useToast,
   ToastStack,
@@ -50,6 +55,7 @@ export default function FacultyNotesPage() {
 
   const isStaff = user?.role === "FACULTY" || user?.role === "HOD";
   const isHOD = user?.role === "HOD";
+  const isStudent = user?.role === "STUDENT";
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["notes-all"],
@@ -59,6 +65,9 @@ export default function FacultyNotesPage() {
 
   const classes = data?.classes || [];
   const targetClasses = data?.target_classes || [];
+  const studentClass = user?.student?.class_name || targetClasses[0] || "";
+  const studentLevel = isStudent ? getStudentLevel(studentClass) : "";
+  const studentSection = isStudent ? getStudentSection(studentClass) : "";
 
   const allSubjects = useMemo(() => {
     return classes.flatMap(c => c.subjects.map(s => ({ ...s, class_name: c.class_name })));
@@ -74,8 +83,10 @@ export default function FacultyNotesPage() {
     return ALL_PG_CLASSES.filter(c => targetClasses.includes(c));
   }, [isHOD, targetClasses]);
 
-  const showUgShelf = isHOD || ugFilterPills.length > 0 || pgFilterPills.length === 0;
-  const showPgShelf = isHOD || pgFilterPills.length > 0 || ugFilterPills.length === 0;
+  const showUgShelf = isHOD || isStudent || ugFilterPills.length > 0 || pgFilterPills.length === 0;
+  const showPgShelf = isHOD || isStudent || pgFilterPills.length > 0 || ugFilterPills.length === 0;
+  const ugLocked = isStudent && studentLevel === "PG";
+  const pgLocked = isStudent && studentLevel === "UG";
 
   // Compute Odd/Even subject counts for each of the 5 Year Books
   const yearStats = useMemo(() => {
@@ -355,6 +366,15 @@ export default function FacultyNotesPage() {
               onOpenYearSemester={handleOpenYearSemester}
               showUgShelf={showUgShelf}
               showPgShelf={showPgShelf}
+              ugLocked={ugLocked}
+              pgLocked={pgLocked}
+              studentSection={studentSection}
+              onLockedClick={(levelLabel) =>
+                toast.add(
+                  `${levelLabel} notes are restricted to ${levelLabel === "Postgraduate" ? "PG" : "UG"} students`,
+                  "error"
+                )
+              }
             />
           )}
         </div>

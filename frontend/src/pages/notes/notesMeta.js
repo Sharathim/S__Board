@@ -22,6 +22,44 @@ export const UNIT_OPTIONS = ["Unit 1", "Unit 2", "Unit 3", "Unit 4", "Unit 5"];
 export const ALL_UG_CLASSES = ["UG_1A", "UG_1B", "UG_2A", "UG_2B", "UG_3A", "UG_3B"];
 export const ALL_PG_CLASSES = ["PG_1A", "PG_2A"];
 
+export function getStudentLevel(className = "") {
+  const trimmed = (className || "").trim();
+  if (trimmed.startsWith("UG_")) return "UG";
+  if (trimmed.startsWith("PG_")) return "PG";
+  return "";
+}
+
+export function getStudentSection(className = "") {
+  const trimmed = (className || "").trim();
+  if (!trimmed.includes("_")) return "";
+  return trimmed.slice(-1).toUpperCase();
+}
+
+export function getStudentAccessibleClasses(className = "") {
+  const level = getStudentLevel(className);
+  const section = getStudentSection(className);
+  if (!level || !section) return [];
+  const pool = level === "UG" ? ALL_UG_CLASSES : ALL_PG_CLASSES;
+  return pool.filter((c) => c.endsWith(section));
+}
+
+export function resolveYearClassesForUser({ yearMeta, isHOD, isStudent, studentClass, targetClasses = [] }) {
+  if (!yearMeta) return [];
+  if (isStudent) {
+    const accessible = getStudentAccessibleClasses(studentClass);
+    if (accessible.length > 0) {
+      return yearMeta.classes.filter((c) => accessible.includes(c));
+    }
+    if (targetClasses.length > 0) {
+      return yearMeta.classes.filter((c) => targetClasses.includes(c));
+    }
+    return [];
+  }
+  if (isHOD || targetClasses.length === 0) return yearMeta.classes;
+  const allowed = yearMeta.classes.filter((c) => targetClasses.includes(c));
+  return allowed.length > 0 ? allowed : yearMeta.classes;
+}
+
 export const STUDY_YEARS = {
   UG_Y1: { key: "UG_Y1", level: "Undergraduate", title: "1st Year", classes: ["UG_1A", "UG_1B"], themeKey: "ug1" },
   UG_Y2: { key: "UG_Y2", level: "Undergraduate", title: "2nd Year", classes: ["UG_2A", "UG_2B"], themeKey: "ug2" },

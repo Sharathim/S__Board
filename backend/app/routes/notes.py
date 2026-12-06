@@ -12,6 +12,22 @@ ALL_CLASSES = ["UG_1A", "UG_1B", "UG_2A", "UG_2B", "UG_3A", "UG_3B", "PG_1A", "P
 
 notes_bp = Blueprint("notes", __name__)
 
+
+def _get_student_accessible_classes(student_profile):
+    """
+    Return all classes a student can access in Notes & Docs:
+    their degree level (UG or PG) and their registered section (A or B) across years.
+    """
+    if not student_profile or not student_profile.class_name:
+        return []
+    class_name = student_profile.class_name.strip()
+    if "_" not in class_name:
+        return [class_name] if class_name in ALL_CLASSES else []
+    level = class_name.split("_", 1)[0]
+    section = class_name[-1].upper()
+    return [c for c in ALL_CLASSES if c.startswith(f"{level}_") and c.endswith(section)]
+
+
 # Helper to check if a user can view/access a class
 def _can_access_class(user, class_name):
     if getattr(g, "auth_method", None) == "api_key":
@@ -28,7 +44,7 @@ def _can_access_class(user, class_name):
             return True
         return False
     if user.role == UserRole.STUDENT:
-        return user.student_profile and user.student_profile.class_name == class_name
+        return class_name in _get_student_accessible_classes(user.student_profile)
     return False
 
 # Helper to check if a user is the class incharge of a class
@@ -166,10 +182,12 @@ def get_all_notes():
     elif user.role == UserRole.STUDENT:
         sp = user.student_profile
         if not sp:
-            return jsonify({"classes": []})
-        target_classes = [sp.class_name]
+            return jsonify({"classes": [], "target_classes": []})
+        target_classes = _get_student_accessible_classes(sp)
+        if not target_classes:
+            return jsonify({"classes": [], "target_classes": []})
         q = Subject.query.filter(
-            Subject.class_name == sp.class_name,
+            Subject.class_name.in_(target_classes),
             Subject.is_archived == False
         )
     else:

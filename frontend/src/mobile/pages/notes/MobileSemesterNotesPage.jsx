@@ -14,6 +14,8 @@ import {
   STUDY_YEARS,
   getSubjectTheme,
   getFileTypeDetails,
+  getStudentLevel,
+  resolveYearClassesForUser,
 } from "../../../pages/notes/notesMeta";
 import {
   useMobileToast,
@@ -140,6 +142,10 @@ export default function MobileSemesterNotesPage() {
 
   const isStaff = user?.role === "FACULTY" || user?.role === "HOD";
   const isHOD = user?.role === "HOD";
+  const isStudent = user?.role === "STUDENT";
+  const studentClass = user?.student?.class_name || "";
+  const studentLevel = isStudent ? getStudentLevel(studentClass) : "";
+  const yearLevel = yearMeta?.level === "Postgraduate" ? "PG" : "UG";
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["notes-all"],
@@ -150,12 +156,17 @@ export default function MobileSemesterNotesPage() {
   const classes = data?.classes || [];
   const targetClasses = data?.target_classes || [];
 
-  const yearClasses = useMemo(() => {
-    if (!yearMeta) return [];
-    if (isHOD || targetClasses.length === 0) return yearMeta.classes;
-    const allowed = yearMeta.classes.filter(c => targetClasses.includes(c));
-    return allowed.length > 0 ? allowed : yearMeta.classes;
-  }, [yearMeta, isHOD, targetClasses]);
+  const yearClasses = useMemo(
+    () =>
+      resolveYearClassesForUser({
+        yearMeta,
+        isHOD,
+        isStudent,
+        studentClass,
+        targetClasses,
+      }),
+    [yearMeta, isHOD, isStudent, studentClass, targetClasses]
+  );
 
   useEffect(() => {
     if (yearClasses.length > 0 && !yearClasses.includes(selectedSection)) {
@@ -258,7 +269,7 @@ export default function MobileSemesterNotesPage() {
     return allSubjects.find(s => s.id === selectedSubjectState.id) || null;
   }, [allSubjects, selectedSubjectState]);
 
-  if (!yearMeta) {
+  if (!yearMeta || (isStudent && studentLevel && yearLevel !== studentLevel)) {
     return <Navigate to="/notes" replace />;
   }
 
@@ -391,9 +402,9 @@ export default function MobileSemesterNotesPage() {
       {/* ── Class A / Class B Capsule Switcher ── */}
       {yearClasses.length > 0 && (
         <div className="flex items-center p-1 bg-white border border-[#E5DEC9] rounded-full shadow-2xs gap-1">
-          {yearClasses.map((cn, idx) => {
+          {yearClasses.map((cn) => {
             const active = cn === activeClassName;
-            const classLetter = String.fromCharCode(65 + idx);
+            const classLetter = cn.slice(-1);
             return (
               <button
                 key={cn}
