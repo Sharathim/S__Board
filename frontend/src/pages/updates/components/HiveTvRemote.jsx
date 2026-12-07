@@ -24,8 +24,8 @@ function RemoteHiveMark({ className = "w-4 h-4" }) {
 }
 
 /**
- * Tactile 3D-molded charcoal remote lying flat on the oak desk surface
- * with extruded side edge, sculpted dome buttons, and grounded wood shadow.
+ * Thick-walled 3D-molded charcoal remote lying cleanly on the oak tabletop
+ * with raised tactile dome keypad, glowing emerald OK, and realistic wood shadow.
  */
 export default function HiveTvRemote({
   isPoweredOn = true,
@@ -51,23 +51,23 @@ export default function HiveTvRemote({
       {/* Grounding Tabletop Drop Shadow */}
       <div
         aria-hidden="true"
-        className="absolute -bottom-2 -left-2 right-1 h-8 rounded-full opacity-80 blur-[5px]"
+        className="absolute -bottom-3 -left-3 right-0 h-9 rounded-full opacity-85 blur-[6px]"
         style={{
           background:
-            "radial-gradient(ellipse, rgba(16, 7, 1, 0.92) 0%, rgba(28, 12, 2, 0.45) 55%, transparent 76%)",
+            "radial-gradient(ellipse, rgba(16, 7, 1, 0.94) 0%, rgba(28, 12, 2, 0.45) 55%, transparent 76%)",
         }}
       />
 
-      {/* 3D Extruded Remote Body */}
+      {/* 3D Thick-Extruded Remote Body */}
       <div
-        className="relative w-[132px] rounded-[24px] px-3 py-2.5 text-white transition-transform duration-300 hover:-translate-y-0.5"
+        className="relative w-[136px] rounded-[26px] px-3 py-2.5 text-white transition-transform duration-300 hover:-translate-y-0.5"
         style={{
-          transform: "perspective(460px) rotateX(44deg) rotateZ(-28deg)",
+          transform: "perspective(480px) rotateX(46deg) rotateZ(-30deg)",
           background:
-            "linear-gradient(155deg, #4B4F5A 0%, #2C2F37 40%, #191A1F 100%)",
+            "linear-gradient(155deg, #4E5360 0%, #2D3039 42%, #191B20 100%)",
           boxShadow:
-            "-2px 5px 0 #17181D, -4px 10px 0 #0D0E11, -8px 18px 26px rgba(14, 7, 2, 0.78), inset 0 1.5px 2px rgba(255,255,255,0.34)",
-          border: "1px solid rgba(255,255,255,0.14)",
+            "-2px 5px 0 #1B1C22, -4px 10px 0 #121317, -6px 15px 0 #090A0D, -10px 22px 28px rgba(14, 7, 2, 0.8), inset 0 2px 2px rgba(255,255,255,0.36)",
+          border: "1px solid rgba(255,255,255,0.16)",
         }}
       >
         {/* Top Row: Red Power + Auto Play */}
@@ -79,7 +79,7 @@ export default function HiveTvRemote({
             title={isPoweredOn ? "Standby (P)" : "Power On (P)"}
             className={`w-6 h-6 rounded-full flex items-center justify-center transition-all active:translate-y-0.5 ${
               isPoweredOn
-                ? "bg-gradient-to-b from-rose-400 via-rose-500 to-rose-700 text-white shadow-[0_2px_0_#4C0519,inset_0_1px_1px_rgba(255,255,255,0.45)]"
+                ? "bg-gradient-to-b from-rose-400 via-rose-500 to-rose-700 text-white shadow-[0_2px_0_#4C0519,inset_0_1px_1px_rgba(255,255,255,0.5)]"
                 : "bg-gradient-to-b from-emerald-400 to-emerald-600 text-slate-950 shadow-[0_2px_0_#14532D]"
             }`}
           >
@@ -103,13 +103,13 @@ export default function HiveTvRemote({
         </div>
 
         {/* Sculpted D-Pad Ring + Illuminated Green OK */}
-        <div className="relative w-[94px] h-[82px] mx-auto rounded-full bg-[#191B20] border border-white/[0.1] shadow-[inset_0_3px_8px_rgba(0,0,0,0.9),0_1px_0_rgba(255,255,255,0.08)] grid grid-cols-3 grid-rows-3 place-items-center p-1">
+        <div className="relative w-[96px] h-[82px] mx-auto rounded-full bg-[#191B20] border border-white/[0.12] shadow-[inset_0_3px_8px_rgba(0,0,0,0.9),0_1px_0_rgba(255,255,255,0.1)] grid grid-cols-3 grid-rows-3 place-items-center p-1">
           <button
             type="button"
             onClick={() => fire("up", onPrevChannel)}
             aria-label="Previous channel"
             title="Previous Channel (↑)"
-            className={`col-start-2 row-start-1 w-6.5 h-5.5 px-1.5 py-0.5 rounded-full bg-[#2E313A] shadow-[0_1.5px_0_#0D0E12] flex items-center justify-center text-white hover:bg-[#3A3E4A] active:scale-90 transition-all ${
+            className={`col-start-2 row-start-1 px-1.5 py-0.5 rounded-full bg-[#323640] shadow-[0_2px_0_#0D0E12] flex items-center justify-center text-white hover:bg-[#3F4452] active:scale-90 transition-all ${
               pressedKey === "up" ? "bg-emerald-500/40 scale-90" : ""
             }`}
           >
@@ -121,7 +121,7 @@ export default function HiveTvRemote({
             onClick={() => fire("left", onPrevSlide)}
             aria-label="Previous announcement"
             title="Previous Announcement (←)"
-            className={`col-start-1 row-start-2 w-6 h-6 rounded-full bg-[#2E313A] shadow-[0_1.5px_0_#0D0E12] flex items-center justify-center text-white hover:bg-[#3A3E4A] active:scale-90 transition-all ${
+            className={`col-start-1 row-start-2 w-6 h-6 rounded-full bg-[#323640] shadow-[0_2px_0_#0D0E12] flex items-center justify-center text-white hover:bg-[#3F4452] active:scale-90 transition-all ${
               pressedKey === "left" ? "bg-emerald-500/40 scale-90" : ""
             }`}
           >
@@ -151,7 +151,7 @@ export default function HiveTvRemote({
             onClick={() => fire("right", onNextSlide)}
             aria-label="Next announcement"
             title="Next Announcement (→)"
-            className={`col-start-3 row-start-2 w-6 h-6 rounded-full bg-[#2E313A] shadow-[0_1.5px_0_#0D0E12] flex items-center justify-center text-white hover:bg-[#3A3E4A] active:scale-90 transition-all ${
+            className={`col-start-3 row-start-2 w-6 h-6 rounded-full bg-[#323640] shadow-[0_2px_0_#0D0E12] flex items-center justify-center text-white hover:bg-[#3F4452] active:scale-90 transition-all ${
               pressedKey === "right" ? "bg-emerald-500/40 scale-90" : ""
             }`}
           >
@@ -163,7 +163,7 @@ export default function HiveTvRemote({
             onClick={() => fire("down", onNextChannel)}
             aria-label="Next channel"
             title="Next Channel (↓)"
-            className={`col-start-2 row-start-3 w-6.5 h-5.5 px-1.5 py-0.5 rounded-full bg-[#2E313A] shadow-[0_1.5px_0_#0D0E12] flex items-center justify-center text-white hover:bg-[#3A3E4A] active:scale-90 transition-all ${
+            className={`col-start-2 row-start-3 px-1.5 py-0.5 rounded-full bg-[#323640] shadow-[0_2px_0_#0D0E12] flex items-center justify-center text-white hover:bg-[#3F4452] active:scale-90 transition-all ${
               pressedKey === "down" ? "bg-emerald-500/40 scale-90" : ""
             }`}
           >
@@ -171,13 +171,13 @@ export default function HiveTvRemote({
           </button>
         </div>
 
-        {/* Lower Tactile Channel Keys */}
+        {/* Lower Tactile Keypad Cluster */}
         <div className="grid grid-cols-2 gap-1.5 mt-1.5 px-1">
           <button
             type="button"
             onClick={() => fire("down", onNextChannel)}
             aria-label="Channel plus"
-            className="py-1 rounded-lg bg-[#2E313A] hover:bg-[#3B3F4B] text-[8.5px] font-bold text-stone-200 border border-white/10 shadow-[0_2px_0_#0D0E12] active:translate-y-0.5"
+            className="py-1 rounded-lg bg-[#2F323C] hover:bg-[#3D414E] text-[8.5px] font-bold text-stone-200 border border-white/10 shadow-[0_2px_0_#0D0E12] active:translate-y-0.5"
           >
             CH +
           </button>
@@ -185,7 +185,7 @@ export default function HiveTvRemote({
             type="button"
             onClick={() => fire("up", onPrevChannel)}
             aria-label="Channel minus"
-            className="py-1 rounded-lg bg-[#2E313A] hover:bg-[#3B3F4B] text-[8.5px] font-bold text-stone-200 border border-white/10 shadow-[0_2px_0_#0D0E12] active:translate-y-0.5"
+            className="py-1 rounded-lg bg-[#2F323C] hover:bg-[#3D414E] text-[8.5px] font-bold text-stone-200 border border-white/10 shadow-[0_2px_0_#0D0E12] active:translate-y-0.5"
           >
             CH -
           </button>

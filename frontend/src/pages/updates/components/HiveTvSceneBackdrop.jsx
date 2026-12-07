@@ -1,92 +1,133 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 
 /**
- * Seamless Botanical Alabaster backdrop with flowing sage curves
- * and a perspective-lit honey-oak wooden tabletop along the bottom.
+ * Generates a lightweight, one-time cached procedural honey-oak wood grain
+ * texture on an offscreen canvas so the desktop table has real natural grain.
+ */
+function createOakTextureDataUrl() {
+  if (typeof document === "undefined") return "";
+  const w = 640;
+  const h = 192;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "";
+
+  // Rich warm honey-oak base gradient
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
+  baseGrad.addColorStop(0, "#C78349");
+  baseGrad.addColorStop(0.28, "#B46F38");
+  baseGrad.addColorStop(0.68, "#965323");
+  baseGrad.addColorStop(1, "#743B15");
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle deterministic organic wood fibers
+  for (let i = 0; i < 95; i++) {
+    const y = (i / 95) * h;
+    const isHighlight = i % 5 === 0;
+    ctx.strokeStyle = isHighlight
+      ? "rgba(255, 224, 172, 0.14)"
+      : "rgba(68, 28, 6, 0.13)";
+    ctx.lineWidth = (i % 3) + 0.7;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    const wave = Math.sin(i * 0.9) * 5;
+    const wave2 = Math.cos(i * 0.6) * 4;
+    ctx.bezierCurveTo(w * 0.33, y + wave, w * 0.66, y + wave2, w, y + (i % 2 === 0 ? 2 : -2));
+    ctx.stroke();
+  }
+
+  // Soft knot / plank joint hints
+  ctx.strokeStyle = "rgba(56, 22, 4, 0.2)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.42);
+  ctx.lineTo(w, h * 0.44);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.78);
+  ctx.lineTo(w, h * 0.77);
+  ctx.stroke();
+
+  return canvas.toDataURL("image/png");
+}
+
+/**
+ * Full-width Botanical Alabaster backdrop with soft flowing sage curves
+ * and a realistic textured honey-oak tabletop across the bottom.
  */
 export const HiveTvSceneBackdrop = memo(function HiveTvSceneBackdrop() {
+  const oakPatternUrl = useMemo(() => createOakTextureDataUrl(), []);
+
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+      className="pointer-events-none fixed inset-0 top-16 lg:left-[248px] z-0 overflow-hidden select-none"
     >
-      {/* Flowing Soft Mint-Sage Waves blending seamlessly into #F4F7F0 */}
+      {/* Seamless Botanical Alabaster Studio Backdrop */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 68% 65% at 54% 48%, rgba(255, 255, 255, 0.88) 0%, #F4F7F0 70%)",
+        }}
+      />
+
+      {/* Flowing Soft Mint-Sage Curves */}
       <svg
         viewBox="0 0 1440 820"
         preserveAspectRatio="none"
-        className="absolute inset-0 w-full h-full opacity-80"
+        className="absolute inset-0 w-full h-full opacity-75"
       >
         <path
-          d="M0 95 C160 155, 290 45, 430 0 L0 0 Z"
-          fill="#E5F1DA"
+          d="M-20 110 C150 175, 280 55, 420 -10 L-20 -10 Z"
+          fill="#E4F1D8"
         />
         <path
-          d="M0 530 C165 445, 310 510, 440 650 L0 650 Z"
+          d="M-20 530 C165 445, 310 510, 440 660 L-20 660 Z"
           fill="#E4F1D9"
         />
         <path
-          d="M1060 660 C1165 480, 1300 410, 1440 435 L1440 680 Z"
-          fill="#DDEFD0"
+          d="M1040 680 C1160 475, 1300 400, 1460 425 L1460 690 Z"
+          fill="#DCEFD0"
         />
         <path
-          d="M1120 0 C1225 100, 1345 120, 1440 65 L1440 0 Z"
+          d="M1110 -10 C1225 105, 1345 125, 1460 65 L1460 -10 Z"
           fill="#E9F4DF"
         />
       </svg>
 
-      {/* Subtle warm radial light behind TV */}
+      {/* Honey-Oak Wooden Tabletop Spanning Edge-to-Edge */}
       <div
-        className="absolute inset-x-0 top-[14%] h-[62%]"
+        className="absolute inset-x-0 bottom-0 h-[164px] lg:h-[184px]"
         style={{
-          background:
-            "radial-gradient(ellipse 55% 65% at 54% 52%, rgba(255, 255, 255, 0.85) 0%, transparent 75%)",
-        }}
-      />
-
-      {/* 3D Perspective Honey-Oak Wooden Desk Tabletop */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-[178px] lg:h-[196px]"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(244,247,240,0) 0%, rgba(164,102,48,0.18) 4%, #C28047 6%, #AD6932 22%, #8C4D20 62%, #683310 92%, #471F06 100%)",
+          backgroundImage: oakPatternUrl ? `url(${oakPatternUrl})` : undefined,
+          backgroundSize: "640px 100%",
+          backgroundRepeat: "repeat-x",
+          backgroundColor: "#A6622E",
+          boxShadow: "inset 0 6px 14px rgba(255, 224, 175, 0.32)",
         }}
       >
-        {/* Crisp Desk Back Edge Highlight + Soft Wall-Desk Contact */}
+        {/* Top Desk Back Rim Highlight */}
+        <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#E6B17A]/40 via-[#FFE5B8]/80 to-[#E6B17A]/40" />
+
+        {/* Warm Sunlit Reflection Pool Across Tabletop */}
         <div
-          className="absolute inset-x-0 top-[6px] h-[4px] opacity-65"
+          className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(90deg, rgba(255,228,180,0.2) 0%, rgba(255,235,195,0.7) 52%, rgba(255,228,180,0.25) 100%)",
+              "radial-gradient(ellipse 46% 85% at 54% 30%, rgba(255, 226, 168, 0.36) 0%, rgba(255, 190, 96, 0.12) 55%, transparent 78%)",
           }}
         />
-
-        {/* Warm Sunlit Reflection Pool Across Center-Right Tabletop */}
-        <div
-          className="absolute inset-x-0 top-3 bottom-4"
-          style={{
-            background:
-              "radial-gradient(ellipse 48% 85% at 58% 35%, rgba(255, 224, 162, 0.44) 0%, rgba(255, 195, 108, 0.14) 55%, transparent 78%)",
-          }}
-        />
-
-        {/* Realistic Subtle Wood Plank Grain Lines */}
-        <svg
-          className="w-full h-full opacity-25"
-          preserveAspectRatio="none"
-          viewBox="0 0 1200 180"
-        >
-          <path d="M0 34 Q 420 26, 1200 38" stroke="#3E1B07" strokeWidth="1.6" fill="none" />
-          <path d="M0 70 Q 520 78, 1200 62" stroke="#3E1B07" strokeWidth="1.3" fill="none" />
-          <path d="M0 108 Q 640 100, 1200 114" stroke="#2D1204" strokeWidth="1.8" fill="none" />
-          <path d="M0 144 Q 480 152, 1200 138" stroke="#2D1204" strokeWidth="1.4" fill="none" />
-        </svg>
 
         {/* Front Rounded Desk Edge Bevel */}
         <div
           className="absolute inset-x-0 bottom-0 h-4"
           style={{
             background:
-              "linear-gradient(180deg, rgba(94,44,14,0.4) 0%, #4E2309 45%, #2B1103 100%)",
+              "linear-gradient(180deg, rgba(64,26,6,0.2) 0%, #522308 45%, #2D1103 100%)",
           }}
         />
       </div>

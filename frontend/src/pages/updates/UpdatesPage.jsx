@@ -556,13 +556,13 @@ export default function UpdatesPage() {
         ref={tvStageRef}
         tabIndex={-1}
         aria-label="Hive TV Department Broadcasts"
-        className="hidden md:flex md:flex-col relative -mx-4 -mb-4 min-h-[calc(100vh-4rem)] overflow-x-hidden focus:outline-none"
+        className="hidden md:flex md:flex-col relative min-h-[calc(100vh-6.75rem)] focus:outline-none"
       >
-        {/* Bright Botanical Alabaster + Sage Waves + 3D Oak Tabletop */}
+        {/* Full-Width Seamless Botanical Alabaster + Honey-Oak Tabletop */}
         <HiveTvSceneBackdrop />
 
         {/* Stage Foreground Content */}
-        <div className="relative z-10 flex-1 px-6 lg:px-10 pt-1 pb-0 flex flex-col justify-between">
+        <div className="relative z-10 flex-1 pt-1 pb-0 flex flex-col justify-between">
           {/* ── TOP HEADER & CONTROLS ── */}
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
             {/* Dark Bold Updates Heading + Subtitle */}
@@ -704,7 +704,7 @@ export default function UpdatesPage() {
           </div>
 
           {/* ── CENTERPIECE: HIVE TV STANDING ON OAK DESK + FOREGROUND 3D REMOTE ── */}
-          <div className="mt-auto pt-2 relative w-full flex flex-col items-center pb-[74px] lg:pb-[84px]">
+          <div className="mt-auto pt-2 relative w-full flex flex-col items-center pb-[44px] lg:pb-[52px]">
             <HiveTvUnit
               updates={finalUpdates}
               currentIndex={currentIndex}
@@ -731,8 +731,8 @@ export default function UpdatesPage() {
               canDeleteUpdate={canDeleteUpdate}
             />
 
-            {/* Foreground 3D Remote resting completely visible on oak desk */}
-            <div className="absolute right-6 md:right-12 lg:right-20 xl:right-28 bottom-4 z-30">
+            {/* Foreground 3D Remote placed clear of right leg on oak tabletop */}
+            <div className="absolute right-0 md:right-4 lg:right-8 xl:right-14 -bottom-4 z-30">
               <HiveTvRemote
                 isPoweredOn={isPoweredOn}
                 isAutoPlaying={isAutoPlaying}

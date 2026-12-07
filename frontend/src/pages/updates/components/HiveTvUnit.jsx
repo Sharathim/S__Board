@@ -212,10 +212,10 @@ export default function HiveTvUnit({
   return (
     <div
       className={`relative w-full mx-auto select-none ${
-        isMobileCompact ? "max-w-[520px]" : "max-w-[850px] xl:max-w-[900px]"
+        isMobileCompact ? "max-w-[520px]" : "max-w-[760px] xl:max-w-[810px]"
       }`}
     >
-      {/* ── Top Gold/Brass V-Antennas (Right-Offset Above Control Panel) ── */}
+      {/* ── Top Gold/Brass V-Antennas (Both Valid CSS Heights, Right-Offset) ── */}
       <div
         aria-hidden="true"
         className={`relative flex items-end justify-center pointer-events-none ${
@@ -224,12 +224,12 @@ export default function HiveTvUnit({
             : "w-44 h-12 ml-auto mr-[15%] -mb-0.5"
         }`}
       >
+        {/* Left Antenna Rod */}
         <div
-          className={`absolute bottom-1 left-[42%] w-[3.5px] sm:w-[4.5px] rounded-full origin-bottom ${
-            isMobileCompact ? "h-9" : "h-12 sm:h-14"
-          }`}
+          className="absolute bottom-1 left-[42%] w-[4px] rounded-full origin-bottom"
           style={{
-            transform: "translateX(-50%) rotate(-35deg)",
+            height: isMobileCompact ? "36px" : "56px",
+            transform: "translateX(-50%) rotate(-36deg)",
             background:
               "linear-gradient(90deg, #92400E 0%, #FDE68A 48%, #B45309 100%)",
             boxShadow: "0 2px 6px rgba(0,0,0,0.22)",
@@ -237,12 +237,12 @@ export default function HiveTvUnit({
         >
           <span className="absolute -top-1.5 -left-[3px] w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gradient-to-br from-[#FFFBEB] via-[#FBBF24] to-[#92400E] shadow-md" />
         </div>
+        {/* Right Antenna Rod */}
         <div
-          className={`absolute bottom-1 left-[58%] w-[3.5px] sm:w-[4.5px] rounded-full origin-bottom ${
-            isMobileCompact ? "h-10" : "h-13 sm:h-15"
-          }`}
+          className="absolute bottom-1 left-[58%] w-[4px] rounded-full origin-bottom"
           style={{
-            transform: "translateX(-50%) rotate(33deg)",
+            height: isMobileCompact ? "38px" : "60px",
+            transform: "translateX(-50%) rotate(34deg)",
             background:
               "linear-gradient(90deg, #92400E 0%, #FDE68A 48%, #B45309 100%)",
             boxShadow: "0 2px 6px rgba(0,0,0,0.22)",
@@ -263,27 +263,27 @@ export default function HiveTvUnit({
         className={`relative ${
           isMobileCompact
             ? "rounded-[28px] p-[5px]"
-            : "rounded-[38px] md:rounded-[48px] p-[7px] sm:p-[9px]"
+            : "rounded-[42px] md:rounded-[54px] p-[8px] sm:p-[10px]"
         }`}
         style={{
           background:
-            "linear-gradient(162deg, #348438 0%, #206325 45%, #123D15 100%)",
+            "linear-gradient(162deg, #3D9441 0%, #236B28 44%, #113B14 100%)",
           boxShadow:
-            "0 28px 46px -10px rgba(32, 14, 3, 0.62), 0 10px 20px -4px rgba(30, 14, 4, 0.38), inset 0 2px 5px rgba(220, 252, 231, 0.52), inset 0 -8px 14px rgba(5, 28, 8, 0.72)",
+            "0 30px 48px -10px rgba(32, 14, 3, 0.64), 0 10px 22px -4px rgba(30, 14, 4, 0.4), inset 0 2.5px 5px rgba(220, 252, 231, 0.58), inset 0 -8px 16px rgba(5, 28, 8, 0.78)",
         }}
       >
-        {/* ── THICK SCULPTED GOLDEN-CREAM 3D BEVEL FRAME ── */}
+        {/* ── THICK SCULPTED GOLDEN-CREAM 3D CONCAVE BEVEL FRAME ── */}
         <div
           className={`relative ${
             isMobileCompact
               ? "rounded-[23px] p-2.5"
-              : "rounded-[31px] md:rounded-[40px] p-3.5 sm:p-4 lg:p-[20px]"
+              : "rounded-[34px] md:rounded-[44px] p-4 sm:p-5 lg:p-[25px]"
           }`}
           style={{
             background:
-              "linear-gradient(155deg, #FFFDF7 0%, #F8E8C8 28%, #E7C492 72%, #C4965C 100%)",
+              "linear-gradient(155deg, #FFFDF7 0%, #F9E9C8 26%, #E6C18B 70%, #BF8E52 100%)",
             boxShadow:
-              "inset 0 4px 8px rgba(255, 255, 255, 0.96), inset 0 -10px 18px rgba(116, 68, 22, 0.42), 0 2px 6px rgba(0,0,0,0.38)",
+              "inset 0 5px 10px rgba(255, 255, 255, 0.96), inset 0 -12px 22px rgba(116, 68, 22, 0.44), 0 2px 6px rgba(0,0,0,0.38)",
           }}
         >
           {/* ── RECESSED DARK ESPRESSO FRONT FACEPLATE ── */}
@@ -291,22 +291,22 @@ export default function HiveTvUnit({
             className={`flex ${
               isMobileCompact
                 ? "rounded-[18px] p-1.5 flex-row gap-1.5"
-                : "rounded-[22px] md:rounded-[30px] p-2.5 md:p-3 flex-row gap-2.5 md:gap-3.5"
+                : "rounded-[24px] md:rounded-[34px] p-2.5 md:p-3.5 flex-row gap-2.5 md:gap-4"
             }`}
             style={{
               background:
                 "linear-gradient(170deg, #332216 0%, #1F140D 55%, #120B07 100%)",
               boxShadow:
-                "inset 0 6px 14px rgba(0, 0, 0, 0.94), 0 1.5px 0 rgba(255, 255, 255, 0.6)",
+                "inset 0 7px 16px rgba(0, 0, 0, 0.95), 0 2px 0 rgba(255, 255, 255, 0.65)",
             }}
           >
-            {/* ── LEFT: BOWED CURVED CRT SCREEN VIEWPORT ── */}
+            {/* ── LEFT: BOWED RETRO 4:3 CRT SCREEN VIEWPORT ── */}
             <div className="relative flex-1 min-w-0">
               <div
                 className={`relative w-full overflow-hidden bg-[#0A0F0C] ${
                   isMobileCompact
                     ? "min-h-[192px] aspect-[16/11] rounded-[16px]"
-                    : "aspect-[16/10] rounded-[20px] md:rounded-[28px]"
+                    : "aspect-[4/3] rounded-[22px] md:rounded-[32px]"
                 }`}
                 style={{
                   boxShadow:
