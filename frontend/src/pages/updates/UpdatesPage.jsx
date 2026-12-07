@@ -27,7 +27,6 @@ import {
 } from "lucide-react";
 import {
   TV_CHANNELS,
-  FILTER_TABS,
   parseAnnouncementContent,
 } from "./components/hiveTvUtils";
 import { HiveTvSceneBackdrop } from "./components/HiveTvSceneBackdrop";
@@ -497,7 +496,7 @@ export default function UpdatesPage() {
     Boolean(isHOD || (isUpdateCoordinator && u?.posted_by === user?.id));
 
   return (
-    <div className="animate-fade-in pb-6 w-full">
+    <div className="animate-fade-in w-full">
       {/* Toast Notifications */}
       {successMessage && (
         <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-2xl shadow-emerald-500/30 border border-emerald-400/20 animate-slide-in">
@@ -557,26 +556,26 @@ export default function UpdatesPage() {
         ref={tvStageRef}
         tabIndex={-1}
         aria-label="Hive TV Department Broadcasts"
-        className="hidden md:block relative w-full rounded-[26px] sm:rounded-[32px] overflow-hidden border border-[#CFDAB9] shadow-[0_20px_50px_-18px_rgba(24,34,18,0.32)] focus:outline-none"
+        className="hidden md:flex md:flex-col relative -mx-4 -mb-4 min-h-[calc(100vh-4rem)] overflow-x-hidden focus:outline-none"
       >
-        {/* Warm Sunlit Foliage + Wooden Desk Environment */}
+        {/* Bright Botanical Alabaster + Sage Waves + Honey-Oak Tabletop */}
         <HiveTvSceneBackdrop />
 
         {/* Stage Foreground Content */}
-        <div className="relative z-10 px-4 sm:px-7 lg:px-9 pt-5 sm:pt-6 pb-5 sm:pb-7 flex flex-col">
+        <div className="relative z-10 flex-1 px-6 lg:px-10 pt-2 pb-5 flex flex-col justify-between">
           {/* ── TOP HEADER & CONTROLS ── */}
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-            {/* Title + Subtitle + Filter Pills */}
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+            {/* Dark Bold Updates Heading + Subtitle */}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl sm:text-[32px] font-black text-white tracking-tight leading-none drop-shadow-sm">
+                <h1 className="text-[28px] lg:text-[34px] font-black text-[#172119] tracking-tight leading-none">
                   Updates
                 </h1>
-                {/* Playful green spark marks matching reference */}
+                {/* 3-ray crisp emerald spark marks */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 28 24"
-                  className="w-6 h-5 -mt-3 text-emerald-400"
+                  className="w-6 h-5 -mt-3 text-[#1FA338]"
                 >
                   <path
                     d="M4 14 L8 6 M13 13 L19 7 M16 19 L24 17"
@@ -586,43 +585,13 @@ export default function UpdatesPage() {
                   />
                 </svg>
               </div>
-              <p className="text-xs sm:text-[13px] text-white/80 font-medium mt-1.5 max-w-xl">
+              <p className="text-xs sm:text-[13px] text-[#4E5A50] font-medium mt-1.5 max-w-xl">
                 Stay informed about the latest announcements, events and achievements from the department.
               </p>
-
-              {/* Category Filter Pills (Synchronized with TV Channel Selector) */}
-              <div
-                className="flex items-center gap-2 mt-3.5 overflow-x-auto pb-1 scrollbar-none"
-                role="tablist"
-                aria-label="Filter updates by category"
-              >
-                {FILTER_TABS.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeFilterTab === tab.key;
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => handleSelectChannel(tab.key)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
-                        isActive
-                          ? "bg-gradient-to-r from-[#228B22] to-[#16A34A] text-white shadow-[0_0_16px_rgba(34,197,94,0.45)] border border-emerald-300/60"
-                          : "bg-white/15 hover:bg-white/25 text-white/90 border border-white/15 backdrop-blur-sm"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
-            {/* Right: Search + Role-Based Management Controls */}
-            <div className="flex flex-wrap items-center gap-2.5 lg:justify-end shrink-0">
-              {/* Search Pill */}
+            {/* Right: Search Pill + Role-Based Management Controls */}
+            <div className="flex flex-wrap items-center gap-2.5 md:justify-end shrink-0 pt-1">
               <div className="relative w-full sm:w-[235px]">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <input
@@ -634,7 +603,7 @@ export default function UpdatesPage() {
                     setCurrentIndex(0);
                   }}
                   aria-label="Search updates"
-                  className="w-full pl-9 pr-8 py-2 text-xs font-medium rounded-full border border-white/40 bg-white/95 text-gray-900 placeholder-gray-500 shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                  className="w-full pl-9 pr-8 py-2 text-xs font-medium rounded-full border border-[#DCE5D1] bg-white text-gray-900 placeholder-gray-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                 />
                 {searchTerm && (
                   <button
@@ -648,7 +617,6 @@ export default function UpdatesPage() {
                 )}
               </div>
 
-              {/* Coordinator Avatars (Desktop HOD & Coordinators) */}
               {(isHOD || isUpdateCoordinator) &&
                 coordData?.coordinators &&
                 coordData.coordinators.length > 0 && (
@@ -668,7 +636,7 @@ export default function UpdatesPage() {
                                 isSelected ? null : `${coord.kind}-${coord.ref_id}`
                               )
                             }
-                            className="block rounded-full ring-2 ring-white/80 overflow-hidden hover:scale-105 active:scale-95 transition-all focus:outline-none"
+                            className="block rounded-full ring-2 ring-white overflow-hidden hover:scale-105 active:scale-95 transition-all focus:outline-none shadow-sm"
                             title={coord.name}
                           >
                             <Avatar
@@ -711,24 +679,22 @@ export default function UpdatesPage() {
                   </div>
                 )}
 
-              {/* HOD Coordinator Button */}
               {isHOD && (
                 <button
                   type="button"
                   onClick={() => setCoordPickerOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 hover:bg-white text-slate-900 text-xs font-extrabold transition-all shadow-md active:scale-95 shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-emerald-50/70 text-[#172119] border border-[#DCE5D1] text-xs font-extrabold transition-all shadow-sm active:scale-95 shrink-0"
                 >
-                  <Plus className="w-3.5 h-3.5 text-emerald-700" />
+                  <Plus className="w-3.5 h-3.5 text-[#1FA338]" />
                   Updates coordinator
                 </button>
               )}
 
-              {/* Update Coordinator Create Update Button */}
               {isUpdateCoordinator && (
                 <button
                   type="button"
                   onClick={triggerCreateModal}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#22C55E] to-[#15803D] hover:brightness-105 text-white text-xs font-extrabold transition-all shadow-lg shadow-emerald-900/30 border border-emerald-300/40 active:scale-95 shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#22C55E] to-[#15803D] hover:brightness-105 text-white text-xs font-extrabold transition-all shadow-md shadow-emerald-600/20 border border-emerald-300/40 active:scale-95 shrink-0"
                 >
                   <Plus className="w-4 h-4" />
                   Create Update
@@ -737,8 +703,8 @@ export default function UpdatesPage() {
             </div>
           </div>
 
-          {/* ── CENTERPIECE: HIVE TV + DESK REMOTE ── */}
-          <div className="relative mt-2 sm:mt-4 pb-2 md:pb-12">
+          {/* ── CENTERPIECE: HIVE TV + DESK REMOTE ON OAK TABLETOP ── */}
+          <div className="mt-auto pt-4 flex flex-col items-center">
             <HiveTvUnit
               updates={finalUpdates}
               currentIndex={currentIndex}
@@ -765,35 +731,19 @@ export default function UpdatesPage() {
               canDeleteUpdate={canDeleteUpdate}
             />
 
-            {/* Foreground Interactive Remote + Sticky Note on Desk */}
-            <div className="mt-4 md:mt-0 md:absolute md:right-3 lg:right-8 md:-bottom-2 z-30">
-              <div className="hidden md:block">
-                <HiveTvRemote
-                  isPoweredOn={isPoweredOn}
-                  isAutoPlaying={isAutoPlaying}
-                  onTogglePower={() => setIsPoweredOn((v) => !v)}
-                  onPrevSlide={handlePrevSlide}
-                  onNextSlide={handleNextSlide}
-                  onPrevChannel={handlePrevChannel}
-                  onNextChannel={handleNextChannel}
-                  onOpenDetail={handleRemoteOk}
-                  onToggleAutoPlay={() => setIsAutoPlaying((v) => !v)}
-                />
-              </div>
-              <div className="md:hidden">
-                <HiveTvRemote
-                  compact
-                  isPoweredOn={isPoweredOn}
-                  isAutoPlaying={isAutoPlaying}
-                  onTogglePower={() => setIsPoweredOn((v) => !v)}
-                  onPrevSlide={handlePrevSlide}
-                  onNextSlide={handleNextSlide}
-                  onPrevChannel={handlePrevChannel}
-                  onNextChannel={handleNextChannel}
-                  onOpenDetail={handleRemoteOk}
-                  onToggleAutoPlay={() => setIsAutoPlaying((v) => !v)}
-                />
-              </div>
+            {/* Foreshortened 3D Remote lying cleanly on foreground oak desk below right panel */}
+            <div className="w-full max-w-[940px] flex justify-end pr-8 lg:pr-14 xl:pr-20 -mt-3 pb-1 relative z-30">
+              <HiveTvRemote
+                isPoweredOn={isPoweredOn}
+                isAutoPlaying={isAutoPlaying}
+                onTogglePower={() => setIsPoweredOn((v) => !v)}
+                onPrevSlide={handlePrevSlide}
+                onNextSlide={handleNextSlide}
+                onPrevChannel={handlePrevChannel}
+                onNextChannel={handleNextChannel}
+                onOpenDetail={handleRemoteOk}
+                onToggleAutoPlay={() => setIsAutoPlaying((v) => !v)}
+              />
             </div>
           </div>
         </div>
