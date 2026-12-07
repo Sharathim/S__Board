@@ -47,6 +47,106 @@ function HiveTvEmblem({ className = "w-6 h-6" }) {
   );
 }
 
+/**
+ * Cheerful sunny blue-sky + campus + megaphone vector backdrop inside the CRT screen
+ * so both text broadcasts and empty states look vivid like the reference TV screen.
+ */
+function TvScreenScenicArtwork({ channelKey = "announcements", compact = false }) {
+  const skyColors =
+    channelKey === "events"
+      ? ["#1D4ED8", "#38BDF8", "#FDE68A"]
+      : channelKey === "achievements"
+      ? ["#0F766E", "#2DD4BF", "#BAE6FD"]
+      : ["#1E40AF", "#38BDF8", "#A7F3D0"];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      style={{
+        background: `linear-gradient(155deg, ${skyColors[0]} 0%, ${skyColors[1]} 52%, ${skyColors[2]} 100%)`,
+      }}
+    >
+      {/* Sunlit radial burst */}
+      <div
+        className="absolute -right-8 -top-8 w-56 h-56 rounded-full opacity-75"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.12) 55%, transparent 75%)",
+        }}
+      />
+
+      {/* Overhanging Green Foliage Top-Right */}
+      <svg viewBox="0 0 180 80" className="absolute top-0 right-0 w-32 sm:w-44 h-auto opacity-95">
+        <path d="M55 0 C85 26, 125 32, 175 18" stroke="#1E561D" strokeWidth="2.5" fill="none" />
+        <ellipse cx="92" cy="14" rx="14" ry="7" transform="rotate(-22 92 14)" fill="#4D9A2A" />
+        <ellipse cx="122" cy="12" rx="13" ry="6" transform="rotate(16 122 12)" fill="#7AD142" />
+        <ellipse cx="146" cy="24" rx="15" ry="7" transform="rotate(-14 146 24)" fill="#3F8221" />
+        <ellipse cx="166" cy="12" rx="12" ry="6" transform="rotate(24 166 12)" fill="#89DC4E" />
+      </svg>
+
+      {/* Rolling Grassy Hills + Department Building Silhouette */}
+      <svg
+        viewBox="0 0 600 220"
+        preserveAspectRatio="none"
+        className="absolute bottom-0 inset-x-0 w-full h-[54%]"
+      >
+        {/* Subtle Campus Building on Right */}
+        <g transform="translate(360, 58)">
+          <rect x="0" y="28" width="136" height="72" rx="3" fill="#E8D8B9" />
+          <polygon points="-6,28 68,6 142,28" fill="#C26D45" />
+          {[0, 1, 2, 3, 4].map((col) => (
+            <rect key={col} x={14 + col * 24} y="42" width="14" height="16" rx="1.5" fill="#4B7B9C" />
+          ))}
+          {[0, 1, 2, 3, 4].map((col) => (
+            <rect key={col} x={14 + col * 24} y="66" width="14" height="16" rx="1.5" fill="#4B7B9C" />
+          ))}
+        </g>
+
+        {/* Bright Back & Front Rolling Hills */}
+        <path
+          d="M0 132 Q 160 88, 340 128 T 600 108 L 600 220 L 0 220 Z"
+          fill="#4EA32A"
+        />
+        <path
+          d="M0 156 Q 210 112, 410 152 T 600 132 L 600 220 L 0 220 Z"
+          fill="#2E7D1B"
+        />
+      </svg>
+
+      {/* Stylized Cheerful Megaphone on Right (Desktop & Mobile) */}
+      {!compact && (
+        <svg
+          viewBox="0 0 180 160"
+          className="hidden sm:block absolute right-3 md:right-6 bottom-5 w-32 md:w-40 h-auto drop-shadow-[0_10px_14px_rgba(12,35,14,0.38)]"
+        >
+          {/* Yellow Sound-Burst Rays */}
+          <path d="M24 46 L46 58" stroke="#FACC15" strokeWidth="6" strokeLinecap="round" />
+          <path d="M16 74 L42 74" stroke="#FDE047" strokeWidth="6" strokeLinecap="round" />
+          <path d="M26 102 L48 90" stroke="#FACC15" strokeWidth="6" strokeLinecap="round" />
+          {/* Megaphone Body */}
+          <g transform="rotate(-14 105 76)">
+            <rect x="116" y="88" width="18" height="36" rx="5" fill="#1F6F27" />
+            <polygon points="58,52 128,28 128,116 58,92" fill="#F8FAFC" />
+            <polygon points="58,76 128,84 128,116 58,92" fill="#E2E8F0" />
+            <ellipse cx="58" cy="72" rx="12" ry="24" fill="#166534" stroke="#4ADE80" strokeWidth="3" />
+            <rect x="126" y="54" width="22" height="36" rx="6" fill="#228B22" />
+          </g>
+        </svg>
+      )}
+
+      {/* Left-side Readability Vignette Scrim so White Broadcast Text Always Pops */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(100deg, rgba(8, 32, 20, 0.72) 0%, rgba(10, 38, 22, 0.44) 48%, rgba(8, 28, 16, 0.14) 100%)",
+        }}
+      />
+    </div>
+  );
+}
+
 export default function HiveTvUnit({
   updates = [],
   currentIndex = 0,
@@ -112,7 +212,7 @@ export default function HiveTvUnit({
   return (
     <div
       className={`relative w-full mx-auto select-none ${
-        isMobileCompact ? "max-w-[520px]" : "max-w-[880px] xl:max-w-[940px]"
+        isMobileCompact ? "max-w-[520px]" : "max-w-[850px] xl:max-w-[900px]"
       }`}
     >
       {/* ── Top Gold/Brass V-Antennas (Right-Offset Above Control Panel) ── */}
@@ -121,36 +221,35 @@ export default function HiveTvUnit({
         className={`relative flex items-end justify-center pointer-events-none ${
           isMobileCompact
             ? "w-28 h-8 ml-auto mr-[12%]"
-            : "w-44 h-12 sm:h-14 ml-auto mr-[16%] -mb-0.5"
+            : "w-44 h-12 ml-auto mr-[15%] -mb-0.5"
         }`}
       >
         <div
-          className={`absolute bottom-1 left-[42%] w-[3px] sm:w-[4px] rounded-full origin-bottom ${
-            isMobileCompact ? "h-9" : "h-12 sm:h-15"
+          className={`absolute bottom-1 left-[42%] w-[3.5px] sm:w-[4.5px] rounded-full origin-bottom ${
+            isMobileCompact ? "h-9" : "h-12 sm:h-14"
           }`}
           style={{
-            transform: "translateX(-50%) rotate(-34deg)",
+            transform: "translateX(-50%) rotate(-35deg)",
             background:
-              "linear-gradient(90deg, #925414 0%, #FDE68A 48%, #B45309 100%)",
+              "linear-gradient(90deg, #92400E 0%, #FDE68A 48%, #B45309 100%)",
             boxShadow: "0 2px 6px rgba(0,0,0,0.22)",
           }}
         >
           <span className="absolute -top-1.5 -left-[3px] w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gradient-to-br from-[#FFFBEB] via-[#FBBF24] to-[#92400E] shadow-md" />
         </div>
         <div
-          className={`absolute bottom-1 left-[58%] w-[3px] sm:w-[4px] rounded-full origin-bottom ${
-            isMobileCompact ? "h-10" : "h-14 sm:h-16"
+          className={`absolute bottom-1 left-[58%] w-[3.5px] sm:w-[4.5px] rounded-full origin-bottom ${
+            isMobileCompact ? "h-10" : "h-13 sm:h-15"
           }`}
           style={{
-            transform: "translateX(-50%) rotate(32deg)",
+            transform: "translateX(-50%) rotate(33deg)",
             background:
-              "linear-gradient(90deg, #925414 0%, #FDE68A 48%, #B45309 100%)",
+              "linear-gradient(90deg, #92400E 0%, #FDE68A 48%, #B45309 100%)",
             boxShadow: "0 2px 6px rgba(0,0,0,0.22)",
           }}
         >
           <span className="absolute -top-1.5 -left-[3px] w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gradient-to-br from-[#FFFBEB] via-[#FBBF24] to-[#92400E] shadow-md" />
         </div>
-        {/* Glossy Dark Antenna Mount Base */}
         <div
           className="relative z-10 w-10 sm:w-12 h-3.5 sm:h-4 rounded-t-full border-t border-white/30"
           style={{
@@ -159,74 +258,74 @@ export default function HiveTvUnit({
         />
       </div>
 
-      {/* ── OUTER MOLDED DEEP-GREEN 3D CABINET SHELL ── */}
+      {/* ── OUTER MOLDED DEEP-GREEN 3D SHELL ── */}
       <div
         className={`relative ${
           isMobileCompact
-            ? "rounded-[26px] p-[4px]"
-            : "rounded-[34px] md:rounded-[44px] p-[6px] sm:p-[8px]"
+            ? "rounded-[28px] p-[5px]"
+            : "rounded-[38px] md:rounded-[48px] p-[7px] sm:p-[9px]"
         }`}
         style={{
           background:
-            "linear-gradient(165deg, #2D7731 0%, #1E5D22 45%, #123E15 100%)",
+            "linear-gradient(162deg, #348438 0%, #206325 45%, #123D15 100%)",
           boxShadow:
-            "0 26px 42px -12px rgba(45, 22, 6, 0.56), 0 8px 18px -4px rgba(30, 14, 4, 0.35), inset 0 2px 4px rgba(187, 247, 208, 0.45), inset 0 -6px 12px rgba(6, 30, 10, 0.7)",
+            "0 28px 46px -10px rgba(32, 14, 3, 0.62), 0 10px 20px -4px rgba(30, 14, 4, 0.38), inset 0 2px 5px rgba(220, 252, 231, 0.52), inset 0 -8px 14px rgba(5, 28, 8, 0.72)",
         }}
       >
-        {/* ── CREAM/BEIGE RECESSED 3D BEVEL FRAME ── */}
+        {/* ── THICK SCULPTED GOLDEN-CREAM 3D BEVEL FRAME ── */}
         <div
           className={`relative ${
             isMobileCompact
-              ? "rounded-[22px] p-2"
-              : "rounded-[28px] md:rounded-[36px] p-3 sm:p-4 lg:p-[18px]"
+              ? "rounded-[23px] p-2.5"
+              : "rounded-[31px] md:rounded-[40px] p-3.5 sm:p-4 lg:p-[20px]"
           }`}
           style={{
             background:
-              "linear-gradient(158deg, #FFFDF6 0%, #F7E8CC 30%, #E7C89C 74%, #C79F6A 100%)",
+              "linear-gradient(155deg, #FFFDF7 0%, #F8E8C8 28%, #E7C492 72%, #C4965C 100%)",
             boxShadow:
-              "inset 0 3px 6px rgba(255, 255, 255, 0.95), inset 0 -8px 14px rgba(112, 70, 28, 0.36), 0 2px 6px rgba(0,0,0,0.35)",
+              "inset 0 4px 8px rgba(255, 255, 255, 0.96), inset 0 -10px 18px rgba(116, 68, 22, 0.42), 0 2px 6px rgba(0,0,0,0.38)",
           }}
         >
-          {/* ── INNER DARK ESPRESSO FRONT FACEPLATE ── */}
+          {/* ── RECESSED DARK ESPRESSO FRONT FACEPLATE ── */}
           <div
             className={`flex ${
               isMobileCompact
-                ? "rounded-[16px] p-1.5 flex-row gap-1.5"
-                : "rounded-[20px] md:rounded-[26px] p-2 md:p-2.5 flex-row gap-2.5 md:gap-3.5"
+                ? "rounded-[18px] p-1.5 flex-row gap-1.5"
+                : "rounded-[22px] md:rounded-[30px] p-2.5 md:p-3 flex-row gap-2.5 md:gap-3.5"
             }`}
             style={{
               background:
-                "linear-gradient(170deg, #322318 0%, #1F150E 55%, #140D08 100%)",
+                "linear-gradient(170deg, #332216 0%, #1F140D 55%, #120B07 100%)",
               boxShadow:
-                "inset 0 4px 12px rgba(0, 0, 0, 0.92), 0 1px 0 rgba(255, 255, 255, 0.55)",
+                "inset 0 6px 14px rgba(0, 0, 0, 0.94), 0 1.5px 0 rgba(255, 255, 255, 0.6)",
             }}
           >
-            {/* ── LEFT: CURVED CRT SCREEN VIEWPORT ── */}
+            {/* ── LEFT: BOWED CURVED CRT SCREEN VIEWPORT ── */}
             <div className="relative flex-1 min-w-0">
               <div
                 className={`relative w-full overflow-hidden bg-[#0A0F0C] ${
                   isMobileCompact
-                    ? "min-h-[192px] aspect-[16/11] rounded-[14px]"
-                    : "aspect-[16/10.2] rounded-[16px] md:rounded-[22px]"
+                    ? "min-h-[192px] aspect-[16/11] rounded-[16px]"
+                    : "aspect-[16/10] rounded-[20px] md:rounded-[28px]"
                 }`}
                 style={{
                   boxShadow:
-                    "inset 0 0 28px rgba(0, 0, 0, 0.9), 0 0 0 2.5px #100A06, 0 0 0 3.5px rgba(255,255,255,0.08)",
+                    "inset 0 0 34px rgba(0, 0, 0, 0.94), 0 0 0 3px #0E0805, 0 0 0 4px rgba(255,255,255,0.08)",
                 }}
               >
-                {/* Glass CRT Glare Sweep */}
+                {/* Bowed CRT Glass Glossy Corner Highlight */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 z-30"
                   style={{
                     background:
-                      "linear-gradient(122deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 26%, transparent 46%)",
+                      "radial-gradient(ellipse 90% 55% at 18% 8%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.04) 40%, transparent 65%)",
                   }}
                 />
                 {/* Subtle CRT Scanlines */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-30 opacity-[0.045]"
+                  className="pointer-events-none absolute inset-0 z-30 opacity-[0.04]"
                   style={{
                     backgroundImage:
                       "repeating-linear-gradient(0deg, rgba(0,0,0,0.9) 0px, rgba(0,0,0,0.9) 1px, transparent 1px, transparent 3px)",
@@ -300,19 +399,23 @@ export default function HiveTvUnit({
                     )}
                   </div>
                 ) : !currentUpdate ? (
-                  <div
-                    className="relative z-20 w-full h-full flex flex-col items-center justify-center text-center px-4"
-                    style={{ background: channelCfg.screenGradient }}
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-black/25 border border-white/15 flex items-center justify-center mb-2">
-                      <Radio className="w-5 h-5 text-white/80" />
+                  /* ── SUNNY EMPTY CHANNEL STATE (Vibrant & Clean!) ── */
+                  <div className="relative z-20 w-full h-full flex flex-col items-center justify-center text-center px-5">
+                    <TvScreenScenicArtwork
+                      channelKey={activeChannel}
+                      compact={isMobileCompact}
+                    />
+                    <div className="relative z-10 max-w-xs px-5 py-4 rounded-2xl bg-black/45 border border-white/20 backdrop-blur-md shadow-xl">
+                      <div className="w-9 h-9 mx-auto rounded-xl bg-white/15 border border-white/20 flex items-center justify-center mb-2">
+                        <Radio className="w-4.5 h-4.5 text-emerald-300" />
+                      </div>
+                      <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-emerald-300 block mb-1">
+                        Channel · {channelCfg.label}
+                      </span>
+                      <h3 className="text-sm sm:text-base font-black text-white">
+                        No broadcasts available on this channel.
+                      </h3>
                     </div>
-                    <span className="text-[9px] font-mono uppercase tracking-[0.18em] text-white/70 mb-0.5">
-                      Channel · {channelCfg.label}
-                    </span>
-                    <h3 className="text-sm sm:text-base font-black text-white">
-                      No broadcasts available on this channel.
-                    </h3>
                   </div>
                 ) : (
                   <AnimatePresence mode="wait" custom={slideDirection}>
@@ -331,7 +434,6 @@ export default function HiveTvUnit({
                       className={`relative z-20 w-full h-full cursor-pointer group flex flex-col justify-between text-white ${
                         isMobileCompact ? "p-2.5" : "p-4 md:p-6"
                       }`}
-                      style={{ background: channelCfg.screenGradient }}
                     >
                       {heroImage ? (
                         <>
@@ -350,52 +452,17 @@ export default function HiveTvUnit({
                           />
                         </>
                       ) : (
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 overflow-hidden opacity-95"
-                        >
-                          <div
-                            className="absolute -right-10 -top-10 w-44 sm:w-56 h-44 sm:h-56 rounded-full"
-                            style={{
-                              background:
-                                "radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 70%)",
-                            }}
-                          />
-                          <svg
-                            viewBox="0 0 600 130"
-                            preserveAspectRatio="none"
-                            className="absolute bottom-0 inset-x-0 w-full h-14 sm:h-24 opacity-45"
-                          >
-                            <path
-                              d="M0 78 Q 140 20, 310 68 T 600 42 L 600 130 L 0 130 Z"
-                              fill="#092919"
-                            />
-                            <path
-                              d="M0 95 Q 200 50, 390 88 T 600 72 L 600 130 L 0 130 Z"
-                              fill="#061B10"
-                            />
-                          </svg>
-                          <div
-                            className={`absolute right-3 sm:right-8 top-1/2 -translate-y-1/2 rounded-full bg-white/[0.1] border border-white/15 flex items-center justify-center ${
-                              isMobileCompact
-                                ? "w-16 h-16"
-                                : "hidden sm:flex w-28 h-28 md:w-36 md:h-36"
-                            }`}
-                          >
-                            <channelCfg.icon
-                              className={`text-white/40 -rotate-12 ${
-                                isMobileCompact ? "w-8 h-8" : "w-14 h-14 md:w-16 md:h-16"
-                              }`}
-                            />
-                          </div>
-                        </div>
+                        <TvScreenScenicArtwork
+                          channelKey={activeChannel}
+                          compact={isMobileCompact}
+                        />
                       )}
 
                       {/* TOP SCREEN BAR */}
                       <div className="relative z-10 flex items-center justify-between gap-1.5">
                         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full bg-[#E11D48] text-white font-black tracking-wider uppercase shadow-md ${
+                            className={`inline-flex items-center gap-1 rounded-full bg-[#EF233C] text-white font-black tracking-wider uppercase shadow-md ${
                               isMobileCompact
                                 ? "px-2 py-0.5 text-[8px]"
                                 : "px-2.5 py-0.5 sm:py-1 text-[9px] sm:text-[10px]"
@@ -405,7 +472,7 @@ export default function HiveTvUnit({
                             Now Playing
                           </span>
                           {!isMobileCompact && (
-                            <span className="hidden sm:inline text-[11px] font-medium text-white/75 truncate">
+                            <span className="hidden sm:inline text-[11px] font-semibold text-white/85 truncate drop-shadow-sm">
                               {formatBroadcastDate(currentUpdate.created_at)}
                             </span>
                           )}
@@ -422,7 +489,7 @@ export default function HiveTvUnit({
                             className={`inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold border transition-all backdrop-blur-sm ${
                               currentUpdate.liked
                                 ? "bg-rose-500/90 border-rose-300/60 text-white"
-                                : "bg-black/35 border-white/15 text-white/85 hover:bg-black/55"
+                                : "bg-black/35 border-white/20 text-white/90 hover:bg-black/55"
                             }`}
                           >
                             <Heart
@@ -438,7 +505,7 @@ export default function HiveTvUnit({
                               type="button"
                               onClick={() => onEdit(currentUpdate)}
                               aria-label="Edit announcement"
-                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-black/35 hover:bg-black/60 border border-white/15 flex items-center justify-center text-white/85"
+                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-black/35 hover:bg-black/60 border border-white/20 flex items-center justify-center text-white/90"
                             >
                               <Edit2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                             </button>
@@ -448,7 +515,7 @@ export default function HiveTvUnit({
                               type="button"
                               onClick={() => onDelete(currentUpdate.id)}
                               aria-label="Delete announcement"
-                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-black/35 hover:bg-rose-600/85 border border-white/15 flex items-center justify-center text-white/85"
+                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-black/35 hover:bg-rose-600/85 border border-white/20 flex items-center justify-center text-white/90"
                             >
                               <Trash2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                             </button>
@@ -461,11 +528,11 @@ export default function HiveTvUnit({
                         className={`relative z-10 my-auto py-1 ${
                           isMobileCompact
                             ? "max-w-[84%]"
-                            : "max-w-[94%] sm:max-w-[74%]"
+                            : "max-w-[92%] sm:max-w-[66%]"
                         }`}
                       >
                         <h2
-                          className={`font-black tracking-tight text-white leading-[1.1] drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] line-clamp-2 ${
+                          className={`font-black tracking-tight text-white leading-[1.08] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] line-clamp-2 ${
                             isMobileCompact
                               ? "text-base"
                               : "text-xl sm:text-2xl md:text-[32px]"
@@ -499,19 +566,19 @@ export default function HiveTvUnit({
                         {!isMobileCompact && (
                           <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
                             {parsed.date_time && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 border border-white/15 text-[10px] font-semibold text-amber-200 backdrop-blur-sm">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 border border-white/20 text-[10px] font-semibold text-amber-200 backdrop-blur-sm">
                                 <Calendar className="w-3 h-3" />
                                 {formatEventDate(parsed.date_time)}
                               </span>
                             )}
                             {parsed.location && (
-                              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 border border-white/15 text-[10px] font-semibold text-white/85 backdrop-blur-sm">
+                              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 border border-white/20 text-[10px] font-semibold text-white/90 backdrop-blur-sm">
                                 <MapPin className="w-3 h-3" />
                                 {parsed.location}
                               </span>
                             )}
                             {urls.length > 0 && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 border border-white/15 text-[10px] font-semibold text-emerald-200 backdrop-blur-sm">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 border border-white/20 text-[10px] font-semibold text-emerald-200 backdrop-blur-sm">
                                 <Paperclip className="w-3 h-3" />
                                 {urls.length}{" "}
                                 {urls.length === 1 ? "attachment" : "attachments"}
@@ -532,7 +599,7 @@ export default function HiveTvUnit({
                           onClick={onPrevSlide}
                           disabled={updates.length <= 1}
                           aria-label="Previous broadcast"
-                          className={`rounded-full bg-black/50 hover:bg-black/75 disabled:opacity-35 border border-white/25 flex items-center justify-center text-white transition-all active:scale-95 backdrop-blur-sm ${
+                          className={`rounded-full bg-black/45 hover:bg-black/75 disabled:opacity-35 border border-white/25 flex items-center justify-center text-white transition-all active:scale-95 backdrop-blur-sm ${
                             isMobileCompact ? "w-7 h-7" : "w-8 h-8 md:w-9 md:h-9"
                           }`}
                         >
@@ -541,7 +608,7 @@ export default function HiveTvUnit({
                           />
                         </button>
 
-                        <div className="flex items-center gap-2 px-2.5 py-0.5 md:px-3 md:py-1 rounded-full bg-black/50 border border-white/15 backdrop-blur-sm">
+                        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-black/45 border border-white/20 backdrop-blur-sm">
                           <span className="w-2 h-2 rounded-full bg-emerald-400" />
                           <span className="text-[10px] md:text-xs font-extrabold font-mono tracking-wider text-white tabular-nums">
                             {formattedIndex} / {formattedTotal}
@@ -569,7 +636,7 @@ export default function HiveTvUnit({
                             <button
                               type="button"
                               onClick={() => onOpenDetail(currentUpdate)}
-                              className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300 hover:text-emerald-200 pl-1 border-l border-white/15"
+                              className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300 hover:text-emerald-200 pl-1 border-l border-white/20"
                             >
                               <Maximize2 className="w-3 h-3" />
                               Details
@@ -582,7 +649,7 @@ export default function HiveTvUnit({
                           onClick={onNextSlide}
                           disabled={updates.length <= 1}
                           aria-label="Next broadcast"
-                          className={`rounded-full bg-black/50 hover:bg-black/75 disabled:opacity-35 border border-white/25 flex items-center justify-center text-white transition-all active:scale-95 backdrop-blur-sm ${
+                          className={`rounded-full bg-black/45 hover:bg-black/75 disabled:opacity-35 border border-white/25 flex items-center justify-center text-white transition-all active:scale-95 backdrop-blur-sm ${
                             isMobileCompact ? "w-7 h-7" : "w-8 h-8 md:w-9 md:h-9"
                           }`}
                         >
@@ -597,7 +664,7 @@ export default function HiveTvUnit({
               </div>
             </div>
 
-            {/* ── RIGHT PANEL: Mobile Compact Strip OR Desktop Full Channel Panel (Always side-by-side on md+) ── */}
+            {/* ── RIGHT PANEL: Mobile Compact Strip OR Desktop Full Channel Panel ── */}
             {isMobileCompact ? (
               <div className="w-[74px] sm:w-[88px] shrink-0 rounded-[12px] p-2 flex flex-col items-center justify-between bg-gradient-to-b from-[#2A1E16] via-[#211710] to-[#170F0A] border border-white/[0.08]">
                 <div className="flex items-center gap-1 pt-0.5">
@@ -626,7 +693,7 @@ export default function HiveTvUnit({
                   className="relative w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95"
                   style={{
                     background:
-                      "conic-gradient(from 135deg, #FFFBEB 0deg, #D4B475 75deg, #64533B 145deg, #F5E6C4 220deg, #7C6646 300deg, #FFFBEB 360deg)",
+                      "conic-gradient(from 135deg, #F8FAFC 0deg, #CBD5E1 65deg, #64748B 145deg, #F1F5F9 220deg, #475569 300deg, #F8FAFC 360deg)",
                     boxShadow:
                       "0 4px 10px rgba(0,0,0,0.75), inset 0 1px 2px rgba(255,255,255,0.85)",
                   }}
@@ -636,7 +703,7 @@ export default function HiveTvUnit({
                     style={{
                       transform: `rotate(${knobRotation}deg)`,
                       background:
-                        "radial-gradient(circle at 35% 30%, #FFFBEB 0%, #D9C39C 48%, #856B45 100%)",
+                        "radial-gradient(circle at 35% 30%, #FFFFFF 0%, #CBD5E1 48%, #64748B 100%)",
                       boxShadow: "inset 0 2px 3px rgba(0,0,0,0.3)",
                     }}
                   >
@@ -645,7 +712,7 @@ export default function HiveTvUnit({
                 </button>
               </div>
             ) : (
-              <div className="w-[210px] lg:w-[238px] xl:w-[258px] shrink-0 rounded-[16px] md:rounded-[20px] p-3 lg:p-4 flex flex-col justify-between bg-gradient-to-b from-[#2A1D15] via-[#20150F] to-[#150E09] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+              <div className="w-[215px] lg:w-[238px] xl:w-[254px] shrink-0 rounded-[18px] md:rounded-[24px] p-3 lg:p-4 flex flex-col justify-between bg-gradient-to-b from-[#2A1C14] via-[#1F140E] to-[#140C08] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
                 <div>
                   <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                     <div className="flex items-center gap-2">
@@ -713,17 +780,18 @@ export default function HiveTvUnit({
                   </div>
                 </div>
 
-                {/* Flanking Brass-Accented Speaker Slats + Brushed Metallic Rotary Dial */}
+                {/* Flanking Brass-Accented Speaker Slats + Machined Brushed-Metal Rotary Dial */}
                 <div className="flex items-center justify-between gap-2.5 pt-3 mt-2.5 border-t border-white/[0.08]">
                   <div aria-hidden="true" className="flex-1 space-y-1.5">
                     {[0, 1, 2, 3].map((slot) => (
                       <div
                         key={slot}
-                        className="h-1 rounded-full bg-[#0C0704] shadow-[inset_0_1px_1px_rgba(0,0,0,0.9),0_1px_0_rgba(255,215,140,0.22)]"
+                        className="h-1 rounded-full bg-[#0A0603] shadow-[inset_0_1px_1px_rgba(0,0,0,0.95),0_1px_0_rgba(255,205,130,0.28)]"
                       />
                     ))}
                   </div>
 
+                  {/* Machined Dial Collar */}
                   <button
                     type="button"
                     onClick={() => {
@@ -732,24 +800,27 @@ export default function HiveTvUnit({
                     }}
                     aria-label="Turn tuning knob to switch channel"
                     title="Click dial to cycle channel"
-                    className="relative w-11 h-11 lg:w-12 lg:h-12 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
-                    style={{
-                      background:
-                        "conic-gradient(from 135deg, #FFFBEB 0deg, #D4B475 75deg, #64533B 145deg, #F5E6C4 220deg, #7C6646 300deg, #FFFBEB 360deg)",
-                      boxShadow:
-                        "0 6px 14px rgba(0,0,0,0.78), inset 0 1px 2px rgba(255,255,255,0.88)",
-                    }}
+                    className="relative w-12 h-12 lg:w-14 lg:h-14 rounded-full p-1 bg-[#0C0704] flex items-center justify-center shrink-0 transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-emerald-400/50 shadow-[0_6px_14px_rgba(0,0,0,0.8)]"
                   >
                     <div
-                      className="w-8 h-8 lg:w-9 lg:h-9 rounded-full relative transition-transform duration-300 ease-out"
+                      className="w-full h-full rounded-full flex items-center justify-center"
                       style={{
-                        transform: `rotate(${knobRotation}deg)`,
                         background:
-                          "radial-gradient(circle at 35% 30%, #FFFBEB 0%, #D9C39C 48%, #856B45 100%)",
-                        boxShadow: "inset 0 2px 4px rgba(0,0,0,0.28)",
+                          "conic-gradient(from 130deg, #F8FAFC 0deg, #CBD5E1 60deg, #64748B 130deg, #F5E6C8 205deg, #475569 290deg, #F8FAFC 360deg)",
+                        boxShadow: "inset 0 1px 2px rgba(255,255,255,0.9)",
                       }}
                     >
-                      <span className="absolute top-1 left-1/2 -translate-x-1/2 w-1 h-2.5 rounded-full bg-[#1E293B]" />
+                      <div
+                        className="w-8 h-8 lg:w-9 lg:h-9 rounded-full relative transition-transform duration-300 ease-out"
+                        style={{
+                          transform: `rotate(${knobRotation}deg)`,
+                          background:
+                            "radial-gradient(circle at 32% 28%, #FFFFFF 0%, #E2E8F0 45%, #94A3B8 100%)",
+                          boxShadow: "inset 0 2px 4px rgba(0,0,0,0.25)",
+                        }}
+                      >
+                        <span className="absolute top-1 left-1/2 -translate-x-1/2 w-[3px] h-2.5 rounded-full bg-[#334155]" />
+                      </div>
                     </div>
                   </button>
 
@@ -757,7 +828,7 @@ export default function HiveTvUnit({
                     {[0, 1, 2, 3].map((slot) => (
                       <div
                         key={slot}
-                        className="h-1 rounded-full bg-[#0C0704] shadow-[inset_0_1px_1px_rgba(0,0,0,0.9),0_1px_0_rgba(255,215,140,0.22)]"
+                        className="h-1 rounded-full bg-[#0A0603] shadow-[inset_0_1px_1px_rgba(0,0,0,0.95),0_1px_0_rgba(255,205,130,0.28)]"
                       />
                     ))}
                   </div>
@@ -768,33 +839,52 @@ export default function HiveTvUnit({
         </div>
       </div>
 
-      {/* ── Tapered Amber-Wood TV Legs + Desk Contact Shadows ── */}
+      {/* ── Substantial Tapered Amber-Teak TV Legs + Oak Desk Contact Shadows ── */}
       <div
         aria-hidden="true"
-        className={`flex items-start justify-between -mt-1 pointer-events-none ${
+        className={`relative flex items-start justify-between -mt-1.5 pointer-events-none ${
           isMobileCompact ? "px-8" : "px-12 sm:px-20"
         }`}
       >
+        {/* Soft horizontal shadow belly under TV cabinet */}
         <div
-          className={`${
-            isMobileCompact ? "w-3.5 h-5" : "w-4.5 sm:w-5 h-6 sm:h-7"
-          } rounded-b-lg`}
+          className="absolute -bottom-3 inset-x-10 h-5 rounded-full opacity-55 blur-[4px]"
           style={{
-            transform: "perspective(100px) rotate(14deg)",
-            background: "linear-gradient(90deg, #9A3412 0%, #D97706 48%, #7C2D12 100%)",
-            boxShadow: "0 12px 12px -2px rgba(25, 10, 2, 0.72)",
+            background: "radial-gradient(ellipse, rgba(28, 12, 2, 0.72) 0%, transparent 72%)",
           }}
         />
-        <div
-          className={`${
-            isMobileCompact ? "w-3.5 h-5" : "w-4.5 sm:w-5 h-6 sm:h-7"
-          } rounded-b-lg`}
-          style={{
-            transform: "perspective(100px) rotate(-14deg)",
-            background: "linear-gradient(90deg, #9A3412 0%, #D97706 48%, #7C2D12 100%)",
-            boxShadow: "0 12px 12px -2px rgba(25, 10, 2, 0.72)",
-          }}
-        />
+        <div className="relative">
+          <div
+            className="absolute -bottom-1.5 -left-2 w-10 h-3 rounded-full opacity-75 blur-[2px]"
+            style={{ background: "radial-gradient(ellipse, rgba(20,8,1,0.85) 0%, transparent 72%)" }}
+          />
+          <div
+            className={`relative ${
+              isMobileCompact ? "w-4 h-5" : "w-5 sm:w-6 h-7 sm:h-8"
+            } rounded-b-lg`}
+            style={{
+              transform: "perspective(110px) rotate(14deg)",
+              background: "linear-gradient(90deg, #7C2D12 0%, #EA580C 38%, #9A3412 100%)",
+              boxShadow: "inset 1px 0 2px rgba(255, 220, 180, 0.55)",
+            }}
+          />
+        </div>
+        <div className="relative">
+          <div
+            className="absolute -bottom-1.5 -right-2 w-10 h-3 rounded-full opacity-75 blur-[2px]"
+            style={{ background: "radial-gradient(ellipse, rgba(20,8,1,0.85) 0%, transparent 72%)" }}
+          />
+          <div
+            className={`relative ${
+              isMobileCompact ? "w-4 h-5" : "w-5 sm:w-6 h-7 sm:h-8"
+            } rounded-b-lg`}
+            style={{
+              transform: "perspective(110px) rotate(-14deg)",
+              background: "linear-gradient(90deg, #9A3412 0%, #EA580C 62%, #7C2D12 100%)",
+              boxShadow: "inset -1px 0 2px rgba(255, 220, 180, 0.55)",
+            }}
+          />
+        </div>
       </div>
     </div>
   );

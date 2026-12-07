@@ -1,8 +1,8 @@
 import { memo } from "react";
 
 /**
- * Bright Botanical Alabaster background with subtle flowing sage-mint curves
- * and a rich honey-oak tabletop ledge at the bottom — matching the clean studio look.
+ * Seamless Botanical Alabaster backdrop with flowing sage curves
+ * and a perspective-lit honey-oak wooden tabletop along the bottom.
  */
 export const HiveTvSceneBackdrop = memo(function HiveTvSceneBackdrop() {
   return (
@@ -10,62 +10,85 @@ export const HiveTvSceneBackdrop = memo(function HiveTvSceneBackdrop() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden select-none"
     >
-      {/* Seamless Botanical Alabaster Base + Soft Ambient Sun Glow */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(circle at 72% 28%, rgba(255, 255, 255, 0.85) 0%, rgba(244, 247, 240, 0.92) 55%, #EFF4E8 100%)",
-        }}
-      />
-
-      {/* Soft Flowing Botanical Sage Waves (Left-Top & Right-Bottom) */}
+      {/* Flowing Soft Mint-Sage Waves blending seamlessly into #F4F7F0 */}
       <svg
         viewBox="0 0 1440 820"
         preserveAspectRatio="none"
-        className="absolute inset-0 w-full h-full opacity-70"
+        className="absolute inset-0 w-full h-full opacity-80"
       >
         <path
-          d="M-60 95 C140 165, 280 55, 420 -20 L-60 -20 Z"
-          fill="#E4F1D8"
+          d="M0 95 C160 155, 290 45, 430 0 L0 0 Z"
+          fill="#E5F1DA"
         />
         <path
-          d="M-40 540 C160 440, 320 510, 440 660 L-40 660 Z"
-          fill="#E5F2DA"
+          d="M0 530 C165 445, 310 510, 440 650 L0 650 Z"
+          fill="#E4F1D9"
         />
         <path
-          d="M1060 660 C1160 480, 1300 410, 1480 430 L1480 680 Z"
-          fill="#DFF0D2"
+          d="M1060 660 C1165 480, 1300 410, 1440 435 L1440 680 Z"
+          fill="#DDEFD0"
         />
         <path
-          d="M1140 -20 C1230 95, 1360 120, 1480 60 L1480 -20 Z"
+          d="M1120 0 C1225 100, 1345 120, 1440 65 L1440 0 Z"
           fill="#E9F4DF"
         />
       </svg>
 
-      {/* Honey-Oak Wooden Tabletop Surface Along Bottom */}
+      {/* Subtle warm radial light behind TV */}
       <div
-        className="absolute inset-x-0 bottom-0 h-[158px] lg:h-[174px] border-t border-[#D69E67]/70"
+        className="absolute inset-x-0 top-[14%] h-[62%]"
         style={{
           background:
-            "radial-gradient(ellipse 52% 85% at 54% 12%, rgba(255, 218, 148, 0.42) 0%, rgba(255, 190, 96, 0.14) 48%, transparent 74%), linear-gradient(180deg, #B6743D 0%, #995826 30%, #7B4018 72%, #592A0C 100%)",
-          boxShadow:
-            "inset 0 6px 14px rgba(255, 228, 178, 0.28), inset 0 -10px 18px rgba(42, 16, 4, 0.45)",
+            "radial-gradient(ellipse 55% 65% at 54% 52%, rgba(255, 255, 255, 0.85) 0%, transparent 75%)",
+        }}
+      />
+
+      {/* 3D Perspective Honey-Oak Wooden Desk Tabletop */}
+      <div
+        className="absolute inset-x-0 bottom-0 h-[178px] lg:h-[196px]"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(244,247,240,0) 0%, rgba(164,102,48,0.18) 4%, #C28047 6%, #AD6932 22%, #8C4D20 62%, #683310 92%, #471F06 100%)",
         }}
       >
-        {/* Subtle horizontal wood grain streaks */}
+        {/* Crisp Desk Back Edge Highlight + Soft Wall-Desk Contact */}
+        <div
+          className="absolute inset-x-0 top-[6px] h-[4px] opacity-65"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(255,228,180,0.2) 0%, rgba(255,235,195,0.7) 52%, rgba(255,228,180,0.25) 100%)",
+          }}
+        />
+
+        {/* Warm Sunlit Reflection Pool Across Center-Right Tabletop */}
+        <div
+          className="absolute inset-x-0 top-3 bottom-4"
+          style={{
+            background:
+              "radial-gradient(ellipse 48% 85% at 58% 35%, rgba(255, 224, 162, 0.44) 0%, rgba(255, 195, 108, 0.14) 55%, transparent 78%)",
+          }}
+        />
+
+        {/* Realistic Subtle Wood Plank Grain Lines */}
         <svg
-          className="w-full h-full opacity-22"
+          className="w-full h-full opacity-25"
           preserveAspectRatio="none"
-          viewBox="0 0 1200 150"
+          viewBox="0 0 1200 180"
         >
-          <path d="M0 24 Q 400 16, 1200 28" stroke="#3B1A06" strokeWidth="1.8" fill="none" />
-          <path d="M0 58 Q 520 66, 1200 50" stroke="#3B1A06" strokeWidth="1.4" fill="none" />
-          <path d="M0 96 Q 640 88, 1200 102" stroke="#2D1204" strokeWidth="1.8" fill="none" />
-          <path d="M0 128 Q 480 136, 1200 124" stroke="#2D1204" strokeWidth="1.4" fill="none" />
+          <path d="M0 34 Q 420 26, 1200 38" stroke="#3E1B07" strokeWidth="1.6" fill="none" />
+          <path d="M0 70 Q 520 78, 1200 62" stroke="#3E1B07" strokeWidth="1.3" fill="none" />
+          <path d="M0 108 Q 640 100, 1200 114" stroke="#2D1204" strokeWidth="1.8" fill="none" />
+          <path d="M0 144 Q 480 152, 1200 138" stroke="#2D1204" strokeWidth="1.4" fill="none" />
         </svg>
-        {/* Desk Front Lip Bevel */}
-        <div className="absolute inset-x-0 bottom-0 h-3 bg-gradient-to-b from-[#4B2209]/60 to-[#2E1304]/90" />
+
+        {/* Front Rounded Desk Edge Bevel */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-4"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(94,44,14,0.4) 0%, #4E2309 45%, #2B1103 100%)",
+          }}
+        />
       </div>
     </div>
   );

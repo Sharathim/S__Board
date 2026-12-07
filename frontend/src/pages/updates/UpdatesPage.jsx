@@ -558,11 +558,11 @@ export default function UpdatesPage() {
         aria-label="Hive TV Department Broadcasts"
         className="hidden md:flex md:flex-col relative -mx-4 -mb-4 min-h-[calc(100vh-4rem)] overflow-x-hidden focus:outline-none"
       >
-        {/* Bright Botanical Alabaster + Sage Waves + Honey-Oak Tabletop */}
+        {/* Bright Botanical Alabaster + Sage Waves + 3D Oak Tabletop */}
         <HiveTvSceneBackdrop />
 
         {/* Stage Foreground Content */}
-        <div className="relative z-10 flex-1 px-6 lg:px-10 pt-2 pb-5 flex flex-col justify-between">
+        <div className="relative z-10 flex-1 px-6 lg:px-10 pt-1 pb-0 flex flex-col justify-between">
           {/* ── TOP HEADER & CONTROLS ── */}
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
             {/* Dark Bold Updates Heading + Subtitle */}
@@ -703,8 +703,8 @@ export default function UpdatesPage() {
             </div>
           </div>
 
-          {/* ── CENTERPIECE: HIVE TV + DESK REMOTE ON OAK TABLETOP ── */}
-          <div className="mt-auto pt-4 flex flex-col items-center">
+          {/* ── CENTERPIECE: HIVE TV STANDING ON OAK DESK + FOREGROUND 3D REMOTE ── */}
+          <div className="mt-auto pt-2 relative w-full flex flex-col items-center pb-[74px] lg:pb-[84px]">
             <HiveTvUnit
               updates={finalUpdates}
               currentIndex={currentIndex}
@@ -731,8 +731,8 @@ export default function UpdatesPage() {
               canDeleteUpdate={canDeleteUpdate}
             />
 
-            {/* Foreshortened 3D Remote lying cleanly on foreground oak desk below right panel */}
-            <div className="w-full max-w-[940px] flex justify-end pr-8 lg:pr-14 xl:pr-20 -mt-3 pb-1 relative z-30">
+            {/* Foreground 3D Remote resting completely visible on oak desk */}
+            <div className="absolute right-6 md:right-12 lg:right-20 xl:right-28 bottom-4 z-30">
               <HiveTvRemote
                 isPoweredOn={isPoweredOn}
                 isAutoPlaying={isAutoPlaying}
