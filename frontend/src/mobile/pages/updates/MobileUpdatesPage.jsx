@@ -26,37 +26,20 @@ import {
   Image,
   Users,
   Send,
-  Search,
-  Heart,
-  Calendar,
-  MapPin,
-  Clock,
-  Edit2,
   FileText,
   Film,
-  ArrowUpRight,
-  Flame,
-  Megaphone,
-  RefreshCw,
-  LayoutGrid,
-  Layers,
-  List,
-  Tag,
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
-import {
-  UPDATE_CATEGORIES,
-  getCategoryMeta,
-  parseAnnouncementContent,
-  extractAttachmentUrls,
-  getFileType,
-  formatTime,
-  formatEventDate,
-} from "../../../pages/updates/components/updateHelpers";
+import { parseAnnouncementContent } from "../../../pages/updates/components/updateHelpers";
 import AnnouncementDetailModal from "../../../pages/updates/components/AnnouncementDetailModal";
-import { StudioOakShelf } from "../../../pages/updates/components/studio3d/StudioObjects3D";
-import Deck3DView from "../../../pages/updates/components/Deck3DView";
+import { ClayMegaphone3D } from "../../../pages/updates/components/studio3d/ClayStudioAssets";
+import WoodenFingerpost from "../../../pages/updates/components/WoodenFingerpost";
+import ParchmentNoticeboard from "../../../pages/updates/components/ParchmentNoticeboard";
+import WhatsComingUpNote from "../../../pages/updates/components/WhatsComingUpNote";
+import EventsCalendarModal from "../../../pages/updates/components/EventsCalendarModal";
+
+const SAVED_STORAGE_KEY = "hive_saved_notice_ids";
 
 export default function MobileUpdatesPage() {
   const { user } = useAuth();
@@ -64,23 +47,33 @@ export default function MobileUpdatesPage() {
   const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
 
-  // Filters, Sort & View Mode
+  // Filters & State
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("latest");
-  const [viewMode, setViewMode] = useState("cards"); // "cards" | "deck3d" | "timeline"
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [savedIds, setSavedIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // Modals & BottomSheets
   const [detailUpdate, setDetailUpdate] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [coordSheetOpen, setCoordSheetOpen] = useState(false);
   const [coordPickerOpen, setCoordPickerOpen] = useState(false);
+  const [openKebabId, setOpenKebabId] = useState(null);
   const [lightboxImages, setLightboxImages] = useState([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
-  // Compose Form States (Full Feature Parity with Desktop)
+  // Compose Form States
   const [compType, setCompType] = useState("Announcement");
   const [compTitle, setCompTitle] = useState("");
   const [compContent, setCompContent] = useState("");
@@ -93,11 +86,22 @@ export default function MobileUpdatesPage() {
   const [filePreviews, setFilePreviews] = useState([]);
   const fileInputRef = useRef(null);
 
-  // Toast feedback
   const [toastMsg, setToastMsg] = useState(null);
   const notify = useCallback((text, type = "success") => {
     setToastMsg({ text, type });
     setTimeout(() => setToastMsg(null), 3200);
+  }, []);
+
+  const toggleSaveId = useCallback((id) => {
+    setSavedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   const { data: coordData } = useQuery({
@@ -181,7 +185,10 @@ export default function MobileUpdatesPage() {
       notify("Coordinator assigned.");
     },
     onError: (err) =>
-      notify(err?.response?.data?.error || "Failed to assign coordinator.", "error"),
+      notify(
+        err?.response?.data?.error || "Failed to assign coordinator.",
+        "error"
+      ),
   });
 
   const removeCoordMutation = useMutation({
@@ -213,22 +220,11 @@ export default function MobileUpdatesPage() {
     return counts;
   }, [rawUpdates]);
 
-  const nextEventDate = useMemo(() => {
-    for (const u of rawUpdates) {
-      const parsed = parseAnnouncementContent(u.content);
-      if (
-        (parsed.update_type || "").toLowerCase() === "event" &&
-        parsed.date_time
-      ) {
-        return parsed.date_time;
-      }
-    }
-    return null;
-  }, [rawUpdates]);
-
   const filteredUpdates = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     const list = rawUpdates.filter((u) => {
+      if (savedOnly && !savedIds.includes(u.id)) return false;
+
       const parsed = parseAnnouncementContent(u.content);
       if (q) {
         const hay = (
@@ -255,7 +251,7 @@ export default function MobileUpdatesPage() {
       return [...list].sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
     }
     return list;
-  }, [rawUpdates, searchTerm, activeCategory, sortBy]);
+  }, [rawUpdates, searchTerm, activeCategory, sortBy, savedOnly, savedIds]);
 
   const activeDetailUpdate = useMemo(() => {
     if (!detailUpdate) return null;
@@ -357,11 +353,21 @@ export default function MobileUpdatesPage() {
     setComposeOpen(true);
   };
 
+  const openComposePreset = (preset = "Announcement") => {
+    resetForm();
+    setEditTarget(null);
+    setCompType(preset);
+    setComposeOpen(true);
+  };
+
   const canEditUpdate = (u) => Boolean(canCompose && u?.posted_by === user?.id);
   const canDeleteUpdate = (u) =>
     Boolean(isHOD || (canCompose && u?.posted_by === user?.id));
 
-  const highlights = !searchTerm.trim() ? filteredUpdates.slice(0, 3) : [];
+  const deleteTargetId =
+    typeof deleteTarget === "object" && deleteTarget !== null
+      ? deleteTarget.id
+      : deleteTarget;
 
   return (
     <div className="mobile-fade-in pb-20 space-y-4">
@@ -371,7 +377,7 @@ export default function MobileUpdatesPage() {
           className={`fixed top-16 left-4 right-4 z-[9999] flex items-center gap-2.5 px-4 py-3 rounded-2xl text-white shadow-xl text-xs font-bold ${
             toastMsg.type === "error"
               ? "bg-rose-600"
-              : "bg-gradient-to-r from-[#1F7D31] to-[#155E24]"
+              : "bg-gradient-to-r from-[#2B7A1F] to-[#1A5812]"
           }`}
         >
           {toastMsg.type === "error" ? (
@@ -383,519 +389,124 @@ export default function MobileUpdatesPage() {
         </div>
       )}
 
-      {/* Compact Studio Header */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E9F3DF] border border-[#CFE2BD] text-[#1D5E29] text-[10px] font-extrabold uppercase tracking-wider mb-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#248D37] animate-pulse" />
-            3D Noticeboard
+      {/* Hero Row with 3D Clay Megaphone + Title + HOD Coordinator Sheet */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#DCE5D1] text-[#17241B] text-[9.5px] font-extrabold uppercase tracking-[0.14em] shadow-xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2B7A1F]" />
+            Department Noticeboard
           </div>
-          <h1 className="text-[22px] font-black text-[#17241B] tracking-tight leading-tight">
-            Announcements
-          </h1>
-          <p className="text-xs text-[#5B6B5F] mt-0.5">
-            Department notices, events &amp; milestones
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0 pt-1">
-          <button
-            type="button"
-            onClick={() =>
-              setSortBy((s) => (s === "latest" ? "popular" : "latest"))
-            }
-            aria-label="Toggle sort order"
-            className={`mobile-tappable min-h-[44px] inline-flex items-center gap-1 px-3 py-2 rounded-full text-[11px] font-bold border ${
-              sortBy === "popular"
-                ? "bg-rose-50 border-rose-200 text-rose-600"
-                : "bg-white border-[#DCE5D1] text-[#354639]"
-            }`}
-          >
-            {sortBy === "popular" ? (
-              <>
-                <Flame className="w-3.5 h-3.5" />
-                Top
-              </>
-            ) : (
-              <>
-                <Clock className="w-3.5 h-3.5 text-emerald-700" />
-                Latest
-              </>
-            )}
-          </button>
 
           {isHOD && (
             <button
               type="button"
               onClick={() => setCoordSheetOpen(true)}
               aria-label="Manage Coordinators"
-              className="mobile-tappable min-h-[44px] inline-flex items-center gap-1 px-3 py-2 rounded-full bg-white border border-[#DCE5D1] text-[11px] font-extrabold text-[#17241B]"
+              className="mobile-tappable min-h-[38px] inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#DCE5D1] text-[11px] font-extrabold text-[#17241B] shadow-xs"
             >
-              <Users className="w-3.5 h-3.5 text-[#1F7D31]" />
+              <Users className="w-3.5 h-3.5 text-[#2B7A1F]" />
               Coords
             </button>
           )}
         </div>
-      </div>
 
-      {/* Interactive 3D Studio Oak Shelf Strip */}
-      <div className="rounded-3xl bg-gradient-to-b from-[#FAFDF6] to-[#EFF5E7] border border-[#DCE5D1] pt-2 pb-3 px-2.5 shadow-sm">
-        <StudioOakShelf
-          activeCategory={activeCategory}
-          onSelectCategory={setActiveCategory}
-          counts={categoryCounts}
-          nextEventDate={nextEventDate}
-          reducedMotion={Boolean(prefersReducedMotion)}
-          variant="mobile"
-        />
-      </div>
-
-      {/* Search Bar + Compact View Switcher */}
-      <div className="space-y-2.5">
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search updates, venues, tags..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            aria-label="Search updates"
-            className="w-full min-h-[44px] pl-10 pr-10 py-2.5 text-xs font-medium rounded-2xl border border-[#DCE5D1] bg-white text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+        <div className="flex items-center gap-3">
+          <ClayMegaphone3D
+            reducedMotion={Boolean(prefersReducedMotion)}
+            className="w-16 h-16"
           />
-          {searchTerm && (
-            <button
-              type="button"
-              onClick={() => setSearchTerm("")}
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-gray-400"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Category Chips + View Switcher Row */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto mobile-hide-scrollbar py-0.5 flex-1">
-            {UPDATE_CATEGORIES.map((cat) => {
-              const Icon = cat.icon;
-              const isActive = activeCategory === cat.key;
-              const count = categoryCounts[cat.key] ?? 0;
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  onClick={() => setActiveCategory(cat.key)}
-                  className={`mobile-tappable min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
-                    isActive
-                      ? "bg-[#17241B] text-white shadow-sm"
-                      : "bg-white border border-[#DCE5D1] text-[#354639]"
-                  }`}
+          <div className="min-w-0">
+            <h1 className="text-[21px] font-black text-[#17241B] tracking-tight leading-tight">
+              Updates &amp;{" "}
+              <span className="relative inline-block text-[#2B7A1F]">
+                Announcements
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 180 12"
+                  preserveAspectRatio="none"
+                  className="absolute -bottom-1 left-0 w-full h-2 overflow-visible"
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{cat.label}</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
-                      isActive
-                        ? "bg-white/20 text-white"
-                        : "bg-[#F4F7F0] text-[#526557]"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="inline-flex items-center p-1 rounded-xl bg-white border border-[#DCE5D1] shrink-0">
-            <button
-              type="button"
-              onClick={() => setViewMode("cards")}
-              aria-label="Cards view"
-              className={`p-1.5 rounded-lg ${
-                viewMode === "cards"
-                  ? "bg-[#17241B] text-white"
-                  : "text-[#58665B]"
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("deck3d")}
-              aria-label="3D Deck view"
-              className={`p-1.5 rounded-lg ${
-                viewMode === "deck3d"
-                  ? "bg-[#17241B] text-white"
-                  : "text-[#58665B]"
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("timeline")}
-              aria-label="Timeline view"
-              className={`p-1.5 rounded-lg ${
-                viewMode === "timeline"
-                  ? "bg-[#17241B] text-white"
-                  : "text-[#58665B]"
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-            </button>
+                  <path
+                    d="M 2,8 Q 90,2 178,7"
+                    fill="none"
+                    stroke="#58C434"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </h1>
+            <p className="text-[11.5px] text-[#536457] mt-1 leading-snug">
+              Official notices, events &amp; milestones from the department.
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Loading / Error / Empty / Feed */}
-      {isLoading ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-36 rounded-2xl bg-white border border-[#E2EBD9] p-4 animate-pulse"
-            />
-          ))}
-        </div>
-      ) : isError ? (
-        <div className="bg-white rounded-2xl border border-rose-200 p-6 text-center">
-          <p className="text-sm font-bold text-gray-900">
-            Failed to load updates
-          </p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="mt-3 min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#17241B] text-white text-xs font-bold"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Retry
-          </button>
-        </div>
-      ) : filteredUpdates.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#DCE5D1] py-12 px-4 text-center">
-          <Megaphone className="w-8 h-8 text-[#6A836E] mx-auto mb-2" />
-          <p className="text-sm font-bold text-[#17241B]">
-            No matching updates
-          </p>
-          <p className="text-xs text-[#637466] mt-1">
-            Try tapping a different 3D studio object or clearing search.
-          </p>
-          {(searchTerm || activeCategory !== "all") && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchTerm("");
-                setActiveCategory("all");
-              }}
-              className="mt-4 min-h-[44px] px-4 py-2 rounded-full bg-[#17241B] text-white text-xs font-bold"
-            >
-              Show All
-            </button>
-          )}
-        </div>
-      ) : viewMode === "deck3d" ? (
-        <Deck3DView
-          updates={filteredUpdates}
-          onOpenDetail={(u) => setDetailUpdate(u)}
-          onOpenLightbox={(urls, idx) => {
-            setLightboxImages(urls);
-            setLightboxIndex(idx);
-          }}
-          onLike={(id) => likeMutation.mutate(id)}
-          prefersReducedMotion={Boolean(prefersReducedMotion)}
-          compact
-        />
-      ) : viewMode === "timeline" ? (
-        <div className="relative pl-5 space-y-4 before:content-[''] before:absolute before:left-[8px] before:top-3 before:bottom-3 before:w-[2px] before:bg-[#CFE0C2]">
-          {filteredUpdates.map((upd) => {
-            const parsed = parseAnnouncementContent(upd.content);
-            const meta = getCategoryMeta(parsed.update_type);
-            return (
-              <div key={upd.id} className="relative pl-3">
-                <span
-                  className={`absolute -left-[16px] top-5 w-3.5 h-3.5 rounded-full ring-4 ring-[#F4F7F0] ${meta.dotClass}`}
-                />
-                <article
-                  onClick={() => setDetailUpdate(upd)}
-                  className="bg-white rounded-2xl border border-[#DCE5D1] p-4 shadow-sm space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${meta.badgeClass}`}
-                    >
-                      <meta.icon className="w-3 h-3" />
-                      {parsed.update_type}
-                    </span>
-                    <span className="text-[10px] text-gray-400">
-                      {formatTime(upd.created_at)}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-black text-[#17241B]">
-                    {parsed.title || parsed.update_type || "Department Update"}
-                  </h3>
-                  {parsed.description && (
-                    <p className="text-xs text-gray-600 line-clamp-2">
-                      {parsed.description}
-                    </p>
-                  )}
-                  <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        likeMutation.mutate(upd.id);
-                      }}
-                      className={`mobile-tappable min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${
-                        upd.liked
-                          ? "bg-rose-50 border-rose-200 text-rose-600"
-                          : "bg-[#F4F7F0] border-[#DCE5D1] text-gray-500"
-                      }`}
-                    >
-                      <Heart
-                        className={`w-3.5 h-3.5 ${
-                          upd.liked ? "fill-rose-500 text-rose-500" : ""
-                        }`}
-                      />
-                      {upd.like_count || 0}
-                    </button>
-                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1F7D31]">
-                      Open <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </article>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <>
-          {/* Horizontal Snap 3D Spotlight Strip */}
-          {highlights.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory mobile-hide-scrollbar pb-1 -mx-1 px-1">
-              {highlights.map((upd) => {
-                const parsed = parseAnnouncementContent(upd.content);
-                const meta = getCategoryMeta(parsed.update_type);
-                return (
-                  <div
-                    key={`spot-${upd.id}`}
-                    onClick={() => setDetailUpdate(upd)}
-                    className={`snap-start shrink-0 w-[84%] rounded-[22px] p-4 bg-gradient-to-br ${meta.accentGrad} text-white shadow-[0_12px_24px_-10px_rgba(20,52,26,0.35)] cursor-pointer active:scale-[0.98] transition-transform flex flex-col justify-between min-h-[132px] relative overflow-hidden`}
-                  >
-                    <div
-                      aria-hidden="true"
-                      className="absolute -right-8 -bottom-8 w-28 h-28 rounded-full border-[12px] border-white/10"
-                    />
-                    <div className="relative z-10 flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20">
-                        Spotlight · {parsed.update_type}
-                      </span>
-                      <span className="text-[10px] text-white/85">
-                        {formatTime(upd.created_at)}
-                      </span>
-                    </div>
-                    <h2 className="relative z-10 text-base font-black leading-snug line-clamp-2 mt-2">
-                      {parsed.title || parsed.update_type || "Department Update"}
-                    </h2>
-                    <div className="relative z-10 flex items-center justify-between text-[11px] text-white/90 font-semibold mt-2">
-                      <span>♥ {upd.like_count || 0}</span>
-                      <span className="inline-flex items-center gap-0.5">
-                        Open Notice <ArrowUpRight className="w-3 h-3" />
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+      {/* Interactive 3D Wooden Fingerpost Signpost (Compact 2x2 Wooden Arrow Planks) */}
+      <WoodenFingerpost
+        activeCategory={activeCategory}
+        onSelectCategory={setActiveCategory}
+        counts={categoryCounts}
+        reducedMotion={Boolean(prefersReducedMotion)}
+        variant="compact"
+      />
 
-          {/* Vertical Tactile 3D Cards */}
-          <div className="space-y-3.5">
-            {filteredUpdates.map((upd) => {
-              const parsed = parseAnnouncementContent(upd.content);
-              const meta = getCategoryMeta(parsed.update_type);
-              const urls = extractAttachmentUrls(upd);
-              const imageUrls = urls.filter((u) => getFileType(u) === "image");
-              const otherUrls = urls.filter((u) => getFileType(u) !== "image");
+      {/* Oak & Torn-Edge Parchment Main Board */}
+      <ParchmentNoticeboard
+        updates={filteredUpdates}
+        activeCategory={activeCategory}
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+        sortBy={sortBy}
+        onToggleSort={() =>
+          setSortBy((s) => (s === "latest" ? "popular" : "latest"))
+        }
+        savedOnly={savedOnly}
+        onToggleSavedOnly={() => setSavedOnly((v) => !v)}
+        savedIds={savedIds}
+        onToggleSaveId={toggleSaveId}
+        isLoading={isLoading}
+        isError={isError}
+        onRetry={() => refetch()}
+        onClearFilters={() => {
+          setSearchTerm("");
+          setActiveCategory("all");
+          setSavedOnly(false);
+        }}
+        canCompose={canCompose}
+        onOpenCreate={() => openComposePreset("Announcement")}
+        onLike={(id) => likeMutation.mutate(id)}
+        onOpenDetail={(u) => setDetailUpdate(u)}
+        onOpenLightbox={(urls, idx) => {
+          setLightboxImages(urls);
+          setLightboxIndex(idx);
+        }}
+        canEditUpdate={canEditUpdate}
+        canDeleteUpdate={canDeleteUpdate}
+        openKebabId={openKebabId}
+        setOpenKebabId={setOpenKebabId}
+        onEdit={openEdit}
+        onDelete={(id) => setDeleteTarget(id)}
+        reducedMotion={Boolean(prefersReducedMotion)}
+      />
 
-              return (
-                <article
-                  key={upd.id}
-                  className="bg-white rounded-[22px] border border-[#DCE5D1] shadow-[0_8px_22px_-12px_rgba(20,48,26,0.14)] overflow-hidden"
-                >
-                  <div className={`h-1.5 w-full bg-gradient-to-r ${meta.accentGrad}`} />
-                  <div className="p-4 space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap min-w-0">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold ${meta.badgeClass}`}
-                        >
-                          <meta.icon className="w-3 h-3" />
-                          {parsed.update_type || "Announcement"}
-                        </span>
-                        <span className="text-[10.5px] text-gray-400">
-                          {formatTime(upd.created_at)}
-                          {upd.is_edited ? " · Edited" : ""}
-                        </span>
-                      </div>
-                      {(canEditUpdate(upd) || canDeleteUpdate(upd)) && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          {canEditUpdate(upd) && (
-                            <button
-                              type="button"
-                              onClick={() => openEdit(upd)}
-                              aria-label="Edit update"
-                              className="mobile-tappable min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-gray-400 hover:text-amber-600"
-                            >
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                          )}
-                          {canDeleteUpdate(upd) && (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(upd)}
-                              aria-label="Delete update"
-                              className="mobile-tappable min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-gray-400 hover:text-rose-600"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
+      {/* Pinned "What's Coming Up?" Sticky Note */}
+      <WhatsComingUpNote
+        updates={rawUpdates}
+        onSelectUpdate={(u) => setDetailUpdate(u)}
+        onOpenCalendar={() => setCalendarOpen(true)}
+        canCompose={canCompose}
+        onOpenCreateEvent={() => openComposePreset("Event")}
+      />
 
-                    <div
-                      onClick={() => setDetailUpdate(upd)}
-                      className="cursor-pointer space-y-1.5"
-                    >
-                      <h3 className="text-base font-black text-[#17241B] leading-snug">
-                        {parsed.title || parsed.update_type || "Department Update"}
-                      </h3>
-                      {parsed.description && (
-                        <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">
-                          {parsed.description}
-                        </p>
-                      )}
-                    </div>
-
-                    {imageUrls.length > 0 && (
-                      <div
-                        onClick={() => {
-                          setLightboxImages(imageUrls);
-                          setLightboxIndex(0);
-                        }}
-                        className="relative rounded-xl overflow-hidden border border-[#E5EDE0] h-36 bg-[#F4F7F0]"
-                      >
-                        <img
-                          src={imageUrls[0]}
-                          alt="attachment"
-                          loading="lazy"
-                          className="w-full h-full object-cover"
-                        />
-                        {imageUrls.length > 1 && (
-                          <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/70 text-white text-[10px] font-bold">
-                            +{imageUrls.length - 1}
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {otherUrls.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {otherUrls.slice(0, 2).map((url, idx) => {
-                          const name = decodeURIComponent(
-                            url.split("/").pop()?.split("?")[0] || "Attachment"
-                          );
-                          return (
-                            <a
-                              key={idx}
-                              href={url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F4F7F0] border border-[#DCE5D1] text-[11px] font-semibold text-[#2E4233] max-w-full"
-                            >
-                              <FileText className="w-3 h-3 shrink-0 text-[#1F7D31]" />
-                              <span className="truncate max-w-[180px]">
-                                {name}
-                              </span>
-                            </a>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {(parsed.date_time ||
-                      parsed.location ||
-                      (Array.isArray(parsed.tags) && parsed.tags.length > 0)) && (
-                      <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold text-gray-500">
-                        {parsed.date_time && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F4F7F0] text-[#283B2C]">
-                            <Calendar className="w-3 h-3 text-emerald-700" />
-                            {formatEventDate(parsed.date_time)}
-                          </span>
-                        )}
-                        {parsed.location && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-900">
-                            <MapPin className="w-3 h-3 text-amber-600" />
-                            {parsed.location}
-                          </span>
-                        )}
-                        {Array.isArray(parsed.tags) &&
-                          parsed.tags.slice(0, 2).map((t, idx) => (
-                            <span
-                              key={idx}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold"
-                            >
-                              <Tag className="w-2.5 h-2.5 text-[#1F7D31]" />
-                              {t}
-                            </span>
-                          ))}
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between pt-2.5 border-t border-gray-100">
-                      <button
-                        type="button"
-                        onClick={() => likeMutation.mutate(upd.id)}
-                        className={`mobile-tappable min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                          upd.liked
-                            ? "bg-rose-50 border-rose-200 text-rose-600"
-                            : "bg-[#F4F7F0] border-[#DCE5D1] text-gray-500"
-                        }`}
-                      >
-                        <Heart
-                          className={`w-3.5 h-3.5 ${
-                            upd.liked ? "fill-rose-500 text-rose-500" : ""
-                          }`}
-                        />
-                        {upd.like_count || 0}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setDetailUpdate(upd)}
-                        className="mobile-tappable min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-extrabold text-[#1F7D31]"
-                      >
-                        Open Notice
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </>
-      )}
-
-      {/* Full Detail Bottom Sheet / Modal */}
+      {/* Full Detail Modal / Bottom Sheet */}
       <AnnouncementDetailModal
         update={activeDetailUpdate}
         onClose={() => setDetailUpdate(null)}
         onLike={(id) => likeMutation.mutate(id)}
         onEdit={openEdit}
-        onDelete={(u) => setDeleteTarget(u)}
+        onDelete={(u) => setDeleteTarget(u?.id ?? u)}
         onOpenLightbox={(urls, idx) => {
           setLightboxImages(urls);
           setLightboxIndex(idx);
@@ -906,20 +517,24 @@ export default function MobileUpdatesPage() {
         }
       />
 
+      {/* Full Events Calendar Modal */}
+      <EventsCalendarModal
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        updates={rawUpdates}
+        onSelectUpdate={(u) => setDetailUpdate(u)}
+      />
+
       {/* FAB for HOD & Update Coordinators */}
       {canCompose && (
         <MobileFAB
-          onClick={() => {
-            resetForm();
-            setEditTarget(null);
-            setComposeOpen(true);
-          }}
+          onClick={() => openComposePreset("Announcement")}
           icon={Plus}
           label="New Update"
         />
       )}
 
-      {/* Compose / Edit Bottom Sheet (Full Desktop Parity) */}
+      {/* Compose / Edit Bottom Sheet */}
       <BottomSheet
         open={composeOpen}
         onClose={() => {
@@ -1000,7 +615,6 @@ export default function MobileUpdatesPage() {
             </div>
           </div>
 
-          {/* Tags Input */}
           <div>
             <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">
               Tags
@@ -1109,7 +723,7 @@ export default function MobileUpdatesPage() {
               editMutation.isPending ||
               (!compContent.trim() && !compTitle.trim())
             }
-            className="mobile-tappable min-h-[48px] w-full py-3 rounded-2xl bg-gradient-to-r from-[#228B22] to-[#16A34A] text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2"
+            className="mobile-tappable min-h-[48px] w-full py-3 rounded-2xl bg-gradient-to-r from-[#2E7D20] to-[#1A5812] text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {createMutation.isPending || editMutation.isPending ? (
               <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
@@ -1249,9 +863,9 @@ export default function MobileUpdatesPage() {
         )}
 
       <ConfirmDialog
-        open={!!deleteTarget}
+        open={!!deleteTargetId}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
+        onConfirm={() => deleteMutation.mutate(deleteTargetId)}
         title="Delete Update"
         message="Are you sure you want to delete this announcement?"
         confirmText="Delete"

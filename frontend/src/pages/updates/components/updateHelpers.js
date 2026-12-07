@@ -140,3 +140,55 @@ export function extractAttachmentUrls(update) {
   }
   return [];
 }
+
+/**
+ * Extracts { day: "08", month: "DEC", time: "10:00 AM", dateObj } from an ISO/event datetime string.
+ */
+export function getDateBadgeParts(dtStr, fallbackCreatedStr = null) {
+  const raw = dtStr || fallbackCreatedStr;
+  if (!raw) return { day: "--", month: "TBD", time: "", dateObj: null };
+  try {
+    const parsed = parseUTCDate(raw);
+    if (!parsed || Number.isNaN(parsed.getTime())) {
+      return { day: "--", month: "TBD", time: "", dateObj: null };
+    }
+    const day = format(parsed, "dd");
+    const month = format(parsed, "MMM").toUpperCase();
+    const hasExplicitTime =
+      typeof dtStr === "string" && (dtStr.includes("T") || dtStr.includes(":"));
+    const time = hasExplicitTime ? format(parsed, "hh:mm a") : "";
+    return { day, month, time, dateObj: parsed };
+  } catch {
+    return { day: "--", month: "TBD", time: "", dateObj: null };
+  }
+}
+
+/**
+ * Collects scheduled / event items for the "What's Coming Up?" sticky note and Calendar modal.
+ */
+export function buildUpcomingSchedule(updates = []) {
+  const dated = [];
+  updates.forEach((u) => {
+    const parsed = parseAnnouncementContent(u.content);
+    const isEvent = (parsed.update_type || "").toLowerCase() === "event";
+    if (!parsed.date_time && !isEvent) return;
+    const badge = getDateBadgeParts(parsed.date_time, u.created_at);
+    dated.push({
+      update: u,
+      parsed,
+      day: badge.day,
+      month: badge.month,
+      time: badge.time || (parsed.location ? "" : "All Day"),
+      location: parsed.location || "",
+      dateObj: badge.dateObj || parseUTCDate(u.created_at),
+      isUpcoming: badge.dateObj ? badge.dateObj.getTime() >= Date.now() - 86400000 : true,
+    });
+  });
+
+  dated.sort((a, b) => {
+    if (a.isUpcoming !== b.isUpcoming) return a.isUpcoming ? -1 : 1;
+    return (a.dateObj?.getTime() || 0) - (b.dateObj?.getTime() || 0);
+  });
+
+  return dated;
+}

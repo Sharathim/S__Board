@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import {
   listUpdates,
   createUpdate,
@@ -23,40 +23,64 @@ import { SearchPicker } from "../../components/shared/SearchPicker";
 import {
   Plus,
   X,
-  Search,
   AlertCircle,
   CheckCircle2,
   Users,
-  Calendar,
-  MapPin,
-  Clock,
-  Edit2,
-  Trash2,
-  LayoutGrid,
-  List,
-  Layers,
-  ArrowUpRight,
-  Megaphone,
-  RefreshCw,
-  Flame,
   Mail,
   Bell,
 } from "lucide-react";
-import {
-  UPDATE_CATEGORIES,
-  getCategoryMeta,
-  parseAnnouncementContent,
-  extractAttachmentUrls,
-  formatTime,
-  formatEventDate,
-} from "./components/updateHelpers";
-import { CardMediaRenderer, LikeButton } from "./components/UpdateMedia";
+import { parseAnnouncementContent } from "./components/updateHelpers";
 import AnnouncementDetailModal from "./components/AnnouncementDetailModal";
-import { StudioOakShelf } from "./components/studio3d/StudioObjects3D";
-import SpotlightShowcase3D from "./components/SpotlightShowcase3D";
-import Deck3DView from "./components/Deck3DView";
-import UpdateBentoCard from "./components/UpdateBentoCard";
 import ComposeUpdateModal from "./components/ComposeUpdateModal";
+import { ClayMegaphone3D } from "./components/studio3d/ClayStudioAssets";
+import WoodenFingerpost from "./components/WoodenFingerpost";
+import ParchmentNoticeboard from "./components/ParchmentNoticeboard";
+import WhatsComingUpNote from "./components/WhatsComingUpNote";
+import EventsCalendarModal from "./components/EventsCalendarModal";
+
+const SAVED_STORAGE_KEY = "hive_saved_notice_ids";
+
+function BotanicalStudioBackdrop() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1440 900"
+      preserveAspectRatio="none"
+      className="pointer-events-none fixed lg:absolute inset-0 w-full h-full select-none z-0"
+    >
+      <defs>
+        <radialGradient id="topLeftArc" cx="10%" cy="8%" r="45%">
+          <stop offset="0%" stopColor="#CBE4B6" stopOpacity="0.48" />
+          <stop offset="100%" stopColor="#CBE4B6" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="topRightArc" cx="92%" cy="6%" r="36%">
+          <stop offset="0%" stopColor="#B8DBA0" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#B8DBA0" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      <rect width="1440" height="900" fill="url(#topLeftArc)" />
+      <rect width="1440" height="900" fill="url(#topRightArc)" />
+
+      {/* Subtle translucent leaf silhouettes matching reference */}
+      <path
+        d="M -60,720 C 90,640 240,680 350,900 L -60,900 Z"
+        fill="#D5E9C3"
+        opacity="0.34"
+      />
+      <path
+        d="M 1180,-30 C 1220,130 1320,210 1480,210 L 1480,-30 Z"
+        fill="#C9E3B3"
+        opacity="0.36"
+      />
+      <path
+        d="M 1130,900 C 1220,760 1350,720 1480,750 L 1480,900 Z"
+        fill="#D7EBC6"
+        opacity="0.32"
+      />
+    </svg>
+  );
+}
 
 export default function UpdatesPage() {
   const { user } = useAuth();
@@ -65,17 +89,24 @@ export default function UpdatesPage() {
   const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
 
-  // Filters, View & Spotlight States
+  // Interactive Filters & State
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("latest"); // "latest" | "popular"
-  const [viewMode, setViewMode] = useState("magazine"); // "magazine" | "deck3d" | "timeline"
-  const [spotlightIndex, setSpotlightIndex] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [savedIds, setSavedIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // Modals & Popovers
   const [detailUpdate, setDetailUpdate] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [coordPickerOpen, setCoordPickerOpen] = useState(false);
@@ -104,7 +135,6 @@ export default function UpdatesPage() {
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const fileInputRef = useRef(null);
-  const searchInputRef = useRef(null);
   const coordGroupRef = useRef(null);
 
   const showSuccess = useCallback((msg) => {
@@ -117,7 +147,18 @@ export default function UpdatesPage() {
     setTimeout(() => setErrorMessage(""), 4000);
   }, []);
 
-  // Close coordinator popover on outside click
+  const toggleSaveId = useCallback((id) => {
+    setSavedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     if (!selectedCoordForRemove) return;
     const handleOutside = (e) => {
@@ -128,20 +169,6 @@ export default function UpdatesPage() {
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [selectedCoordForRemove]);
-
-  // '/' shortcut focuses search input
-  useEffect(() => {
-    const onKey = (e) => {
-      const tag = document.activeElement?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.key === "/" && !showCreateModal && !detailUpdate && !coordPickerOpen) {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [showCreateModal, detailUpdate, coordPickerOpen]);
 
   // ── Data Fetching ──
   const { data: coordData } = useQuery({
@@ -202,7 +229,6 @@ export default function UpdatesPage() {
       queryClient.invalidateQueries({ queryKey: ["updates"] });
       setShowCreateModal(false);
       resetFormStates();
-      setSpotlightIndex(0);
       showSuccess("Announcement published successfully!");
     },
     onError: (err) =>
@@ -240,7 +266,7 @@ export default function UpdatesPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["updates"] }),
   });
 
-  // ── Computed Feeds, Counts & Next Event Date for 3D Desk Calendar ──
+  // ── Computed Feeds & Counts ──
   const rawUpdates = data?.updates || [];
 
   const categoryCounts = useMemo(() => {
@@ -261,22 +287,11 @@ export default function UpdatesPage() {
     return counts;
   }, [rawUpdates]);
 
-  const nextEventDate = useMemo(() => {
-    for (const u of rawUpdates) {
-      const parsed = parseAnnouncementContent(u.content);
-      if (
-        (parsed.update_type || "").toLowerCase() === "event" &&
-        parsed.date_time
-      ) {
-        return parsed.date_time;
-      }
-    }
-    return null;
-  }, [rawUpdates]);
-
   const filteredUpdates = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     const list = rawUpdates.filter((u) => {
+      if (savedOnly && !savedIds.includes(u.id)) return false;
+
       const parsed = parseAnnouncementContent(u.content);
       if (q) {
         const hay = (
@@ -292,6 +307,7 @@ export default function UpdatesPage() {
         ).toLowerCase();
         if (!hay.includes(q)) return false;
       }
+
       const type = (parsed.update_type || "Announcement").toLowerCase();
       if (activeCategory === "all") return true;
       if (activeCategory === "announcements") return type === "announcement";
@@ -304,35 +320,7 @@ export default function UpdatesPage() {
       return [...list].sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
     }
     return list;
-  }, [rawUpdates, searchTerm, activeCategory, sortBy]);
-
-  const spotlightItems = useMemo(
-    () => filteredUpdates.slice(0, Math.min(4, filteredUpdates.length)),
-    [filteredUpdates]
-  );
-
-  useEffect(() => {
-    if (spotlightIndex >= spotlightItems.length) {
-      setSpotlightIndex(0);
-    }
-  }, [spotlightItems.length, spotlightIndex]);
-
-  useEffect(() => {
-    if (
-      !isAutoPlaying ||
-      spotlightItems.length <= 1 ||
-      detailUpdate ||
-      showCreateModal
-    ) {
-      return;
-    }
-    const id = setInterval(() => {
-      setSpotlightIndex((p) => (p + 1) % spotlightItems.length);
-    }, 5500);
-    return () => clearInterval(id);
-  }, [isAutoPlaying, spotlightItems.length, detailUpdate, showCreateModal]);
-
-  const activeSpotlight = spotlightItems[spotlightIndex] || null;
+  }, [rawUpdates, searchTerm, activeCategory, sortBy, savedOnly, savedIds]);
 
   const activeDetailUpdate = useMemo(() => {
     if (!detailUpdate) return null;
@@ -473,9 +461,10 @@ export default function UpdatesPage() {
     setShowCreateModal(true);
   };
 
-  const triggerCreateModal = () => {
+  const triggerCreateModal = (presetType = "Announcement") => {
     setEditTarget(null);
     resetFormStates();
+    setCompType(presetType);
     setShowCreateModal(true);
   };
 
@@ -491,12 +480,14 @@ export default function UpdatesPage() {
 
   return (
     <div
-      className="relative -mx-4 px-4 lg:px-7 pt-3 pb-14 min-h-[calc(100vh-1rem)] overflow-x-hidden space-y-6"
+      className="relative -mx-4 px-4 lg:px-7 pt-3.5 pb-14 min-h-[calc(100vh-1rem)] overflow-x-hidden space-y-5"
       style={{
         background:
-          "radial-gradient(70% 42% at 50% 0%, rgba(255, 236, 178, 0.34) 0%, rgba(244, 247, 240, 0.94) 52%, #F4F7F0 100%)",
+          "linear-gradient(180deg, #F6F9F2 0%, #F4F7F0 65%, #F2F6EC 100%)",
       }}
     >
+      <BotanicalStudioBackdrop />
+
       {/* Toast Notifications */}
       {successMessage && (
         <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-2xl border border-emerald-400/30 animate-slide-in">
@@ -511,18 +502,100 @@ export default function UpdatesPage() {
         </div>
       )}
 
-      {/* ─── TOP STUDIO HERO & INTERACTIVE 3D OAK SHELF ─── */}
-      <header className="relative z-20 space-y-4">
-        {/* Top Utility Strip (Desktop inline Mail + Bell capsule) */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/85 backdrop-blur-sm border border-[#D4E2C6] text-[#1D5E29] text-[11px] font-extrabold uppercase tracking-[0.14em] shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-[#248D37] animate-pulse" />
-            Department Noticeboard · {rawUpdates.length}{" "}
-            {rawUpdates.length === 1 ? "Notice" : "Notices"}
+      {/* ─── TOP PILL + ROLE CONTROLS + MAIL/BELL BAR ─── */}
+      <header className="relative z-20 space-y-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 border border-[#DCE5D1] text-[#17241B] text-[10.5px] font-extrabold uppercase tracking-[0.14em] shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-[#2B7A1F]" />
+            Department Noticeboard
           </div>
 
-          <div className="hidden lg:flex items-center gap-2.5">
-            <div className="botanical-action-box p-1 flex items-center gap-1 relative shrink-0">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Coordinator Avatars */}
+            {(isHOD || isUpdateCoordinator) &&
+              coordData?.coordinators &&
+              coordData.coordinators.length > 0 && (
+                <div
+                  ref={coordGroupRef}
+                  className="flex items-center -space-x-1.5 mr-0.5"
+                >
+                  {coordData.coordinators.map((coord) => {
+                    const key = `${coord.kind}-${coord.ref_id}`;
+                    const isSelected = selectedCoordForRemove === key;
+                    return (
+                      <div key={key} className="relative shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedCoordForRemove(isSelected ? null : key)
+                          }
+                          className="block rounded-full ring-2 ring-white overflow-hidden hover:scale-105 active:scale-95 transition-all focus:outline-none shadow-sm cursor-pointer"
+                          title={coord.name}
+                        >
+                          <Avatar
+                            src={coord.profile_picture}
+                            name={coord.name}
+                            size="sm"
+                            className="w-8 h-8 rounded-full"
+                          />
+                        </button>
+                        {isSelected && (
+                          <div className="absolute top-full right-0 mt-2 z-[999] bg-white border border-[#DCE5D1] rounded-xl p-2.5 shadow-xl text-center flex flex-col gap-1 text-[11px] min-w-[116px] whitespace-nowrap animate-fade-in">
+                            <span className="font-bold text-slate-800 px-1 truncate max-w-[140px]">
+                              {coord.name}
+                            </span>
+                            {isHOD ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeCoordMutation.mutate({
+                                    kind: coord.kind,
+                                    refId: coord.ref_id,
+                                  });
+                                  setSelectedCoordForRemove(null);
+                                }}
+                                className="text-red-600 hover:bg-red-50 font-bold py-1 px-2 rounded-lg transition-colors cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            ) : (
+                              <span className="text-slate-400 font-medium px-1">
+                                Coordinator
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+            {isHOD && (
+              <button
+                type="button"
+                onClick={() => setCoordPickerOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#F3F8EE] text-[#17241B] border border-[#D4E2C6] text-xs font-extrabold transition-all shadow-xs active:scale-95 cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5 text-[#2B7A1F]" />
+                <span className="hidden sm:inline">Updates coordinator</span>
+              </button>
+            )}
+
+            {canCompose && (
+              <button
+                type="button"
+                onClick={() => triggerCreateModal("Announcement")}
+                className="botanical-emerald-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold cursor-pointer"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                Create Update
+              </button>
+            )}
+
+            {/* Desktop Inline Mail + Bell Box (hidden < lg where TopBar shows) */}
+            <div className="hidden lg:flex botanical-action-box p-1 items-center gap-1 relative shrink-0">
               {isHOD && (
                 <>
                   <button
@@ -566,542 +639,141 @@ export default function UpdatesPage() {
           </div>
         </div>
 
-        {/* Main Studio Grid: Editorial Heading + Actions (Left) & 3D Studio Objects Shelf (Right) */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-end">
-          <div className="xl:col-span-6 space-y-4 min-w-0">
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-black text-[#15241A] tracking-tight leading-[1.08]">
-                Announcements{" "}
-                <span className="text-[#1F7D31]">&amp; Updates</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-[#536457] font-medium mt-2 max-w-xl leading-relaxed">
-                Explore official notices, upcoming department events, and
-                faculty or student milestones on our interactive 3D studio
-                noticeboard.
-              </p>
-            </div>
+        {/* ─── HERO HEADLINE WITH 3D CLAY MEGAPHONE & HAND-DRAWN GREEN ACCENTS ─── */}
+        <div className="flex items-center gap-3 sm:gap-5 pt-1">
+          <ClayMegaphone3D
+            reducedMotion={Boolean(prefersReducedMotion)}
+            className="w-[74px] h-[74px] sm:w-[92px] sm:h-[92px]"
+          />
 
-            {/* Coordinator Avatars & Role Actions */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              {(isHOD || isUpdateCoordinator) &&
-                coordData?.coordinators &&
-                coordData.coordinators.length > 0 && (
-                  <div
-                    ref={coordGroupRef}
-                    className="flex items-center -space-x-1.5 mr-1"
-                  >
-                    {coordData.coordinators.map((coord) => {
-                      const key = `${coord.kind}-${coord.ref_id}`;
-                      const isSelected = selectedCoordForRemove === key;
-                      return (
-                        <div key={key} className="relative shrink-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSelectedCoordForRemove(isSelected ? null : key)
-                            }
-                            className="block rounded-full ring-2 ring-white overflow-hidden hover:scale-105 active:scale-95 transition-all focus:outline-none shadow-sm cursor-pointer"
-                            title={coord.name}
-                          >
-                            <Avatar
-                              src={coord.profile_picture}
-                              name={coord.name}
-                              size="sm"
-                              className="w-9 h-9 rounded-full"
-                            />
-                          </button>
-                          {isSelected && (
-                            <div className="absolute top-full left-0 sm:right-0 sm:left-auto mt-2 z-[999] bg-white border border-[#DCE5D1] rounded-xl p-2.5 shadow-xl text-center flex flex-col gap-1 text-[11px] min-w-[116px] whitespace-nowrap animate-fade-in">
-                              <span className="font-bold text-slate-800 px-1 truncate max-w-[140px]">
-                                {coord.name}
-                              </span>
-                              {isHOD ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeCoordMutation.mutate({
-                                      kind: coord.kind,
-                                      refId: coord.ref_id,
-                                    });
-                                    setSelectedCoordForRemove(null);
-                                  }}
-                                  className="text-red-600 hover:bg-red-50 font-bold py-1 px-2 rounded-lg transition-colors cursor-pointer"
-                                >
-                                  Remove
-                                </button>
-                              ) : (
-                                <span className="text-slate-400 font-medium px-1">
-                                  Coordinator
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-              {isHOD && (
-                <button
-                  type="button"
-                  onClick={() => setCoordPickerOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#F3F8EE] text-[#17241B] border border-[#D4E2C6] text-xs font-extrabold transition-all shadow-sm active:scale-95 cursor-pointer"
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-[34px] xl:text-[40px] font-black text-[#17241B] tracking-tight leading-[1.08] flex flex-wrap items-baseline gap-x-2.5">
+              <span>Updates &amp;</span>
+              <span className="relative inline-block text-[#2B7A1F]">
+                Announcements
+                {/* Hand-drawn green brush underline */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 260 16"
+                  preserveAspectRatio="none"
+                  className="absolute -bottom-2 left-0 w-full h-3 overflow-visible pointer-events-none"
                 >
-                  <Users className="w-3.5 h-3.5 text-[#1F7D31]" />
-                  Updates coordinator
-                </button>
-              )}
-
-              {canCompose && (
-                <button
-                  type="button"
-                  onClick={triggerCreateModal}
-                  className="botanical-emerald-btn inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-extrabold cursor-pointer"
+                  <path
+                    d="M 4,10 Q 130,2 256,8"
+                    fill="none"
+                    stroke="#58C434"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 42,14 Q 145,9 235,12"
+                    fill="none"
+                    stroke="#8DE569"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    opacity="0.8"
+                  />
+                </svg>
+                {/* 3 Green spark ticks on upper right */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 28 24"
+                  className="hidden sm:block absolute -top-3.5 -right-7 w-6 h-6 text-[#46B42C] pointer-events-none"
                 >
-                  <Plus className="w-4 h-4 stroke-[2.5]" />
-                  Create Update
-                </button>
-              )}
-            </div>
-          </div>
+                  <path
+                    d="M4 16 L8 5 M13 15 L20 7 M16 20 L25 18"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </h1>
 
-          {/* Right: Interactive 3D Sculptures on Honey-Oak Shelf */}
-          <div className="xl:col-span-6">
-            <StudioOakShelf
-              activeCategory={activeCategory}
-              onSelectCategory={(cat) => {
-                setActiveCategory(cat);
-                setSpotlightIndex(0);
-              }}
-              counts={categoryCounts}
-              nextEventDate={nextEventDate}
-              reducedMotion={Boolean(prefersReducedMotion)}
-              variant="desktop"
-            />
+            <p className="text-xs sm:text-sm text-[#4F5E52] font-medium mt-3 max-w-2xl">
+              Official notices, important updates, events and key announcements
+              from the department.
+            </p>
           </div>
         </div>
       </header>
 
-      {/* ─── FLOATING GLASSMORPHIC COMMAND DOCK ─── */}
-      <section
-        aria-label="Filter and view controls"
-        className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#D6E4C8] p-3 sm:p-3.5 shadow-[0_8px_24px_-12px_rgba(20,48,26,0.12)] flex flex-col lg:flex-row lg:items-center justify-between gap-3"
-      >
-        {/* Category Filter Tabs */}
-        <div
-          className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0"
-          role="tablist"
-          aria-label="Filter updates by category"
-        >
-          {UPDATE_CATEGORIES.map((cat) => {
-            const Icon = cat.icon;
-            const isActive = activeCategory === cat.key;
-            const count = categoryCounts[cat.key] ?? 0;
-            return (
-              <button
-                key={cat.key}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  setActiveCategory(cat.key);
-                  setSpotlightIndex(0);
-                }}
-                className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
-                  isActive
-                    ? "text-white"
-                    : "bg-[#F4F7F0] hover:bg-[#E7F0DF] text-[#354639]"
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="updates-cat-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-[#17241B] shadow-sm"
-                  />
-                )}
-                <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
-                <span className="relative z-10">{cat.label}</span>
-                <span
-                  className={`relative z-10 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-white text-[#526557]"
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
+      {/* ─── MAIN 3-COLUMN NOTICEBOARD COMPOSITION ─── */}
+      <main className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start pt-1">
+        {/* Compact Signpost Bar for Tablet (< lg) */}
+        <div className="lg:hidden">
+          <WoodenFingerpost
+            activeCategory={activeCategory}
+            onSelectCategory={setActiveCategory}
+            counts={categoryCounts}
+            reducedMotion={Boolean(prefersReducedMotion)}
+            variant="compact"
+          />
         </div>
 
-        {/* Search + Sort + View Mode Switcher */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
-          {/* Search Input */}
-          <div className="relative flex-1 sm:w-[235px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              placeholder="Search titles, tags, venues... ( / )"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              aria-label="Search updates"
-              className="w-full pl-8 pr-7 py-2 text-xs font-medium rounded-xl border border-[#DCE5D1] bg-[#FAFDF7] text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm("")}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+        {/* Left Column: Full 3D Interactive Wooden Fingerpost (lg+) */}
+        <div className="hidden lg:block lg:col-span-4 xl:col-span-3 2xl:col-span-2">
+          <WoodenFingerpost
+            activeCategory={activeCategory}
+            onSelectCategory={setActiveCategory}
+            counts={categoryCounts}
+            reducedMotion={Boolean(prefersReducedMotion)}
+            variant="desktop"
+          />
+        </div>
 
-          {/* Sort Pill */}
-          <button
-            type="button"
-            onClick={() =>
+        {/* Center Column: Golden Oak & Torn-Edge Parchment Board */}
+        <div className="lg:col-span-8 xl:col-span-6 2xl:col-span-7 min-w-0">
+          <ParchmentNoticeboard
+            updates={filteredUpdates}
+            activeCategory={activeCategory}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            sortBy={sortBy}
+            onToggleSort={() =>
               setSortBy((s) => (s === "latest" ? "popular" : "latest"))
             }
-            title="Toggle sort order"
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors shrink-0 cursor-pointer ${
-              sortBy === "popular"
-                ? "bg-rose-50 border-rose-200 text-rose-700"
-                : "bg-[#FAFDF7] border-[#DCE5D1] text-[#354639] hover:bg-[#F0F6EA]"
-            }`}
-          >
-            {sortBy === "popular" ? (
-              <>
-                <Flame className="w-3.5 h-3.5 text-rose-500" />
-                Most Liked
-              </>
-            ) : (
-              <>
-                <Clock className="w-3.5 h-3.5 text-emerald-700" />
-                Latest
-              </>
-            )}
-          </button>
-
-          {/* 3-Way View Mode Toggle */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-[#F4F7F0] border border-[#DCE5D1] shrink-0">
-            <button
-              type="button"
-              onClick={() => setViewMode("magazine")}
-              aria-label="Pinboard grid view"
-              title="Pinboard Grid"
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === "magazine"
-                  ? "bg-white text-[#17241B] shadow-sm"
-                  : "text-[#637466] hover:text-[#17241B]"
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Pinboard</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("deck3d")}
-              aria-label="3D Deck view"
-              title="3D Spatial Deck"
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === "deck3d"
-                  ? "bg-white text-[#17241B] shadow-sm"
-                  : "text-[#637466] hover:text-[#17241B]"
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">3D Deck</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("timeline")}
-              aria-label="Timeline list view"
-              title="Timeline View"
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === "timeline"
-                  ? "bg-white text-[#17241B] shadow-sm"
-                  : "text-[#637466] hover:text-[#17241B]"
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Timeline</span>
-            </button>
-          </div>
+            savedOnly={savedOnly}
+            onToggleSavedOnly={() => setSavedOnly((v) => !v)}
+            savedIds={savedIds}
+            onToggleSaveId={toggleSaveId}
+            isLoading={isLoading}
+            isError={isError}
+            onRetry={() => refetch()}
+            onClearFilters={() => {
+              setSearchTerm("");
+              setActiveCategory("all");
+              setSavedOnly(false);
+            }}
+            canCompose={canCompose}
+            onOpenCreate={() => triggerCreateModal("Announcement")}
+            onLike={(id) => likeMutation.mutate(id)}
+            onOpenDetail={(u) => setDetailUpdate(u)}
+            onOpenLightbox={(urls, idx) => {
+              setLightboxImages(urls);
+              setLightboxIndex(idx);
+            }}
+            canEditUpdate={canEditUpdate}
+            canDeleteUpdate={canDeleteUpdate}
+            openKebabId={openKebabId}
+            setOpenKebabId={setOpenKebabId}
+            onEdit={openEditModal}
+            onDelete={(id) => setDeleteTarget(id)}
+            reducedMotion={Boolean(prefersReducedMotion)}
+          />
         </div>
-      </section>
 
-      {/* ─── MAIN CONTENT STATES ─── */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {[0, 1, 2, 3, 4, 5].map((n) => (
-            <div
-              key={n}
-              className="h-60 rounded-[22px] bg-white/85 border border-[#E2EBD9] p-5 animate-pulse flex flex-col justify-between"
-            >
-              <div className="space-y-3">
-                <div className="h-5 w-28 rounded-full bg-slate-200/70" />
-                <div className="h-6 w-3/4 rounded-lg bg-slate-200/80" />
-                <div className="h-4 w-full rounded bg-slate-100" />
-                <div className="h-4 w-5/6 rounded bg-slate-100" />
-              </div>
-              <div className="h-8 w-24 rounded-full bg-slate-100" />
-            </div>
-          ))}
+        {/* Right Column: Pinned "What's Coming Up?" Sticky Note */}
+        <div className="lg:col-span-12 xl:col-span-3 2xl:col-span-3">
+          <WhatsComingUpNote
+            updates={rawUpdates}
+            onSelectUpdate={(u) => setDetailUpdate(u)}
+            onOpenCalendar={() => setShowCalendarModal(true)}
+            canCompose={canCompose}
+            onOpenCreateEvent={() => triggerCreateModal("Event")}
+          />
         </div>
-      ) : isError ? (
-        <div className="bg-white rounded-3xl border border-rose-200 p-10 text-center shadow-sm">
-          <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
-          <h3 className="text-base font-black text-gray-900">
-            Could not load announcements
-          </h3>
-          <p className="text-xs text-gray-500 mt-1 mb-4">
-            There was a problem connecting to the department server.
-          </p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-[#233729] transition-colors cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Retry
-          </button>
-        </div>
-      ) : filteredUpdates.length === 0 ? (
-        <div className="bg-white/95 rounded-3xl border border-[#DCE5D1] py-16 px-6 text-center shadow-sm">
-          <div className="w-14 h-14 rounded-2xl bg-[#F4F7F0] border border-[#DCE5D1] flex items-center justify-center mx-auto mb-4">
-            <Megaphone className="w-7 h-7 text-[#6A836E]" />
-          </div>
-          <h3 className="text-base font-black text-[#17241B]">
-            No updates match your filter
-          </h3>
-          <p className="text-xs text-[#637466] mt-1 max-w-sm mx-auto">
-            {searchTerm || activeCategory !== "all"
-              ? "Try clearing your search or switching to another 3D studio category."
-              : "Department announcements, events, and achievements will appear here."}
-          </p>
-          <div className="mt-5 flex items-center justify-center gap-2.5 flex-wrap">
-            {(searchTerm || activeCategory !== "all") && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  setActiveCategory("all");
-                }}
-                className="px-4 py-2 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-[#24382A] transition-colors cursor-pointer"
-              >
-                Show All Updates
-              </button>
-            )}
-            {canCompose && (
-              <button
-                type="button"
-                onClick={triggerCreateModal}
-                className="botanical-emerald-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Post Update
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {/* Featured 3D Tilting Spotlight Showcase (shown in Pinboard mode when not searching) */}
-          {viewMode === "magazine" && activeSpotlight && !searchTerm.trim() && (
-            <SpotlightShowcase3D
-              update={activeSpotlight}
-              total={spotlightItems.length}
-              index={spotlightIndex}
-              isAutoPlaying={isAutoPlaying}
-              onToggleAutoPlay={() => setIsAutoPlaying((v) => !v)}
-              onPrev={() =>
-                setSpotlightIndex(
-                  (p) => (p - 1 + spotlightItems.length) % spotlightItems.length
-                )
-              }
-              onNext={() =>
-                setSpotlightIndex((p) => (p + 1) % spotlightItems.length)
-              }
-              onSelectIdx={setSpotlightIndex}
-              onOpenDetail={() => setDetailUpdate(activeSpotlight)}
-              onOpenLightbox={(urls, idx) => {
-                setLightboxImages(urls);
-                setLightboxIndex(idx);
-              }}
-              onLike={() => likeMutation.mutate(activeSpotlight.id)}
-              prefersReducedMotion={Boolean(prefersReducedMotion)}
-            />
-          )}
-
-          {/* Active View Body */}
-          {viewMode === "deck3d" ? (
-            <Deck3DView
-              updates={filteredUpdates}
-              onOpenDetail={(u) => setDetailUpdate(u)}
-              onOpenLightbox={(urls, idx) => {
-                setLightboxImages(urls);
-                setLightboxIndex(idx);
-              }}
-              onLike={(id) => likeMutation.mutate(id)}
-              prefersReducedMotion={Boolean(prefersReducedMotion)}
-            />
-          ) : viewMode === "magazine" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {filteredUpdates.map((update) => (
-                <UpdateBentoCard
-                  key={update.id}
-                  update={update}
-                  canEdit={canEditUpdate(update)}
-                  canDelete={canDeleteUpdate(update)}
-                  openKebab={openKebabId === update.id}
-                  onToggleKebab={() =>
-                    setOpenKebabId(openKebabId === update.id ? null : update.id)
-                  }
-                  onCloseKebab={() => setOpenKebabId(null)}
-                  onEdit={() => {
-                    openEditModal(update);
-                    setOpenKebabId(null);
-                  }}
-                  onDelete={() => {
-                    setDeleteTarget(update.id);
-                    setOpenKebabId(null);
-                  }}
-                  onOpenDetail={() => setDetailUpdate(update)}
-                  onOpenLightbox={(urls, idx) => {
-                    setLightboxImages(urls);
-                    setLightboxIndex(idx);
-                  }}
-                  onLike={() => likeMutation.mutate(update.id)}
-                />
-              ))}
-            </div>
-          ) : (
-            /* Chronological Studio Timeline View */
-            <div className="relative pl-5 sm:pl-9 space-y-5 before:content-[''] before:absolute before:left-[12px] sm:before:left-[20px] before:top-4 before:bottom-4 before:w-[2px] before:bg-[#CFE0C2]">
-              {filteredUpdates.map((update) => {
-                const parsed = parseAnnouncementContent(update.content);
-                const meta = getCategoryMeta(parsed.update_type);
-                const urls = extractAttachmentUrls(update);
-                return (
-                  <div key={update.id} className="relative pl-4 sm:pl-6">
-                    {/* Glowing Timeline Node */}
-                    <span
-                      className={`absolute -left-[9px] sm:-left-[13px] top-6 w-4 h-4 rounded-full ring-4 ring-[#F4F7F0] shadow-sm ${meta.dotClass}`}
-                    />
-                    <article className="bg-white rounded-[22px] border border-[#DCE5D1] hover:border-[#A9CD99] p-5 sm:p-6 shadow-[0_8px_24px_-12px_rgba(20,48,26,0.12)] transition-all">
-                      <div className="flex items-start justify-between gap-3 mb-2.5">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${meta.badgeClass}`}
-                          >
-                            <meta.icon className="w-3 h-3" />
-                            {parsed.update_type}
-                          </span>
-                          <span className="text-xs font-semibold text-gray-500">
-                            {parsed.department}
-                          </span>
-                          <span className="text-[11px] text-gray-400">
-                            · {formatTime(update.created_at)}
-                            {update.is_edited ? " · Edited" : ""}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {canEditUpdate(update) && (
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(update)}
-                              aria-label="Edit announcement"
-                              className="p-1.5 rounded-lg text-gray-400 hover:text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {canDeleteUpdate(update) && (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(update.id)}
-                              aria-label="Delete announcement"
-                              className="p-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <h3
-                        onClick={() => setDetailUpdate(update)}
-                        className="text-lg font-black text-[#17241B] hover:text-[#1F7D31] cursor-pointer transition-colors"
-                      >
-                        {parsed.title || parsed.update_type || "Department Update"}
-                      </h3>
-
-                      {parsed.description && (
-                        <p className="text-sm text-gray-600 leading-relaxed mt-1.5 whitespace-pre-line">
-                          {parsed.description}
-                        </p>
-                      )}
-
-                      {urls.length > 0 && (
-                        <div className="mt-3">
-                          <CardMediaRenderer
-                            urls={urls}
-                            onOpenLightbox={(uList, idx) => {
-                              setLightboxImages(uList);
-                              setLightboxIndex(idx);
-                            }}
-                          />
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 mt-3.5 border-t border-gray-100">
-                        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-gray-500">
-                          {parsed.date_time && (
-                            <span className="inline-flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5 text-emerald-700" />
-                              {formatEventDate(parsed.date_time)}
-                            </span>
-                          )}
-                          {parsed.location && (
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin className="w-3.5 h-3.5 text-amber-600" />
-                              {parsed.location}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <LikeButton
-                            liked={update.liked}
-                            count={update.like_count}
-                            onClick={() => likeMutation.mutate(update.id)}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setDetailUpdate(update)}
-                            className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#F4F7F0] hover:bg-[#E5F0DB] text-[#17241B] text-xs font-bold transition-colors cursor-pointer"
-                          >
-                            Open Notice
-                            <ArrowUpRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+      </main>
 
       {/* Full Announcement Detail Modal */}
       <AnnouncementDetailModal
@@ -1118,6 +790,14 @@ export default function UpdatesPage() {
         canDelete={
           activeDetailUpdate ? canDeleteUpdate(activeDetailUpdate) : false
         }
+      />
+
+      {/* Full Events Calendar Modal */}
+      <EventsCalendarModal
+        open={showCalendarModal}
+        onClose={() => setShowCalendarModal(false)}
+        updates={rawUpdates}
+        onSelectUpdate={(u) => setDetailUpdate(u)}
       />
 
       {/* Compose / Edit Modal */}
