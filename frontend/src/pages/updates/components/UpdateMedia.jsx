@@ -6,7 +6,7 @@ import {
   ChevronRight,
   Download,
 } from "lucide-react";
-import { getFileType } from "./hiveTvUtils";
+import { getFileType } from "./updateHelpers";
 
 export function ImageGallery({ urls, onOpenLightbox }) {
   const containerRef = useRef(null);

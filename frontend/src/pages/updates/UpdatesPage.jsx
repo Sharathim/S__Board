@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   listUpdates,
   createUpdate,
@@ -24,30 +25,49 @@ import {
   AlertCircle,
   CheckCircle2,
   Users,
+  Calendar,
+  MapPin,
+  Clock,
+  Heart,
+  Edit2,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Paperclip,
+  FileText,
+  Sparkles,
+  LayoutGrid,
+  List,
+  ArrowUpRight,
+  Megaphone,
+  RefreshCw,
+  Flame,
 } from "lucide-react";
 import {
-  TV_CHANNELS,
+  UPDATE_CATEGORIES,
+  getCategoryMeta,
   parseAnnouncementContent,
-} from "./components/hiveTvUtils";
-import { HiveTvSceneBackdrop } from "./components/HiveTvSceneBackdrop";
-import HiveTvUnit from "./components/HiveTvUnit";
-import HiveTvRemote from "./components/HiveTvRemote";
-import MobileHiveTvStage from "./components/MobileHiveTvStage";
+  extractAttachmentUrls,
+  getFileType,
+  formatTime,
+  formatShortDate,
+  formatEventDate,
+} from "./components/updateHelpers";
+import { CardMediaRenderer, LikeButton } from "./components/UpdateMedia";
 import AnnouncementDetailModal from "./components/AnnouncementDetailModal";
 
 export default function UpdatesPage() {
   const { user } = useAuth();
   const isHOD = user?.role === "HOD";
   const queryClient = useQueryClient();
+  const prefersReducedMotion = useReducedMotion();
 
-  // Hive TV & Filter States
-  const [activeFilterTab, setActiveFilterTab] = useState("all");
+  // Interactive Filters, View & Spotlight States
+  const [activeCategory, setActiveCategory] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [slideDirection, setSlideDirection] = useState(1);
-  const [channelFlashKey, setChannelFlashKey] = useState(0);
-  const [isPoweredOn, setIsPoweredOn] = useState(true);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
+  const [sortBy, setSortBy] = useState("latest"); // "latest" | "popular"
+  const [viewMode, setViewMode] = useState("magazine"); // "magazine" | "timeline"
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
 
   // Modals & Popovers
   const [detailUpdate, setDetailUpdate] = useState(null);
@@ -56,13 +76,13 @@ export default function UpdatesPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [coordPickerOpen, setCoordPickerOpen] = useState(false);
   const [selectedCoordForRemove, setSelectedCoordForRemove] = useState(null);
-  const [showViewCoordsModal, setShowViewCoordsModal] = useState(false);
+  const [openKebabId, setOpenKebabId] = useState(null);
 
   // Lightbox
   const [lightboxImages, setLightboxImages] = useState([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
-  // Compose form states
+  // Compose Form States
   const [compType, setCompType] = useState("Announcement");
   const [compTitle, setCompTitle] = useState("");
   const [compContent, setCompContent] = useState("");
@@ -77,9 +97,7 @@ export default function UpdatesPage() {
   // Toast States
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-
   const fileInputRef = useRef(null);
-  const tvStageRef = useRef(null);
 
   const showSuccess = useCallback((msg) => {
     setSuccessMessage(msg);
@@ -97,13 +115,8 @@ export default function UpdatesPage() {
     queryFn: () => listCoordinators().then((r) => r.data),
   });
 
-  const {
-    data,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ["updates", "tv-feed"],
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["updates", "hub-feed"],
     queryFn: () => listUpdates({ page: 1, per_page: 50 }).then((r) => r.data),
   });
 
@@ -153,7 +166,7 @@ export default function UpdatesPage() {
       queryClient.invalidateQueries({ queryKey: ["updates"] });
       setShowCreateModal(false);
       resetFormStates();
-      setCurrentIndex(0);
+      setSpotlightIndex(0);
       showSuccess("Announcement published successfully!");
     },
     onError: (err) =>
@@ -190,182 +203,84 @@ export default function UpdatesPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["updates"] }),
   });
 
-  // ── Filtering & Search ──
+  // ── Computed Feeds & Live Counts ──
   const rawUpdates = data?.updates || [];
 
-  const finalUpdates = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
-    return rawUpdates.filter((u) => {
+  const categoryCounts = useMemo(() => {
+    const counts = { all: rawUpdates.length, announcements: 0, events: 0, achievements: 0 };
+    rawUpdates.forEach((u) => {
+      const type = (parseAnnouncementContent(u.content).update_type || "Announcement").toLowerCase();
+      if (type === "event") counts.events += 1;
+      else if (type === "achievement") counts.achievements += 1;
+      else counts.announcements += 1;
+    });
+    return counts;
+  }, [rawUpdates]);
+
+  const filteredUpdates = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    const list = rawUpdates.filter((u) => {
       const parsed = parseAnnouncementContent(u.content);
-      if (query) {
-        const haystack = (
+      if (q) {
+        const hay = (
           parsed.title +
           " " +
           parsed.description +
           " " +
           parsed.department +
           " " +
+          (parsed.location || "") +
+          " " +
           (parsed.tags ? parsed.tags.join(" ") : "")
         ).toLowerCase();
-        if (!haystack.includes(query)) return false;
+        if (!hay.includes(q)) return false;
       }
-
       const type = (parsed.update_type || "Announcement").toLowerCase();
-      if (activeFilterTab === "all") return true;
-      if (activeFilterTab === "announcements") return type === "announcement";
-      if (activeFilterTab === "events") return type === "event";
-      if (activeFilterTab === "achievements") return type === "achievement";
+      if (activeCategory === "all") return true;
+      if (activeCategory === "announcements") return type === "announcement";
+      if (activeCategory === "events") return type === "event";
+      if (activeCategory === "achievements") return type === "achievement";
       return true;
     });
-  }, [rawUpdates, searchTerm, activeFilterTab]);
 
-  // Keep detail modal synced with latest like_count / content after refetch
+    if (sortBy === "popular") {
+      return [...list].sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
+    }
+    return list;
+  }, [rawUpdates, searchTerm, activeCategory, sortBy]);
+
+  const spotlightItems = useMemo(
+    () => filteredUpdates.slice(0, Math.min(4, filteredUpdates.length)),
+    [filteredUpdates]
+  );
+
+  useEffect(() => {
+    if (spotlightIndex >= spotlightItems.length) {
+      setSpotlightIndex(0);
+    }
+  }, [spotlightItems.length, spotlightIndex]);
+
+  const activeSpotlight = spotlightItems[spotlightIndex] || null;
+  const gridUpdates = useMemo(() => {
+    if (viewMode !== "magazine" || searchTerm.trim() || filteredUpdates.length <= 1) {
+      return filteredUpdates;
+    }
+    return filteredUpdates;
+  }, [viewMode, searchTerm, filteredUpdates]);
+
   const activeDetailUpdate = useMemo(() => {
     if (!detailUpdate) return null;
     return rawUpdates.find((u) => u.id === detailUpdate.id) || detailUpdate;
   }, [detailUpdate, rawUpdates]);
 
-  // Keep slide index within bounds when channel or search changes
-  useEffect(() => {
-    if (finalUpdates.length === 0) {
-      setCurrentIndex(0);
-    } else if (currentIndex >= finalUpdates.length) {
-      setCurrentIndex(0);
-    }
-  }, [finalUpdates.length, currentIndex]);
-
-  // ── TV & Remote Actions ──
-  const handleSelectChannel = useCallback((channelKey) => {
-    setActiveFilterTab(channelKey);
-    setCurrentIndex(0);
-    setSlideDirection(1);
-    setChannelFlashKey((k) => k + 1);
-    setIsPoweredOn(true);
-  }, []);
-
-  const handlePrevSlide = useCallback(() => {
-    if (!isPoweredOn) {
-      setIsPoweredOn(true);
-      return;
-    }
-    if (finalUpdates.length <= 1) return;
-    setSlideDirection(-1);
-    setChannelFlashKey((k) => k + 1);
-    setCurrentIndex(
-      (prev) => (prev - 1 + finalUpdates.length) % finalUpdates.length
-    );
-  }, [finalUpdates.length, isPoweredOn]);
-
-  const handleNextSlide = useCallback(() => {
-    if (!isPoweredOn) {
-      setIsPoweredOn(true);
-      return;
-    }
-    if (finalUpdates.length <= 1) return;
-    setSlideDirection(1);
-    setChannelFlashKey((k) => k + 1);
-    setCurrentIndex((prev) => (prev + 1) % finalUpdates.length);
-  }, [finalUpdates.length, isPoweredOn]);
-
-  const handlePrevChannel = useCallback(() => {
-    const idx = TV_CHANNELS.findIndex((c) => c.key === activeFilterTab);
-    const prevIdx =
-      (idx === -1 ? 0 : idx - 1 + TV_CHANNELS.length) % TV_CHANNELS.length;
-    handleSelectChannel(TV_CHANNELS[prevIdx].key);
-  }, [activeFilterTab, handleSelectChannel]);
-
-  const handleNextChannel = useCallback(() => {
-    const idx = TV_CHANNELS.findIndex((c) => c.key === activeFilterTab);
-    const nextIdx = (idx === -1 ? 0 : idx + 1) % TV_CHANNELS.length;
-    handleSelectChannel(TV_CHANNELS[nextIdx].key);
-  }, [activeFilterTab, handleSelectChannel]);
-
-  const handleRemoteOk = useCallback(() => {
-    if (!isPoweredOn) {
-      setIsPoweredOn(true);
-      return;
-    }
-    const target = finalUpdates[currentIndex];
-    if (target) setDetailUpdate(target);
-  }, [isPoweredOn, finalUpdates, currentIndex]);
-
-  // Optional auto-play cycle
-  useEffect(() => {
-    if (
-      !isAutoPlaying ||
-      !isPoweredOn ||
-      finalUpdates.length <= 1 ||
-      detailUpdate ||
-      showCreateModal
-    ) {
-      return;
-    }
-    const timer = setInterval(() => {
-      setSlideDirection(1);
-      setCurrentIndex((prev) => (prev + 1) % finalUpdates.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [isAutoPlaying, isPoweredOn, finalUpdates.length, detailUpdate, showCreateModal]);
-
-  // Keyboard navigation when TV stage has focus or no input/modal is open
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (
-        showCreateModal ||
-        detailUpdate ||
-        coordPickerOpen ||
-        deleteTarget ||
-        lightboxImages.length > 0
-      ) {
-        return;
-      }
-      const tag = document.activeElement?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-
-      if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        handlePrevSlide();
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        handleNextSlide();
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        handlePrevChannel();
-      } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        handleNextChannel();
-      } else if (e.key === "Enter" && tvStageRef.current?.contains(document.activeElement)) {
-        e.preventDefault();
-        handleRemoteOk();
-      } else if (e.key.toLowerCase() === "p") {
-        setIsPoweredOn((v) => !v);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    showCreateModal,
-    detailUpdate,
-    coordPickerOpen,
-    deleteTarget,
-    lightboxImages.length,
-    handlePrevSlide,
-    handleNextSlide,
-    handlePrevChannel,
-    handleNextChannel,
-    handleRemoteOk,
-  ]);
-
-  // Lightbox keyboard navigation
+  // Lightbox Keyboard Nav
   useEffect(() => {
     if (lightboxImages.length === 0) return;
     const handleKeyDown = (e) => {
       if (e.key === "ArrowRight") {
-        setLightboxIndex((prev) => (prev + 1) % lightboxImages.length);
+        setLightboxIndex((p) => (p + 1) % lightboxImages.length);
       } else if (e.key === "ArrowLeft") {
-        setLightboxIndex(
-          (prev) => (prev - 1 + lightboxImages.length) % lightboxImages.length
-        );
+        setLightboxIndex((p) => (p - 1 + lightboxImages.length) % lightboxImages.length);
       } else if (e.key === "Escape") {
         setLightboxImages([]);
       }
@@ -374,16 +289,14 @@ export default function UpdatesPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [lightboxImages]);
 
-  // ── Compose / Edit Handlers ──
+  // ── Form Handlers ──
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
     if (files.length === 0) return;
-
     if (selectedFiles.length + files.length > 10) {
       showError("Maximum 10 files allowed.");
       return;
     }
-
     const newFiles = [];
     files.forEach((file) => {
       if (file.size > 5 * 1024 * 1024) {
@@ -391,14 +304,10 @@ export default function UpdatesPage() {
         return;
       }
       newFiles.push(file);
-
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setFilePreviews((prev) => [...prev, reader.result]);
-      };
+      reader.onloadend = () => setFilePreviews((prev) => [...prev, reader.result]);
       reader.readAsDataURL(file);
     });
-
     setSelectedFiles((prev) => [...prev, ...newFiles]);
   };
 
@@ -411,9 +320,7 @@ export default function UpdatesPage() {
   const handlePublish = () => {
     if (!compContent.trim() && !compTitle.trim()) return;
     const combinedDateTime =
-      compDate && compTime
-        ? `${compDate}T${compTime}`
-        : compDate || compTime || "";
+      compDate && compTime ? `${compDate}T${compTime}` : compDate || compTime || "";
 
     const postContent = JSON.stringify({
       department: "PG Department of Computer Science",
@@ -429,19 +336,14 @@ export default function UpdatesPage() {
 
     const formData = new FormData();
     formData.append("content", postContent);
-    selectedFiles.forEach((file) => {
-      formData.append("attachment", file);
-    });
-
+    selectedFiles.forEach((file) => formData.append("attachment", file));
     createMutation.mutate(formData);
   };
 
   const handleSaveEdit = () => {
     if (!compContent.trim() && !compTitle.trim()) return;
     const combinedDateTime =
-      compDate && compTime
-        ? `${compDate}T${compTime}`
-        : compDate || compTime || "";
+      compDate && compTime ? `${compDate}T${compTime}` : compDate || compTime || "";
 
     const postContent = JSON.stringify({
       department: "PG Department of Computer Science",
@@ -469,7 +371,6 @@ export default function UpdatesPage() {
     setCompType(parsed.update_type || "Announcement");
     setCompTitle(parsed.title || "");
     setCompContent(parsed.description || "");
-
     const dt = parsed.date_time || "";
     if (dt.includes("T")) {
       const [dPart, tPart] = dt.split("T");
@@ -496,260 +397,489 @@ export default function UpdatesPage() {
     Boolean(isHOD || (isUpdateCoordinator && u?.posted_by === user?.id));
 
   return (
-    <div className="animate-fade-in w-full">
+    <div className="animate-fade-in pb-12 w-full space-y-6">
       {/* Toast Notifications */}
       {successMessage && (
-        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-2xl shadow-emerald-500/30 border border-emerald-400/20 animate-slide-in">
+        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-2xl border border-emerald-400/20 animate-slide-in">
           <CheckCircle2 className="w-5 h-5 shrink-0" />
           <p className="text-sm font-bold">{successMessage}</p>
         </div>
       )}
       {errorMessage && (
-        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-red-500 to-rose-500 text-white shadow-2xl shadow-red-500/30 border border-red-400/20 animate-slide-in">
+        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-red-500 to-rose-500 text-white shadow-2xl border border-red-400/20 animate-slide-in">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <p className="text-sm font-bold">{errorMessage}</p>
         </div>
       )}
 
-      {/* ─── MOBILE HIVE TV VIEW (< md responsive viewport) ─── */}
-      <div className="md:hidden">
-        <MobileHiveTvStage
-          updates={finalUpdates}
-          currentIndex={currentIndex}
-          activeChannel={activeFilterTab}
-          isPoweredOn={isPoweredOn}
-          channelFlashKey={channelFlashKey}
-          slideDirection={slideDirection}
-          isLoading={isLoading}
-          isError={isError}
-          searchTerm={searchTerm}
-          onSearchChange={(val) => {
-            setSearchTerm(val);
-            setCurrentIndex(0);
-          }}
-          isHOD={isHOD}
-          isUpdateCoordinator={isUpdateCoordinator}
-          onOpenCoordinators={() => setCoordPickerOpen(true)}
-          onOpenCreate={triggerCreateModal}
-          onRetry={() => refetch()}
-          onSelectChannel={handleSelectChannel}
-          onPrevSlide={handlePrevSlide}
-          onNextSlide={handleNextSlide}
-          onPrevChannel={handlePrevChannel}
-          onNextChannel={handleNextChannel}
-          onSelectSlide={(idx) => {
-            setSlideDirection(idx >= currentIndex ? 1 : -1);
-            setCurrentIndex(idx);
-          }}
-          onOpenDetail={(u) => (u ? setDetailUpdate(u) : handleRemoteOk())}
-          onTogglePower={() => setIsPoweredOn((v) => !v)}
-          onLike={(id) => likeMutation.mutate(id)}
-          onEdit={openEditModal}
-          onDelete={(id) => setDeleteTarget(id)}
-          canEditUpdate={canEditUpdate}
-          canDeleteUpdate={canDeleteUpdate}
-        />
-      </div>
+      {/* ─── TOP HEADER & ROLE ACTIONS ─── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E9F3DF] border border-[#CFE2BD] text-[#1D5E29] text-[11px] font-extrabold uppercase tracking-wider mb-2">
+            <Sparkles className="w-3.5 h-3.5" />
+            Department Noticeboard
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#17241B] tracking-tight leading-tight">
+            Announcements & Updates
+          </h1>
+          <p className="text-xs sm:text-sm text-[#58665B] font-medium mt-1 max-w-2xl">
+            Stay up to date with official notices, upcoming department events, and student or faculty milestones.
+          </p>
+        </div>
 
-      {/* ─── MAIN HIVE TV SCENIC STAGE (Desktop / Tablet md+) ─── */}
-      <section
-        ref={tvStageRef}
-        tabIndex={-1}
-        aria-label="Hive TV Department Broadcasts"
-        className="hidden md:flex md:flex-col relative min-h-[calc(100vh-6.75rem)] focus:outline-none"
-      >
-        {/* Full-Width Seamless Botanical Alabaster + Honey-Oak Tabletop */}
-        <HiveTvSceneBackdrop />
-
-        {/* Stage Foreground Content */}
-        <div className="relative z-10 flex-1 pt-1 pb-0 flex flex-col justify-between">
-          {/* ── TOP HEADER & CONTROLS ── */}
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-            {/* Dark Bold Updates Heading + Subtitle */}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-[28px] lg:text-[34px] font-black text-[#172119] tracking-tight leading-none">
-                  Updates
-                </h1>
-                {/* 3-ray crisp emerald spark marks */}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 28 24"
-                  className="w-6 h-5 -mt-3 text-[#1FA338]"
-                >
-                  <path
-                    d="M4 14 L8 6 M13 13 L19 7 M16 19 L24 17"
-                    stroke="currentColor"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-              <p className="text-xs sm:text-[13px] text-[#4E5A50] font-medium mt-1.5 max-w-xl">
-                Stay informed about the latest announcements, events and achievements from the department.
-              </p>
-            </div>
-
-            {/* Right: Search Pill + Role-Based Management Controls */}
-            <div className="flex flex-wrap items-center gap-2.5 md:justify-end shrink-0 pt-1">
-              <div className="relative w-full sm:w-[235px]">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                <input
-                  type="text"
-                  placeholder="Search updates..."
-                  value={searchTerm}
-                  onChange={(e) => {
-                    setSearchTerm(e.target.value);
-                    setCurrentIndex(0);
-                  }}
-                  aria-label="Search updates"
-                  className="w-full pl-9 pr-8 py-2 text-xs font-medium rounded-full border border-[#DCE5D1] bg-white text-gray-900 placeholder-gray-500 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-                />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchTerm("")}
-                    aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {(isHOD || isUpdateCoordinator) &&
-                coordData?.coordinators &&
-                coordData.coordinators.length > 0 && (
-                  <div className="flex items-center -space-x-1.5">
-                    {coordData.coordinators.map((coord) => {
-                      const isSelected =
-                        selectedCoordForRemove === `${coord.kind}-${coord.ref_id}`;
-                      return (
-                        <div
-                          key={`${coord.kind}-${coord.ref_id}`}
-                          className="relative shrink-0"
-                        >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSelectedCoordForRemove(
-                                isSelected ? null : `${coord.kind}-${coord.ref_id}`
-                              )
-                            }
-                            className="block rounded-full ring-2 ring-white overflow-hidden hover:scale-105 active:scale-95 transition-all focus:outline-none shadow-sm"
-                            title={coord.name}
-                          >
-                            <Avatar
-                              src={coord.profile_picture}
-                              name={coord.name}
-                              size="sm"
-                              className="w-8 h-8 rounded-full"
-                            />
-                          </button>
-                          {isSelected && (
-                            <div className="absolute top-full right-0 mt-2 z-[999] bg-white border border-slate-200 rounded-xl p-2 shadow-xl text-center flex flex-col gap-1 text-[11px] min-w-[90px] whitespace-nowrap">
-                              <span className="font-bold text-slate-800 px-1 truncate max-w-[110px]">
-                                {coord.name}
-                              </span>
-                              {isHOD ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeCoordMutation.mutate({
-                                      kind: coord.kind,
-                                      refId: coord.ref_id,
-                                    });
-                                    setSelectedCoordForRemove(null);
-                                  }}
-                                  className="text-red-600 hover:text-red-700 hover:bg-red-50 font-bold py-1 px-2 rounded-lg transition-colors text-center cursor-pointer"
-                                >
-                                  Remove
-                                </button>
-                              ) : (
-                                <span className="text-slate-400 font-medium px-1">
-                                  Coordinator
-                                </span>
-                              )}
-                            </div>
+        {/* Right: Coordinator Avatars + HOD Assign + Coordinator Compose */}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {(isHOD || isUpdateCoordinator) &&
+            coordData?.coordinators &&
+            coordData.coordinators.length > 0 && (
+              <div className="flex items-center -space-x-1.5 mr-1">
+                {coordData.coordinators.map((coord) => {
+                  const isSelected =
+                    selectedCoordForRemove === `${coord.kind}-${coord.ref_id}`;
+                  return (
+                    <div
+                      key={`${coord.kind}-${coord.ref_id}`}
+                      className="relative shrink-0"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedCoordForRemove(
+                            isSelected ? null : `${coord.kind}-${coord.ref_id}`
+                          )
+                        }
+                        className="block rounded-full ring-2 ring-white overflow-hidden hover:scale-105 active:scale-95 transition-all focus:outline-none shadow-sm"
+                        title={coord.name}
+                      >
+                        <Avatar
+                          src={coord.profile_picture}
+                          name={coord.name}
+                          size="sm"
+                          className="w-8 h-8 rounded-full"
+                        />
+                      </button>
+                      {isSelected && (
+                        <div className="absolute top-full right-0 mt-2 z-[999] bg-white border border-slate-200 rounded-xl p-2 shadow-xl text-center flex flex-col gap-1 text-[11px] min-w-[96px] whitespace-nowrap">
+                          <span className="font-bold text-slate-800 px-1 truncate max-w-[120px]">
+                            {coord.name}
+                          </span>
+                          {isHOD ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeCoordMutation.mutate({
+                                  kind: coord.kind,
+                                  refId: coord.ref_id,
+                                });
+                                setSelectedCoordForRemove(null);
+                              }}
+                              className="text-red-600 hover:bg-red-50 font-bold py-1 px-2 rounded-lg transition-colors cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          ) : (
+                            <span className="text-slate-400 font-medium px-1">
+                              Coordinator
+                            </span>
                           )}
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
-              {isHOD && (
-                <button
-                  type="button"
-                  onClick={() => setCoordPickerOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-emerald-50/70 text-[#172119] border border-[#DCE5D1] text-xs font-extrabold transition-all shadow-sm active:scale-95 shrink-0"
-                >
-                  <Plus className="w-3.5 h-3.5 text-[#1FA338]" />
-                  Updates coordinator
-                </button>
-              )}
+          {isHOD && (
+            <button
+              type="button"
+              onClick={() => setCoordPickerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#F3F8EE] text-[#17241B] border border-[#DCE5D1] text-xs font-extrabold transition-all shadow-sm active:scale-95"
+            >
+              <Users className="w-3.5 h-3.5 text-[#1F7D31]" />
+              Updates coordinator
+            </button>
+          )}
 
-              {isUpdateCoordinator && (
-                <button
-                  type="button"
-                  onClick={triggerCreateModal}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#22C55E] to-[#15803D] hover:brightness-105 text-white text-xs font-extrabold transition-all shadow-md shadow-emerald-600/20 border border-emerald-300/40 active:scale-95 shrink-0"
+          {isUpdateCoordinator && (
+            <button
+              type="button"
+              onClick={triggerCreateModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#228B22] to-[#16A34A] hover:brightness-105 text-white text-xs font-extrabold transition-all shadow-md shadow-emerald-600/20 active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              Create Update
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ─── INTERACTIVE FILTER, SEARCH, SORT & VIEW TOOLBAR ─── */}
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#DCE5D1] p-3 sm:p-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        {/* Category Pills with Live Counts */}
+        <div
+          className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0"
+          role="tablist"
+          aria-label="Filter updates by category"
+        >
+          {UPDATE_CATEGORIES.map((cat) => {
+            const Icon = cat.icon;
+            const isActive = activeCategory === cat.key;
+            const count = categoryCounts[cat.key] ?? 0;
+            return (
+              <button
+                key={cat.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => {
+                  setActiveCategory(cat.key);
+                  setSpotlightIndex(0);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+                  isActive
+                    ? "bg-[#17241B] text-white shadow-sm"
+                    : "bg-[#F4F7F0] hover:bg-[#E7F0DF] text-[#354639]"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{cat.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                    isActive
+                      ? "bg-white/20 text-white"
+                      : "bg-white text-[#526557]"
+                  }`}
                 >
-                  <Plus className="w-4 h-4" />
-                  Create Update
-                </button>
-              )}
-            </div>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search + Sort + Layout Switcher */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+          {/* Search Input */}
+          <div className="relative flex-1 sm:w-[230px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search titles, tags, venues..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              aria-label="Search updates"
+              className="w-full pl-8 pr-7 py-2 text-xs font-medium rounded-xl border border-[#DCE5D1] bg-[#FAFDF7] text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
-          {/* ── CENTERPIECE: HIVE TV STANDING ON OAK DESK + FOREGROUND 3D REMOTE ── */}
-          <div className="mt-auto pt-2 relative w-full flex flex-col items-center pb-[44px] lg:pb-[52px]">
-            <HiveTvUnit
-              updates={finalUpdates}
-              currentIndex={currentIndex}
-              activeChannel={activeFilterTab}
-              isPoweredOn={isPoweredOn}
-              channelFlashKey={channelFlashKey}
-              slideDirection={slideDirection}
-              isLoading={isLoading}
-              isError={isError}
-              onRetry={() => refetch()}
-              onSelectChannel={handleSelectChannel}
-              onPrevSlide={handlePrevSlide}
-              onNextSlide={handleNextSlide}
-              onSelectSlide={(idx) => {
-                setSlideDirection(idx >= currentIndex ? 1 : -1);
-                setCurrentIndex(idx);
-              }}
-              onOpenDetail={(u) => setDetailUpdate(u)}
-              onTogglePower={() => setIsPoweredOn((p) => !p)}
-              onLike={(id) => likeMutation.mutate(id)}
-              onEdit={openEditModal}
-              onDelete={(id) => setDeleteTarget(id)}
-              canEditUpdate={canEditUpdate}
-              canDeleteUpdate={canDeleteUpdate}
-            />
+          {/* Sort Pill */}
+          <button
+            type="button"
+            onClick={() => setSortBy((s) => (s === "latest" ? "popular" : "latest"))}
+            title="Toggle sort order"
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors shrink-0 ${
+              sortBy === "popular"
+                ? "bg-rose-50 border-rose-200 text-rose-700"
+                : "bg-[#FAFDF7] border-[#DCE5D1] text-[#354639] hover:bg-[#F0F6EA]"
+            }`}
+          >
+            {sortBy === "popular" ? (
+              <>
+                <Flame className="w-3.5 h-3.5 text-rose-500" />
+                Most Liked
+              </>
+            ) : (
+              <>
+                <Clock className="w-3.5 h-3.5 text-emerald-700" />
+                Latest
+              </>
+            )}
+          </button>
 
-            {/* Foreground 3D Remote placed clear of right leg on oak tabletop */}
-            <div className="absolute right-0 md:right-4 lg:right-8 xl:right-14 -bottom-4 z-30">
-              <HiveTvRemote
-                isPoweredOn={isPoweredOn}
-                isAutoPlaying={isAutoPlaying}
-                onTogglePower={() => setIsPoweredOn((v) => !v)}
-                onPrevSlide={handlePrevSlide}
-                onNextSlide={handleNextSlide}
-                onPrevChannel={handlePrevChannel}
-                onNextChannel={handleNextChannel}
-                onOpenDetail={handleRemoteOk}
-                onToggleAutoPlay={() => setIsAutoPlaying((v) => !v)}
-              />
-            </div>
+          {/* View Mode Toggle: Magazine / Timeline */}
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#F4F7F0] border border-[#DCE5D1] shrink-0">
+            <button
+              type="button"
+              onClick={() => setViewMode("magazine")}
+              aria-label="Showcase grid view"
+              title="Showcase Grid"
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                viewMode === "magazine"
+                  ? "bg-white text-[#17241B] shadow-sm"
+                  : "text-[#637466] hover:text-[#17241B]"
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Grid</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("timeline")}
+              aria-label="Timeline list view"
+              title="Timeline View"
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                viewMode === "timeline"
+                  ? "bg-white text-[#17241B] shadow-sm"
+                  : "text-[#637466] hover:text-[#17241B]"
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Timeline</span>
+            </button>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* ── Full Announcement Detail Modal (Clicking Screen or Pressing OK) ── */}
+      {/* ─── MAIN CONTENT STATES ─── */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {[0, 1, 2, 3, 4, 5].map((n) => (
+            <div
+              key={n}
+              className="h-56 rounded-2xl bg-white/80 border border-[#E2EBD9] p-5 animate-pulse flex flex-col justify-between"
+            >
+              <div className="space-y-3">
+                <div className="h-5 w-28 rounded-full bg-slate-200/70" />
+                <div className="h-6 w-3/4 rounded-lg bg-slate-200/80" />
+                <div className="h-4 w-full rounded bg-slate-100" />
+                <div className="h-4 w-5/6 rounded bg-slate-100" />
+              </div>
+              <div className="h-8 w-24 rounded-full bg-slate-100" />
+            </div>
+          ))}
+        </div>
+      ) : isError ? (
+        <div className="bg-white rounded-3xl border border-rose-200 p-10 text-center shadow-sm">
+          <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
+          <h3 className="text-base font-black text-gray-900">
+            Could not load announcements
+          </h3>
+          <p className="text-xs text-gray-500 mt-1 mb-4">
+            There was a problem connecting to the department server.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-[#233729] transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Retry
+          </button>
+        </div>
+      ) : filteredUpdates.length === 0 ? (
+        <div className="bg-white/90 rounded-3xl border border-[#DCE5D1] py-16 px-6 text-center shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-[#F4F7F0] border border-[#DCE5D1] flex items-center justify-center mx-auto mb-4">
+            <Megaphone className="w-7 h-7 text-[#6A836E]" />
+          </div>
+          <h3 className="text-base font-black text-[#17241B]">
+            No updates match your filter
+          </h3>
+          <p className="text-xs text-[#637466] mt-1 max-w-sm mx-auto">
+            {searchTerm || activeCategory !== "all"
+              ? "Try clearing your search or switching to another category tab."
+              : "Department announcements, events, and achievements will appear here."}
+          </p>
+          {(searchTerm || activeCategory !== "all") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setActiveCategory("all");
+              }}
+              className="mt-4 px-4 py-2 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-[#24382A] transition-colors"
+            >
+              Show All Updates
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* ─── FEATURED SPOTLIGHT CAROUSEL (Magazine Mode when not actively searching) ─── */}
+          {viewMode === "magazine" && activeSpotlight && !searchTerm.trim() && (
+            <SpotlightBanner
+              update={activeSpotlight}
+              total={spotlightItems.length}
+              index={spotlightIndex}
+              onPrev={() =>
+                setSpotlightIndex(
+                  (p) => (p - 1 + spotlightItems.length) % spotlightItems.length
+                )
+              }
+              onNext={() =>
+                setSpotlightIndex((p) => (p + 1) % spotlightItems.length)
+              }
+              onSelectIdx={setSpotlightIndex}
+              onOpenDetail={() => setDetailUpdate(activeSpotlight)}
+              onOpenLightbox={(urls, idx) => {
+                setLightboxImages(urls);
+                setLightboxIndex(idx);
+              }}
+              onLike={() => likeMutation.mutate(activeSpotlight.id)}
+              prefersReducedMotion={prefersReducedMotion}
+            />
+          )}
+
+          {/* ─── GRID VIEW (BENTO CARDS) OR TIMELINE VIEW ─── */}
+          {viewMode === "magazine" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {gridUpdates.map((update) => (
+                <UpdateBentoCard
+                  key={update.id}
+                  update={update}
+                  canEdit={canEditUpdate(update)}
+                  canDelete={canDeleteUpdate(update)}
+                  openKebab={openKebabId === update.id}
+                  onToggleKebab={() =>
+                    setOpenKebabId(openKebabId === update.id ? null : update.id)
+                  }
+                  onEdit={() => {
+                    openEditModal(update);
+                    setOpenKebabId(null);
+                  }}
+                  onDelete={() => {
+                    setDeleteTarget(update.id);
+                    setOpenKebabId(null);
+                  }}
+                  onOpenDetail={() => setDetailUpdate(update)}
+                  onOpenLightbox={(urls, idx) => {
+                    setLightboxImages(urls);
+                    setLightboxIndex(idx);
+                  }}
+                  onLike={() => likeMutation.mutate(update.id)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="relative pl-4 sm:pl-8 space-y-5 before:content-[''] before:absolute before:left-[11px] sm:before:left-[19px] before:top-4 before:bottom-4 before:w-[2px] before:bg-[#D4E1C8]">
+              {gridUpdates.map((update) => {
+                const parsed = parseAnnouncementContent(update.content);
+                const meta = getCategoryMeta(parsed.update_type);
+                const urls = extractAttachmentUrls(update);
+                return (
+                  <div key={update.id} className="relative pl-4 sm:pl-6">
+                    {/* Timeline Node Dot */}
+                    <span
+                      className={`absolute -left-[9px] sm:-left-[13px] top-6 w-4 h-4 rounded-full ring-4 ring-[#F4F7F0] ${meta.dotClass}`}
+                    />
+                    <article className="bg-white rounded-2xl border border-[#DCE5D1] hover:border-[#A9CD99] p-5 shadow-sm transition-all">
+                      <div className="flex items-start justify-between gap-3 mb-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${meta.badgeClass}`}
+                          >
+                            <meta.icon className="w-3 h-3" />
+                            {parsed.update_type}
+                          </span>
+                          <span className="text-xs font-semibold text-gray-500">
+                            {parsed.department}
+                          </span>
+                          <span className="text-[11px] text-gray-400">
+                            · {formatTime(update.created_at)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {canEditUpdate(update) && (
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(update)}
+                              aria-label="Edit announcement"
+                              className="p-1.5 rounded-lg text-gray-400 hover:text-amber-700 hover:bg-amber-50 transition-colors"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {canDeleteUpdate(update) && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(update.id)}
+                              aria-label="Delete announcement"
+                              className="p-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <h3
+                        onClick={() => setDetailUpdate(update)}
+                        className="text-lg font-black text-gray-900 hover:text-[#1F7D31] cursor-pointer transition-colors"
+                      >
+                        {parsed.title || parsed.update_type || "Department Update"}
+                      </h3>
+
+                      {parsed.description && (
+                        <p className="text-sm text-gray-600 leading-relaxed mt-1.5 whitespace-pre-line">
+                          {parsed.description}
+                        </p>
+                      )}
+
+                      {urls.length > 0 && (
+                        <div className="mt-3">
+                          <CardMediaRenderer
+                            urls={urls}
+                            onOpenLightbox={(uList, idx) => {
+                              setLightboxImages(uList);
+                              setLightboxIndex(idx);
+                            }}
+                          />
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-3 border-t border-gray-100">
+                        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-gray-500">
+                          {parsed.date_time && (
+                            <span className="inline-flex items-center gap-1">
+                              <Calendar className="w-3.5 h-3.5 text-emerald-700" />
+                              {formatEventDate(parsed.date_time)}
+                            </span>
+                          )}
+                          {parsed.location && (
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5 text-amber-600" />
+                              {parsed.location}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <LikeButton
+                            liked={update.liked}
+                            count={update.like_count}
+                            onClick={() => likeMutation.mutate(update.id)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setDetailUpdate(update)}
+                            className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#F4F7F0] hover:bg-[#E5F0DB] text-[#17241B] text-xs font-bold transition-colors"
+                          >
+                            Open Notice
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ── Full Notice Detail Modal ── */}
       <AnnouncementDetailModal
         update={activeDetailUpdate}
         onClose={() => setDetailUpdate(null)}
@@ -766,7 +896,7 @@ export default function UpdatesPage() {
         }
       />
 
-      {/* ── Center Compose/Edit Modal (React Portal) ── */}
+      {/* ── Center Compose/Edit Modal ── */}
       {showCreateModal &&
         createPortal(
           <div
@@ -777,14 +907,13 @@ export default function UpdatesPage() {
               className="bg-white w-full h-full sm:h-auto sm:max-h-[90vh] max-w-[900px] sm:w-[95%] md:w-[900px] sm:rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden transition-all duration-200"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
                 <div>
                   <h3 className="text-lg font-black text-gray-900">
                     {editTarget ? "Edit Update" : "Create New Update"}
                   </h3>
                   <p className="text-xs text-gray-400">
-                    Provide announcement info and broadcast to Hive TV.
+                    Provide announcement details and publish to the noticeboard.
                   </p>
                 </div>
                 <button
@@ -796,7 +925,6 @@ export default function UpdatesPage() {
                 </button>
               </div>
 
-              {/* Form scrollable container */}
               <div className="p-6 flex-1 overflow-y-auto space-y-5">
                 <div className="bg-gray-50 p-3.5 rounded-2xl border border-gray-100">
                   <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">
@@ -828,7 +956,7 @@ export default function UpdatesPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="Enter a catchy title..."
+                    placeholder="Enter a clear headline..."
                     value={compTitle}
                     onChange={(e) => setCompTitle(e.target.value)}
                     className="w-full p-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
@@ -840,7 +968,7 @@ export default function UpdatesPage() {
                     Description
                   </label>
                   <textarea
-                    placeholder="Write your details here..."
+                    placeholder="Write your announcement details..."
                     value={compContent}
                     onChange={(e) => setCompContent(e.target.value)}
                     rows={6}
@@ -851,7 +979,7 @@ export default function UpdatesPage() {
                 {!editTarget && (
                   <div>
                     <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                      Media Upload
+                      Media & Document Upload
                     </label>
                     <div
                       onClick={() => fileInputRef.current?.click()}
@@ -982,7 +1110,6 @@ export default function UpdatesPage() {
                 </div>
               </div>
 
-              {/* Footer Buttons */}
               <div className="px-6 py-4 bg-gray-50/70 border-t border-gray-100 flex items-center justify-end gap-3 shrink-0">
                 <button
                   type="button"
@@ -999,7 +1126,7 @@ export default function UpdatesPage() {
                     editMutation.isPending ||
                     (!compContent.trim() && !compTitle.trim())
                   }
-                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#22C55E] to-[#15803D] hover:brightness-105 text-white text-xs font-bold transition-all shadow-md disabled:opacity-60"
+                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#228B22] to-[#16A34A] hover:brightness-105 text-white text-xs font-bold transition-all shadow-md disabled:opacity-60"
                 >
                   {editTarget
                     ? editMutation.isPending
@@ -1043,7 +1170,7 @@ export default function UpdatesPage() {
         emptyText="No eligible faculty or forum members found."
       />
 
-      {/* Image Lightbox Modal */}
+      {/* Image Lightbox */}
       {lightboxImages.length > 0 &&
         createPortal(
           <div
@@ -1082,9 +1209,7 @@ export default function UpdatesPage() {
                   className="absolute right-5 p-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-[100000] focus:outline-none"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setLightboxIndex(
-                      (prev) => (prev + 1) % lightboxImages.length
-                    );
+                    setLightboxIndex((prev) => (prev + 1) % lightboxImages.length);
                   }}
                 >
                   <span className="text-3xl font-black leading-none">&rsaquo;</span>
@@ -1108,68 +1233,391 @@ export default function UpdatesPage() {
           </div>,
           document.body
         )}
+    </div>
+  );
+}
 
-      {/* View Coordinators Modal (Mobile Update Coordinators) */}
-      {showViewCoordsModal &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/45 backdrop-blur-[4px] p-4"
-            onClick={() => setShowViewCoordsModal(false)}
-          >
-            <div
-              className="bg-white w-full max-w-[340px] rounded-2xl shadow-2xl border border-gray-100 p-5 space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                    <Users className="w-4 h-4" />
-                  </div>
-                  <h3 className="text-sm font-black text-gray-900">
-                    Update Coordinators
-                  </h3>
+/* ─── Interactive Spotlight Showcase Carousel ─────────────────────────────── */
+function SpotlightBanner({
+  update,
+  total,
+  index,
+  onPrev,
+  onNext,
+  onSelectIdx,
+  onOpenDetail,
+  onOpenLightbox,
+  onLike,
+  prefersReducedMotion,
+}) {
+  const parsed = parseAnnouncementContent(update.content);
+  const meta = getCategoryMeta(parsed.update_type);
+  const urls = extractAttachmentUrls(update);
+  const imageUrls = urls.filter((u) => getFileType(u) === "image");
+  const docCount = urls.filter((u) => getFileType(u) === "document").length;
+
+  return (
+    <div className="relative rounded-3xl overflow-hidden bg-white border border-[#DCE5D1] shadow-[0_12px_32px_-12px_rgba(23,36,27,0.12)]">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={update.id}
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+          transition={{ duration: 0.22 }}
+          className="grid grid-cols-1 lg:grid-cols-12"
+        >
+          {/* Left Content Column */}
+          <div className="lg:col-span-7 p-5 sm:p-7 flex flex-col justify-between gap-4">
+            <div>
+              <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold ${meta.badgeClass}`}
+                  >
+                    <meta.icon className="w-3.5 h-3.5" />
+                    Spotlight · {parsed.update_type || "Announcement"}
+                  </span>
+                  <span className="text-xs font-medium text-gray-400">
+                    {formatShortDate(update.created_at)} · {formatTime(update.created_at)}
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowViewCoordsModal(false)}
-                  className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="space-y-2 max-h-[260px] overflow-y-auto">
-                {coordData?.coordinators && coordData.coordinators.length > 0 ? (
-                  coordData.coordinators.map((coord) => (
-                    <div
-                      key={`${coord.kind}-${coord.ref_id}`}
-                      className="flex items-center gap-2.5 p-2 rounded-xl bg-gray-50 border border-gray-100"
+
+                {total > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={onPrev}
+                      aria-label="Previous highlight"
+                      className="w-8 h-8 rounded-full bg-[#F4F7F0] hover:bg-[#E4EEDB] text-[#17241B] flex items-center justify-center transition-colors"
                     >
-                      <Avatar
-                        src={coord.profile_picture}
-                        name={coord.name}
-                        size="sm"
-                        className="w-8 h-8 rounded-full"
-                      />
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-gray-900 truncate">
-                          {coord.name}
-                        </p>
-                        <p className="text-[10px] text-gray-500 capitalize">
-                          {coord.subtitle || coord.kind}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-center text-gray-400 py-4">
-                    No coordinators assigned.
-                  </p>
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <span className="text-[11px] font-bold text-gray-500 tabular-nums px-1">
+                      {index + 1} / {total}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onNext}
+                      aria-label="Next highlight"
+                      className="w-8 h-8 rounded-full bg-[#F4F7F0] hover:bg-[#E4EEDB] text-[#17241B] flex items-center justify-center transition-colors"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 )}
               </div>
+
+              <h2
+                onClick={onOpenDetail}
+                className="text-xl sm:text-2xl font-black text-[#17241B] tracking-tight leading-snug cursor-pointer hover:text-[#1F7D31] transition-colors"
+              >
+                {parsed.title || parsed.update_type || "Department Update"}
+              </h2>
+
+              {parsed.description && (
+                <p className="text-sm text-[#4D5C50] leading-relaxed mt-2 line-clamp-3">
+                  {parsed.description}
+                </p>
+              )}
+
+              {(parsed.date_time || parsed.location || urls.length > 0) && (
+                <div className="flex flex-wrap items-center gap-2 mt-4">
+                  {parsed.date_time && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#F4F7F0] text-[#283B2C] text-xs font-semibold">
+                      <Calendar className="w-3.5 h-3.5 text-emerald-700" />
+                      {formatEventDate(parsed.date_time)}
+                    </span>
+                  )}
+                  {parsed.location && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-900 text-xs font-semibold">
+                      <MapPin className="w-3.5 h-3.5 text-amber-700" />
+                      {parsed.location}
+                    </span>
+                  )}
+                  {urls.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold">
+                      <Paperclip className="w-3.5 h-3.5 text-slate-500" />
+                      {urls.length} {urls.length === 1 ? "attachment" : "attachments"}
+                      {docCount > 0 ? ` (${docCount} doc)` : ""}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-          </div>,
-          document.body
-        )}
+
+            <div className="flex items-center justify-between gap-3 pt-3 border-t border-gray-100">
+              <div className="flex items-center gap-2">
+                <LikeButton
+                  liked={update.liked}
+                  count={update.like_count}
+                  onClick={onLike}
+                />
+                <button
+                  type="button"
+                  onClick={onOpenDetail}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#17241B] hover:bg-[#24382A] text-white text-xs font-bold transition-colors"
+                >
+                  Read Full Notice
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {total > 1 && (
+                <div className="hidden sm:flex items-center gap-1.5">
+                  {Array.from({ length: total }).map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => onSelectIdx(i)}
+                      aria-label={`Highlight ${i + 1}`}
+                      className={`h-2 rounded-full transition-all ${
+                        i === index
+                          ? "w-6 bg-[#1F7D31]"
+                          : "w-2 bg-gray-200 hover:bg-gray-300"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Media / Editorial Preview Column */}
+          <div className="lg:col-span-5 bg-[#F4F7F0] border-t lg:border-t-0 lg:border-l border-[#E2EBD9] min-h-[200px] relative flex items-center justify-center overflow-hidden">
+            {imageUrls.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => onOpenLightbox(imageUrls, 0)}
+                className="w-full h-full min-h-[220px] max-h-[300px] relative group cursor-pointer focus:outline-none"
+              >
+                <img
+                  src={imageUrls[0]}
+                  alt={parsed.title || "Update preview"}
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                />
+                {imageUrls.length > 1 && (
+                  <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-black/70 text-white text-xs font-bold backdrop-blur-sm">
+                    +{imageUrls.length - 1} photos
+                  </span>
+                )}
+              </button>
+            ) : (
+              <div
+                onClick={onOpenDetail}
+                className={`w-full h-full min-h-[220px] p-6 bg-gradient-to-br ${meta.accentGrad} text-white flex flex-col justify-between cursor-pointer`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-widest bg-white/15 px-2.5 py-1 rounded-full">
+                    {parsed.department}
+                  </span>
+                  <meta.icon className="w-6 h-6 text-white/80" />
+                </div>
+                <div className="my-auto py-4">
+                  <p className="text-xs uppercase tracking-wider text-white/75 font-bold">
+                    {parsed.update_type}
+                  </p>
+                  <p className="text-lg font-black leading-snug mt-1 line-clamp-2">
+                    {parsed.title || parsed.description?.slice(0, 70) || "Department Notice"}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between text-xs font-semibold text-white/85">
+                  <span>Click to open notice</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </div>
+              </div>
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
+  );
+}
+
+/* ─── Interactive Bento Card ──────────────────────────────────────────────── */
+function UpdateBentoCard({
+  update,
+  canEdit,
+  canDelete,
+  openKebab,
+  onToggleKebab,
+  onEdit,
+  onDelete,
+  onOpenDetail,
+  onOpenLightbox,
+  onLike,
+}) {
+  const parsed = parseAnnouncementContent(update.content);
+  const meta = getCategoryMeta(parsed.update_type);
+  const urls = extractAttachmentUrls(update);
+  const imageUrls = urls.filter((u) => getFileType(u) === "image");
+  const otherUrls = urls.filter((u) => getFileType(u) !== "image");
+
+  return (
+    <article className="group bg-white rounded-2xl border border-[#DCE5D1] hover:border-[#A7CE99] hover:shadow-lg transition-all duration-200 flex flex-col justify-between overflow-hidden">
+      {/* Subtle Top Category Strip */}
+      <div className={`h-1 w-full bg-gradient-to-r ${meta.accentGrad}`} />
+
+      <div className="p-5 flex-1 flex flex-col">
+        {/* Card Header */}
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${meta.badgeClass}`}
+            >
+              <meta.icon className="w-3 h-3" />
+              {parsed.update_type || "Announcement"}
+            </span>
+            <span className="text-[11px] text-gray-400 truncate">
+              {formatTime(update.created_at)}
+            </span>
+          </div>
+
+          {(canEdit || canDelete) && (
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={onToggleKebab}
+                aria-label="Update actions"
+                className="w-7 h-7 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center font-bold"
+              >
+                ···
+              </button>
+              {openKebab && (
+                <div className="absolute right-0 mt-1 w-32 bg-white border border-gray-200 rounded-xl shadow-xl z-20 py-1">
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={onEdit}
+                      className="w-full text-left px-3.5 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      Edit
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={onDelete}
+                      className="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Title & Description */}
+        <div
+          onClick={onOpenDetail}
+          className="cursor-pointer flex-1 space-y-2"
+        >
+          <h3 className="text-base sm:text-[17px] font-black text-[#17241B] group-hover:text-[#1F7D31] transition-colors leading-snug line-clamp-2">
+            {parsed.title || parsed.update_type || "Department Update"}
+          </h3>
+
+          {parsed.description && (
+            <p className="text-xs sm:text-[13px] text-gray-600 leading-relaxed line-clamp-3">
+              {parsed.description}
+            </p>
+          )}
+        </div>
+
+        {/* Media Thumbnail / Document Preview */}
+        {imageUrls.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onOpenLightbox(imageUrls, 0)}
+            className="mt-3.5 relative rounded-xl overflow-hidden border border-gray-100 h-36 w-full bg-slate-50 cursor-pointer focus:outline-none"
+          >
+            <img
+              src={imageUrls[0]}
+              alt="attachment"
+              loading="lazy"
+              className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-300"
+            />
+            {imageUrls.length > 1 && (
+              <span className="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full bg-black/70 text-white text-[10px] font-bold">
+                +{imageUrls.length - 1} more
+              </span>
+            )}
+          </button>
+        )}
+
+        {otherUrls.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {otherUrls.slice(0, 2).map((url, idx) => {
+              const name = decodeURIComponent(
+                url.split("/").pop()?.split("?")[0] || "Attachment"
+              );
+              return (
+                <a
+                  key={idx}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F4F7F0] hover:bg-[#E7F0DF] border border-[#DCE5D1] text-[11px] font-semibold text-[#2E4233] max-w-full"
+                >
+                  <FileText className="w-3 h-3 shrink-0 text-[#1F7D31]" />
+                  <span className="truncate max-w-[170px]">{name}</span>
+                </a>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Event Date / Location Tags */}
+        {(parsed.date_time || parsed.location) && (
+          <div className="flex flex-wrap items-center gap-2 mt-3 text-[11px] font-semibold text-gray-500">
+            {parsed.date_time && (
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="w-3 h-3 text-emerald-700" />
+                {formatEventDate(parsed.date_time)}
+              </span>
+            )}
+            {parsed.location && (
+              <span className="inline-flex items-center gap-1 truncate max-w-[180px]">
+                <MapPin className="w-3 h-3 text-amber-600" />
+                {parsed.location}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Card Footer */}
+      <div className="px-5 py-3 bg-[#FAFDF7] border-t border-[#EDF3E6] flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onLike}
+          aria-label={update.liked ? "Unlike update" : "Like update"}
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-all ${
+            update.liked
+              ? "bg-rose-50 border-rose-200 text-rose-600"
+              : "bg-white border-gray-200 text-gray-500 hover:text-rose-500"
+          }`}
+        >
+          <Heart
+            className={`w-3.5 h-3.5 ${
+              update.liked ? "fill-rose-500 text-rose-500" : ""
+            }`}
+          />
+          <span>{update.like_count || 0}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenDetail}
+          className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1F7D31] hover:text-[#155E24] transition-colors"
+        >
+          Details
+          <ArrowUpRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </article>
   );
 }

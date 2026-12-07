@@ -3,76 +3,50 @@ import { Megaphone, Calendar, Trophy, LayoutGrid } from "lucide-react";
 import { parseUpdateContent } from "../../../utils/updateContent";
 import { parseUTCDate } from "../../../utils/dateUtils";
 
-export const TV_CHANNELS = [
+export const UPDATE_CATEGORIES = [
+  {
+    key: "all",
+    label: "All",
+    icon: LayoutGrid,
+    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+    accentGrad: "from-emerald-600 to-teal-600",
+    dotClass: "bg-emerald-500",
+  },
   {
     key: "announcements",
     label: "Announcements",
-    shortLabel: "Announcements",
     icon: Megaphone,
-    tabKey: "announcements",
-    screenGradient:
-      "linear-gradient(135deg, #0D3B26 0%, #15603D 45%, #1E7E52 75%, #2D9D68 100%)",
-    accentColor: "#4ADE80",
-    badgeBg: "rgba(34, 197, 94, 0.22)",
+    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    accentGrad: "from-[#1F7D31] to-[#155E24]",
+    dotClass: "bg-emerald-600",
   },
   {
     key: "events",
     label: "Events",
-    shortLabel: "Events",
     icon: Calendar,
-    tabKey: "events",
-    screenGradient:
-      "linear-gradient(135deg, #2D1F14 0%, #5B3318 45%, #8D4A1F 75%, #C46828 100%)",
-    accentColor: "#FBBF24",
-    badgeBg: "rgba(251, 191, 36, 0.22)",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    accentGrad: "from-amber-500 to-orange-600",
+    dotClass: "bg-amber-500",
   },
   {
     key: "achievements",
     label: "Achievements",
-    shortLabel: "Achievements",
     icon: Trophy,
-    tabKey: "achievements",
-    screenGradient:
-      "linear-gradient(135deg, #172E28 0%, #1E4D42 45%, #27715F 75%, #34967D 100%)",
-    accentColor: "#34D399",
-    badgeBg: "rgba(52, 211, 153, 0.22)",
-  },
-  {
-    key: "all",
-    label: "All Updates",
-    shortLabel: "All",
-    icon: LayoutGrid,
-    tabKey: "all",
-    screenGradient:
-      "linear-gradient(135deg, #132A3A 0%, #1D4A5E 45%, #286B78 75%, #378D86 100%)",
-    accentColor: "#6EE7B7",
-    badgeBg: "rgba(110, 231, 183, 0.22)",
+    badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
+    accentGrad: "from-sky-600 to-indigo-600",
+    dotClass: "bg-sky-500",
   },
 ];
 
-// Top filter bar order matches the visual reference: All, Announcements, Events, Achievements
-export const FILTER_TABS = [
-  { key: "all", label: "All", icon: LayoutGrid },
-  { key: "announcements", label: "Announcements", icon: Megaphone },
-  { key: "events", label: "Events", icon: Calendar },
-  { key: "achievements", label: "Achievements", icon: Trophy },
-];
-
-export function getChannelConfig(channelKey, updateType) {
-  const normalizedType = (updateType || "").toLowerCase();
-  if (channelKey && channelKey !== "all") {
-    return TV_CHANNELS.find((c) => c.key === channelKey) || TV_CHANNELS[0];
+export function getCategoryMeta(updateType) {
+  const normalized = (updateType || "").toLowerCase();
+  if (normalized === "event") {
+    return UPDATE_CATEGORIES[2];
   }
-  if (normalizedType === "event") {
-    return TV_CHANNELS.find((c) => c.key === "events") || TV_CHANNELS[1];
+  if (normalized === "achievement") {
+    return UPDATE_CATEGORIES[3];
   }
-  if (normalizedType === "achievement") {
-    return TV_CHANNELS.find((c) => c.key === "achievements") || TV_CHANNELS[2];
-  }
-  if (normalizedType === "announcement") {
-    return TV_CHANNELS.find((c) => c.key === "announcements") || TV_CHANNELS[0];
-  }
-  return TV_CHANNELS[3];
+  return UPDATE_CATEGORIES[1];
 }
 
 export function formatTime(dateStr) {
@@ -84,7 +58,7 @@ export function formatTime(dateStr) {
   }
 }
 
-export function formatBroadcastDate(dateStr) {
+export function formatShortDate(dateStr) {
   try {
     if (!dateStr) return "";
     return format(parseUTCDate(dateStr), "dd MMM yyyy");
