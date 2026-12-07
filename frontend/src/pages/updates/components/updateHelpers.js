@@ -11,6 +11,8 @@ export const UPDATE_CATEGORIES = [
     badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
     accentGrad: "from-emerald-600 to-teal-600",
     dotClass: "bg-emerald-500",
+    pinHex: "#248D37",
+    borderHover: "hover:border-[#9AD08E]",
   },
   {
     key: "announcements",
@@ -19,6 +21,8 @@ export const UPDATE_CATEGORIES = [
     badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
     accentGrad: "from-[#1F7D31] to-[#155E24]",
     dotClass: "bg-emerald-600",
+    pinHex: "#1F7D31",
+    borderHover: "hover:border-[#8BC988]",
   },
   {
     key: "events",
@@ -27,6 +31,8 @@ export const UPDATE_CATEGORIES = [
     badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
     accentGrad: "from-amber-500 to-orange-600",
     dotClass: "bg-amber-500",
+    pinHex: "#D97706",
+    borderHover: "hover:border-amber-300",
   },
   {
     key: "achievements",
@@ -35,6 +41,8 @@ export const UPDATE_CATEGORIES = [
     badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
     accentGrad: "from-sky-600 to-indigo-600",
     dotClass: "bg-sky-500",
+    pinHex: "#0284C7",
+    borderHover: "hover:border-sky-300",
   },
 ];
 

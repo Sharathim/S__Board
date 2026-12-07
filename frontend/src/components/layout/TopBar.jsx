@@ -222,7 +222,8 @@ export function TopBar() {
 
   const isDashboard = location.pathname === "/dashboard";
   const isNotes = location.pathname === "/notes" || location.pathname.startsWith("/notes/");
-  const hideDesktopTopBar = isDashboard || isNotes || location.pathname.startsWith("/projects");
+  const isUpdates = location.pathname === "/updates" || location.pathname.startsWith("/updates/");
+  const hideDesktopTopBar = isDashboard || isNotes || isUpdates || location.pathname.startsWith("/projects");
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
   X,
@@ -28,6 +29,15 @@ export default function AnnouncementDetailModal({
   canEdit = false,
   canDelete = false,
 }) {
+  useEffect(() => {
+    if (!update) return;
+    const onEsc = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, [update, onClose]);
+
   if (!update) return null;
 
   const parsed = parseAnnouncementContent(update.content);
@@ -45,11 +55,16 @@ export default function AnnouncementDetailModal({
       aria-label={displayTitle}
     >
       <div
-        className="bg-white w-full sm:w-[94%] max-w-[740px] max-h-[92dvh] sm:max-h-[88vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#DCE5D1] flex flex-col overflow-hidden"
+        className="bg-white w-full sm:w-[94%] max-w-[740px] max-h-[88dvh] rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-[#DCE5D1] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile Bottom Sheet Drag Handle */}
+        <div className="sm:hidden pt-2.5 pb-0.5 bg-[#F7FAF3] flex justify-center shrink-0">
+          <div className="w-9 h-1 rounded-full bg-[#C7D8BC]" />
+        </div>
+
         {/* Top Clean Editorial Header */}
-        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 bg-[#F7FAF3] border-b border-[#E2EBD9] shrink-0">
+        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 sm:py-4 bg-[#F7FAF3] border-b border-[#E2EBD9] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold shrink-0 ${categoryMeta.badgeClass}`}
@@ -66,7 +81,7 @@ export default function AnnouncementDetailModal({
             type="button"
             onClick={onClose}
             aria-label="Close announcement details"
-            className="w-8 h-8 rounded-full bg-white hover:bg-gray-100 border border-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors shrink-0"
+            className="w-9 h-9 rounded-full bg-white hover:bg-gray-100 border border-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -104,7 +119,7 @@ export default function AnnouncementDetailModal({
                       onClose();
                       onEdit(update);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 text-xs font-bold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 text-xs font-bold transition-colors cursor-pointer"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     Edit
@@ -117,7 +132,7 @@ export default function AnnouncementDetailModal({
                       onClose();
                       onDelete(update);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-bold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-bold transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Delete
@@ -184,7 +199,10 @@ export default function AnnouncementDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 sm:px-6 py-3.5 bg-[#F7FAF3] border-t border-[#E2EBD9] flex items-center justify-between gap-3 shrink-0">
+        <div
+          className="px-5 sm:px-6 pt-3.5 bg-[#F7FAF3] border-t border-[#E2EBD9] flex items-center justify-between gap-3 shrink-0"
+          style={{ paddingBottom: "calc(0.875rem + env(safe-area-inset-bottom, 0px))" }}
+        >
           <LikeButton
             liked={update.liked}
             count={update.like_count}
@@ -193,7 +211,7 @@ export default function AnnouncementDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-full bg-[#17241B] hover:bg-[#24382A] text-white text-xs font-bold transition-colors"
+            className="min-h-[40px] px-5 py-2 rounded-full bg-[#17241B] hover:bg-[#24382A] text-white text-xs font-bold transition-colors cursor-pointer"
           >
             Close
           </button>

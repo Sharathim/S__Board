@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   listUpdates,
   createUpdate,
@@ -14,6 +14,9 @@ import {
   removeCoordinator,
 } from "../../api/updates";
 import { useAuth } from "../../context/AuthContext";
+import { useNotificationContext } from "../../context/NotificationContext";
+import { NotificationsPanel } from "../../components/layout/NotificationsPanel";
+import MailComposerModal from "../dashboard/MailComposerModal";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Avatar } from "../../components/ui/Avatar";
 import { SearchPicker } from "../../components/shared/SearchPicker";
@@ -21,53 +24,54 @@ import {
   Plus,
   X,
   Search,
-  Image,
   AlertCircle,
   CheckCircle2,
   Users,
   Calendar,
   MapPin,
   Clock,
-  Heart,
   Edit2,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Paperclip,
-  FileText,
-  Sparkles,
   LayoutGrid,
   List,
+  Layers,
   ArrowUpRight,
   Megaphone,
   RefreshCw,
   Flame,
+  Mail,
+  Bell,
 } from "lucide-react";
 import {
   UPDATE_CATEGORIES,
   getCategoryMeta,
   parseAnnouncementContent,
   extractAttachmentUrls,
-  getFileType,
   formatTime,
-  formatShortDate,
   formatEventDate,
 } from "./components/updateHelpers";
 import { CardMediaRenderer, LikeButton } from "./components/UpdateMedia";
 import AnnouncementDetailModal from "./components/AnnouncementDetailModal";
+import { StudioOakShelf } from "./components/studio3d/StudioObjects3D";
+import SpotlightShowcase3D from "./components/SpotlightShowcase3D";
+import Deck3DView from "./components/Deck3DView";
+import UpdateBentoCard from "./components/UpdateBentoCard";
+import ComposeUpdateModal from "./components/ComposeUpdateModal";
 
 export default function UpdatesPage() {
   const { user } = useAuth();
+  const { unreadCount } = useNotificationContext();
   const isHOD = user?.role === "HOD";
   const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
 
-  // Interactive Filters, View & Spotlight States
+  // Filters, View & Spotlight States
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("latest"); // "latest" | "popular"
-  const [viewMode, setViewMode] = useState("magazine"); // "magazine" | "timeline"
+  const [viewMode, setViewMode] = useState("magazine"); // "magazine" | "deck3d" | "timeline"
   const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
 
   // Modals & Popovers
   const [detailUpdate, setDetailUpdate] = useState(null);
@@ -77,6 +81,8 @@ export default function UpdatesPage() {
   const [coordPickerOpen, setCoordPickerOpen] = useState(false);
   const [selectedCoordForRemove, setSelectedCoordForRemove] = useState(null);
   const [openKebabId, setOpenKebabId] = useState(null);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [isMailModalOpen, setIsMailModalOpen] = useState(false);
 
   // Lightbox
   const [lightboxImages, setLightboxImages] = useState([]);
@@ -98,6 +104,8 @@ export default function UpdatesPage() {
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const fileInputRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const coordGroupRef = useRef(null);
 
   const showSuccess = useCallback((msg) => {
     setSuccessMessage(msg);
@@ -108,6 +116,32 @@ export default function UpdatesPage() {
     setErrorMessage(msg);
     setTimeout(() => setErrorMessage(""), 4000);
   }, []);
+
+  // Close coordinator popover on outside click
+  useEffect(() => {
+    if (!selectedCoordForRemove) return;
+    const handleOutside = (e) => {
+      if (coordGroupRef.current && !coordGroupRef.current.contains(e.target)) {
+        setSelectedCoordForRemove(null);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [selectedCoordForRemove]);
+
+  // '/' shortcut focuses search input
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "/" && !showCreateModal && !detailUpdate && !coordPickerOpen) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showCreateModal, detailUpdate, coordPickerOpen]);
 
   // ── Data Fetching ──
   const { data: coordData } = useQuery({
@@ -125,6 +159,8 @@ export default function UpdatesPage() {
     (user?.role === "STUDENT" &&
       ((coordData?.coordinators || []).some((c) => c.name === user?.name) ||
         user?.student?.forum_role?.toLowerCase() === "media secretary"));
+
+  const canCompose = isHOD || isUpdateCoordinator;
 
   // ── Mutations ──
   const removeCoordMutation = useMutation({
@@ -195,7 +231,8 @@ export default function UpdatesPage() {
       setDetailUpdate(null);
       showSuccess("Announcement deleted.");
     },
-    onError: () => showError("Failed to delete announcement."),
+    onError: (err) =>
+      showError(err?.response?.data?.error || "Failed to delete announcement."),
   });
 
   const likeMutation = useMutation({
@@ -203,18 +240,38 @@ export default function UpdatesPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["updates"] }),
   });
 
-  // ── Computed Feeds & Live Counts ──
+  // ── Computed Feeds, Counts & Next Event Date for 3D Desk Calendar ──
   const rawUpdates = data?.updates || [];
 
   const categoryCounts = useMemo(() => {
-    const counts = { all: rawUpdates.length, announcements: 0, events: 0, achievements: 0 };
+    const counts = {
+      all: rawUpdates.length,
+      announcements: 0,
+      events: 0,
+      achievements: 0,
+    };
     rawUpdates.forEach((u) => {
-      const type = (parseAnnouncementContent(u.content).update_type || "Announcement").toLowerCase();
+      const type = (
+        parseAnnouncementContent(u.content).update_type || "Announcement"
+      ).toLowerCase();
       if (type === "event") counts.events += 1;
       else if (type === "achievement") counts.achievements += 1;
       else counts.announcements += 1;
     });
     return counts;
+  }, [rawUpdates]);
+
+  const nextEventDate = useMemo(() => {
+    for (const u of rawUpdates) {
+      const parsed = parseAnnouncementContent(u.content);
+      if (
+        (parsed.update_type || "").toLowerCase() === "event" &&
+        parsed.date_time
+      ) {
+        return parsed.date_time;
+      }
+    }
+    return null;
   }, [rawUpdates]);
 
   const filteredUpdates = useMemo(() => {
@@ -260,13 +317,22 @@ export default function UpdatesPage() {
     }
   }, [spotlightItems.length, spotlightIndex]);
 
-  const activeSpotlight = spotlightItems[spotlightIndex] || null;
-  const gridUpdates = useMemo(() => {
-    if (viewMode !== "magazine" || searchTerm.trim() || filteredUpdates.length <= 1) {
-      return filteredUpdates;
+  useEffect(() => {
+    if (
+      !isAutoPlaying ||
+      spotlightItems.length <= 1 ||
+      detailUpdate ||
+      showCreateModal
+    ) {
+      return;
     }
-    return filteredUpdates;
-  }, [viewMode, searchTerm, filteredUpdates]);
+    const id = setInterval(() => {
+      setSpotlightIndex((p) => (p + 1) % spotlightItems.length);
+    }, 5500);
+    return () => clearInterval(id);
+  }, [isAutoPlaying, spotlightItems.length, detailUpdate, showCreateModal]);
+
+  const activeSpotlight = spotlightItems[spotlightIndex] || null;
 
   const activeDetailUpdate = useMemo(() => {
     if (!detailUpdate) return null;
@@ -280,7 +346,9 @@ export default function UpdatesPage() {
       if (e.key === "ArrowRight") {
         setLightboxIndex((p) => (p + 1) % lightboxImages.length);
       } else if (e.key === "ArrowLeft") {
-        setLightboxIndex((p) => (p - 1 + lightboxImages.length) % lightboxImages.length);
+        setLightboxIndex(
+          (p) => (p - 1 + lightboxImages.length) % lightboxImages.length
+        );
       } else if (e.key === "Escape") {
         setLightboxImages([]);
       }
@@ -291,7 +359,7 @@ export default function UpdatesPage() {
 
   // ── Form Handlers ──
   const handleFileChange = (e) => {
-    const files = Array.from(e.target.files);
+    const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
     if (selectedFiles.length + files.length > 10) {
       showError("Maximum 10 files allowed.");
@@ -304,9 +372,24 @@ export default function UpdatesPage() {
         return;
       }
       newFiles.push(file);
-      const reader = new FileReader();
-      reader.onloadend = () => setFilePreviews((prev) => [...prev, reader.result]);
-      reader.readAsDataURL(file);
+
+      const isImg = file.type.startsWith("image/");
+      const isVid = file.type.startsWith("video/");
+      if (isImg) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setFilePreviews((prev) => [
+            ...prev,
+            { name: file.name, kind: "image", url: reader.result },
+          ]);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        setFilePreviews((prev) => [
+          ...prev,
+          { name: file.name, kind: isVid ? "video" : "document", url: null },
+        ]);
+      }
     });
     setSelectedFiles((prev) => [...prev, ...newFiles]);
   };
@@ -320,7 +403,9 @@ export default function UpdatesPage() {
   const handlePublish = () => {
     if (!compContent.trim() && !compTitle.trim()) return;
     const combinedDateTime =
-      compDate && compTime ? `${compDate}T${compTime}` : compDate || compTime || "";
+      compDate && compTime
+        ? `${compDate}T${compTime}`
+        : compDate || compTime || "";
 
     const postContent = JSON.stringify({
       department: "PG Department of Computer Science",
@@ -343,7 +428,9 @@ export default function UpdatesPage() {
   const handleSaveEdit = () => {
     if (!compContent.trim() && !compTitle.trim()) return;
     const combinedDateTime =
-      compDate && compTime ? `${compDate}T${compTime}` : compDate || compTime || "";
+      compDate && compTime
+        ? `${compDate}T${compTime}`
+        : compDate || compTime || "";
 
     const postContent = JSON.stringify({
       department: "PG Department of Computer Science",
@@ -371,6 +458,7 @@ export default function UpdatesPage() {
     setCompType(parsed.update_type || "Announcement");
     setCompTitle(parsed.title || "");
     setCompContent(parsed.description || "");
+
     const dt = parsed.date_time || "";
     if (dt.includes("T")) {
       const [dPart, tPart] = dt.split("T");
@@ -392,134 +480,218 @@ export default function UpdatesPage() {
   };
 
   const canEditUpdate = (u) =>
-    Boolean(isUpdateCoordinator && u?.posted_by === user?.id);
+    Boolean(canCompose && u?.posted_by === user?.id);
   const canDeleteUpdate = (u) =>
-    Boolean(isHOD || (isUpdateCoordinator && u?.posted_by === user?.id));
+    Boolean(isHOD || (canCompose && u?.posted_by === user?.id));
+
+  const deleteTargetId =
+    typeof deleteTarget === "object" && deleteTarget !== null
+      ? deleteTarget.id
+      : deleteTarget;
 
   return (
-    <div className="animate-fade-in pb-12 w-full space-y-6">
+    <div
+      className="relative -mx-4 px-4 lg:px-7 pt-3 pb-14 min-h-[calc(100vh-1rem)] overflow-x-hidden space-y-6"
+      style={{
+        background:
+          "radial-gradient(70% 42% at 50% 0%, rgba(255, 236, 178, 0.34) 0%, rgba(244, 247, 240, 0.94) 52%, #F4F7F0 100%)",
+      }}
+    >
       {/* Toast Notifications */}
       {successMessage && (
-        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-2xl border border-emerald-400/20 animate-slide-in">
+        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-2xl border border-emerald-400/30 animate-slide-in">
           <CheckCircle2 className="w-5 h-5 shrink-0" />
           <p className="text-sm font-bold">{successMessage}</p>
         </div>
       )}
       {errorMessage && (
-        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-red-500 to-rose-500 text-white shadow-2xl border border-red-400/20 animate-slide-in">
+        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-red-500 to-rose-600 text-white shadow-2xl border border-red-400/30 animate-slide-in">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <p className="text-sm font-bold">{errorMessage}</p>
         </div>
       )}
 
-      {/* ─── TOP HEADER & ROLE ACTIONS ─── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E9F3DF] border border-[#CFE2BD] text-[#1D5E29] text-[11px] font-extrabold uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            Department Noticeboard
+      {/* ─── TOP STUDIO HERO & INTERACTIVE 3D OAK SHELF ─── */}
+      <header className="relative z-20 space-y-4">
+        {/* Top Utility Strip (Desktop inline Mail + Bell capsule) */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/85 backdrop-blur-sm border border-[#D4E2C6] text-[#1D5E29] text-[11px] font-extrabold uppercase tracking-[0.14em] shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-[#248D37] animate-pulse" />
+            Department Noticeboard · {rawUpdates.length}{" "}
+            {rawUpdates.length === 1 ? "Notice" : "Notices"}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#17241B] tracking-tight leading-tight">
-            Announcements & Updates
-          </h1>
-          <p className="text-xs sm:text-sm text-[#58665B] font-medium mt-1 max-w-2xl">
-            Stay up to date with official notices, upcoming department events, and student or faculty milestones.
-          </p>
+
+          <div className="hidden lg:flex items-center gap-2.5">
+            <div className="botanical-action-box p-1 flex items-center gap-1 relative shrink-0">
+              {isHOD && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsMailModalOpen(true)}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+                    title="Compose Department Mail"
+                    aria-label="Compose Department Mail"
+                  >
+                    <Mail className="w-[18px] h-[18px] stroke-[1.9]" />
+                  </button>
+                  <div className="w-px h-5 bg-[#DCE8CE]" />
+                </>
+              )}
+              <div className="relative flex items-center">
+                <button
+                  id="navbar-notif-btn"
+                  type="button"
+                  onClick={() => setNotifOpen((o) => !o)}
+                  className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+                  title="Notifications"
+                  aria-label="Notifications"
+                >
+                  <Bell
+                    className={`w-[18px] h-[18px] stroke-[1.9] ${
+                      unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""
+                    }`}
+                  />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#1F7D31] text-[9px] px-1 shadow-sm border-2 border-[#FBFDF8]">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                </button>
+                <NotificationsPanel
+                  open={notifOpen}
+                  onClose={() => setNotifOpen(false)}
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Right: Coordinator Avatars + HOD Assign + Coordinator Compose */}
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {(isHOD || isUpdateCoordinator) &&
-            coordData?.coordinators &&
-            coordData.coordinators.length > 0 && (
-              <div className="flex items-center -space-x-1.5 mr-1">
-                {coordData.coordinators.map((coord) => {
-                  const isSelected =
-                    selectedCoordForRemove === `${coord.kind}-${coord.ref_id}`;
-                  return (
-                    <div
-                      key={`${coord.kind}-${coord.ref_id}`}
-                      className="relative shrink-0"
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedCoordForRemove(
-                            isSelected ? null : `${coord.kind}-${coord.ref_id}`
-                          )
-                        }
-                        className="block rounded-full ring-2 ring-white overflow-hidden hover:scale-105 active:scale-95 transition-all focus:outline-none shadow-sm"
-                        title={coord.name}
-                      >
-                        <Avatar
-                          src={coord.profile_picture}
-                          name={coord.name}
-                          size="sm"
-                          className="w-8 h-8 rounded-full"
-                        />
-                      </button>
-                      {isSelected && (
-                        <div className="absolute top-full right-0 mt-2 z-[999] bg-white border border-slate-200 rounded-xl p-2 shadow-xl text-center flex flex-col gap-1 text-[11px] min-w-[96px] whitespace-nowrap">
-                          <span className="font-bold text-slate-800 px-1 truncate max-w-[120px]">
-                            {coord.name}
-                          </span>
-                          {isHOD ? (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeCoordMutation.mutate({
-                                  kind: coord.kind,
-                                  refId: coord.ref_id,
-                                });
-                                setSelectedCoordForRemove(null);
-                              }}
-                              className="text-red-600 hover:bg-red-50 font-bold py-1 px-2 rounded-lg transition-colors cursor-pointer"
-                            >
-                              Remove
-                            </button>
-                          ) : (
-                            <span className="text-slate-400 font-medium px-1">
-                              Coordinator
-                            </span>
+        {/* Main Studio Grid: Editorial Heading + Actions (Left) & 3D Studio Objects Shelf (Right) */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-end">
+          <div className="xl:col-span-6 space-y-4 min-w-0">
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-black text-[#15241A] tracking-tight leading-[1.08]">
+                Announcements{" "}
+                <span className="text-[#1F7D31]">&amp; Updates</span>
+              </h1>
+              <p className="text-xs sm:text-sm text-[#536457] font-medium mt-2 max-w-xl leading-relaxed">
+                Explore official notices, upcoming department events, and
+                faculty or student milestones on our interactive 3D studio
+                noticeboard.
+              </p>
+            </div>
+
+            {/* Coordinator Avatars & Role Actions */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {(isHOD || isUpdateCoordinator) &&
+                coordData?.coordinators &&
+                coordData.coordinators.length > 0 && (
+                  <div
+                    ref={coordGroupRef}
+                    className="flex items-center -space-x-1.5 mr-1"
+                  >
+                    {coordData.coordinators.map((coord) => {
+                      const key = `${coord.kind}-${coord.ref_id}`;
+                      const isSelected = selectedCoordForRemove === key;
+                      return (
+                        <div key={key} className="relative shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedCoordForRemove(isSelected ? null : key)
+                            }
+                            className="block rounded-full ring-2 ring-white overflow-hidden hover:scale-105 active:scale-95 transition-all focus:outline-none shadow-sm cursor-pointer"
+                            title={coord.name}
+                          >
+                            <Avatar
+                              src={coord.profile_picture}
+                              name={coord.name}
+                              size="sm"
+                              className="w-9 h-9 rounded-full"
+                            />
+                          </button>
+                          {isSelected && (
+                            <div className="absolute top-full left-0 sm:right-0 sm:left-auto mt-2 z-[999] bg-white border border-[#DCE5D1] rounded-xl p-2.5 shadow-xl text-center flex flex-col gap-1 text-[11px] min-w-[116px] whitespace-nowrap animate-fade-in">
+                              <span className="font-bold text-slate-800 px-1 truncate max-w-[140px]">
+                                {coord.name}
+                              </span>
+                              {isHOD ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeCoordMutation.mutate({
+                                      kind: coord.kind,
+                                      refId: coord.ref_id,
+                                    });
+                                    setSelectedCoordForRemove(null);
+                                  }}
+                                  className="text-red-600 hover:bg-red-50 font-bold py-1 px-2 rounded-lg transition-colors cursor-pointer"
+                                >
+                                  Remove
+                                </button>
+                              ) : (
+                                <span className="text-slate-400 font-medium px-1">
+                                  Coordinator
+                                </span>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                      );
+                    })}
+                  </div>
+                )}
 
-          {isHOD && (
-            <button
-              type="button"
-              onClick={() => setCoordPickerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-[#F3F8EE] text-[#17241B] border border-[#DCE5D1] text-xs font-extrabold transition-all shadow-sm active:scale-95"
-            >
-              <Users className="w-3.5 h-3.5 text-[#1F7D31]" />
-              Updates coordinator
-            </button>
-          )}
+              {isHOD && (
+                <button
+                  type="button"
+                  onClick={() => setCoordPickerOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-[#F3F8EE] text-[#17241B] border border-[#D4E2C6] text-xs font-extrabold transition-all shadow-sm active:scale-95 cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5 text-[#1F7D31]" />
+                  Updates coordinator
+                </button>
+              )}
 
-          {isUpdateCoordinator && (
-            <button
-              type="button"
-              onClick={triggerCreateModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#228B22] to-[#16A34A] hover:brightness-105 text-white text-xs font-extrabold transition-all shadow-md shadow-emerald-600/20 active:scale-95"
-            >
-              <Plus className="w-4 h-4" />
-              Create Update
-            </button>
-          )}
+              {canCompose && (
+                <button
+                  type="button"
+                  onClick={triggerCreateModal}
+                  className="botanical-emerald-btn inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-extrabold cursor-pointer"
+                >
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                  Create Update
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Interactive 3D Sculptures on Honey-Oak Shelf */}
+          <div className="xl:col-span-6">
+            <StudioOakShelf
+              activeCategory={activeCategory}
+              onSelectCategory={(cat) => {
+                setActiveCategory(cat);
+                setSpotlightIndex(0);
+              }}
+              counts={categoryCounts}
+              nextEventDate={nextEventDate}
+              reducedMotion={Boolean(prefersReducedMotion)}
+              variant="desktop"
+            />
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* ─── INTERACTIVE FILTER, SEARCH, SORT & VIEW TOOLBAR ─── */}
-      <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#DCE5D1] p-3 sm:p-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Category Pills with Live Counts */}
+      {/* ─── FLOATING GLASSMORPHIC COMMAND DOCK ─── */}
+      <section
+        aria-label="Filter and view controls"
+        className="bg-white/90 backdrop-blur-md rounded-2xl border border-[#D6E4C8] p-3 sm:p-3.5 shadow-[0_8px_24px_-12px_rgba(20,48,26,0.12)] flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+      >
+        {/* Category Filter Tabs */}
         <div
-          className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0"
+          className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5 lg:pb-0"
           role="tablist"
           aria-label="Filter updates by category"
         >
@@ -537,16 +709,23 @@ export default function UpdatesPage() {
                   setActiveCategory(cat.key);
                   setSpotlightIndex(0);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+                className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
                   isActive
-                    ? "bg-[#17241B] text-white shadow-sm"
+                    ? "text-white"
                     : "bg-[#F4F7F0] hover:bg-[#E7F0DF] text-[#354639]"
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{cat.label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="updates-cat-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-[#17241B] shadow-sm"
+                  />
+                )}
+                <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
+                <span className="relative z-10">{cat.label}</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
+                  className={`relative z-10 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
                     isActive
                       ? "bg-white/20 text-white"
                       : "bg-white text-[#526557]"
@@ -559,14 +738,15 @@ export default function UpdatesPage() {
           })}
         </div>
 
-        {/* Search + Sort + Layout Switcher */}
+        {/* Search + Sort + View Mode Switcher */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
           {/* Search Input */}
-          <div className="relative flex-1 sm:w-[230px]">
+          <div className="relative flex-1 sm:w-[235px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
             <input
+              ref={searchInputRef}
               type="text"
-              placeholder="Search titles, tags, venues..."
+              placeholder="Search titles, tags, venues... ( / )"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               aria-label="Search updates"
@@ -577,7 +757,7 @@ export default function UpdatesPage() {
                 type="button"
                 onClick={() => setSearchTerm("")}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -587,9 +767,11 @@ export default function UpdatesPage() {
           {/* Sort Pill */}
           <button
             type="button"
-            onClick={() => setSortBy((s) => (s === "latest" ? "popular" : "latest"))}
+            onClick={() =>
+              setSortBy((s) => (s === "latest" ? "popular" : "latest"))
+            }
             title="Toggle sort order"
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors shrink-0 cursor-pointer ${
               sortBy === "popular"
                 ? "bg-rose-50 border-rose-200 text-rose-700"
                 : "bg-[#FAFDF7] border-[#DCE5D1] text-[#354639] hover:bg-[#F0F6EA]"
@@ -608,28 +790,42 @@ export default function UpdatesPage() {
             )}
           </button>
 
-          {/* View Mode Toggle: Magazine / Timeline */}
+          {/* 3-Way View Mode Toggle */}
           <div className="inline-flex items-center p-1 rounded-xl bg-[#F4F7F0] border border-[#DCE5D1] shrink-0">
             <button
               type="button"
               onClick={() => setViewMode("magazine")}
-              aria-label="Showcase grid view"
-              title="Showcase Grid"
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              aria-label="Pinboard grid view"
+              title="Pinboard Grid"
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === "magazine"
                   ? "bg-white text-[#17241B] shadow-sm"
                   : "text-[#637466] hover:text-[#17241B]"
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Grid</span>
+              <span className="hidden sm:inline">Pinboard</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("deck3d")}
+              aria-label="3D Deck view"
+              title="3D Spatial Deck"
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                viewMode === "deck3d"
+                  ? "bg-white text-[#17241B] shadow-sm"
+                  : "text-[#637466] hover:text-[#17241B]"
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">3D Deck</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode("timeline")}
               aria-label="Timeline list view"
               title="Timeline View"
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 viewMode === "timeline"
                   ? "bg-white text-[#17241B] shadow-sm"
                   : "text-[#637466] hover:text-[#17241B]"
@@ -640,15 +836,15 @@ export default function UpdatesPage() {
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ─── MAIN CONTENT STATES ─── */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {[0, 1, 2, 3, 4, 5].map((n) => (
             <div
               key={n}
-              className="h-56 rounded-2xl bg-white/80 border border-[#E2EBD9] p-5 animate-pulse flex flex-col justify-between"
+              className="h-60 rounded-[22px] bg-white/85 border border-[#E2EBD9] p-5 animate-pulse flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <div className="h-5 w-28 rounded-full bg-slate-200/70" />
@@ -672,14 +868,14 @@ export default function UpdatesPage() {
           <button
             type="button"
             onClick={() => refetch()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-[#233729] transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-[#233729] transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Retry
           </button>
         </div>
       ) : filteredUpdates.length === 0 ? (
-        <div className="bg-white/90 rounded-3xl border border-[#DCE5D1] py-16 px-6 text-center shadow-sm">
+        <div className="bg-white/95 rounded-3xl border border-[#DCE5D1] py-16 px-6 text-center shadow-sm">
           <div className="w-14 h-14 rounded-2xl bg-[#F4F7F0] border border-[#DCE5D1] flex items-center justify-center mx-auto mb-4">
             <Megaphone className="w-7 h-7 text-[#6A836E]" />
           </div>
@@ -688,30 +884,44 @@ export default function UpdatesPage() {
           </h3>
           <p className="text-xs text-[#637466] mt-1 max-w-sm mx-auto">
             {searchTerm || activeCategory !== "all"
-              ? "Try clearing your search or switching to another category tab."
+              ? "Try clearing your search or switching to another 3D studio category."
               : "Department announcements, events, and achievements will appear here."}
           </p>
-          {(searchTerm || activeCategory !== "all") && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchTerm("");
-                setActiveCategory("all");
-              }}
-              className="mt-4 px-4 py-2 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-[#24382A] transition-colors"
-            >
-              Show All Updates
-            </button>
-          )}
+          <div className="mt-5 flex items-center justify-center gap-2.5 flex-wrap">
+            {(searchTerm || activeCategory !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setActiveCategory("all");
+                }}
+                className="px-4 py-2 rounded-full bg-[#17241B] text-white text-xs font-bold hover:bg-[#24382A] transition-colors cursor-pointer"
+              >
+                Show All Updates
+              </button>
+            )}
+            {canCompose && (
+              <button
+                type="button"
+                onClick={triggerCreateModal}
+                className="botanical-emerald-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Post Update
+              </button>
+            )}
+          </div>
         </div>
       ) : (
-        <>
-          {/* ─── FEATURED SPOTLIGHT CAROUSEL (Magazine Mode when not actively searching) ─── */}
+        <div className="space-y-6">
+          {/* Featured 3D Tilting Spotlight Showcase (shown in Pinboard mode when not searching) */}
           {viewMode === "magazine" && activeSpotlight && !searchTerm.trim() && (
-            <SpotlightBanner
+            <SpotlightShowcase3D
               update={activeSpotlight}
               total={spotlightItems.length}
               index={spotlightIndex}
+              isAutoPlaying={isAutoPlaying}
+              onToggleAutoPlay={() => setIsAutoPlaying((v) => !v)}
               onPrev={() =>
                 setSpotlightIndex(
                   (p) => (p - 1 + spotlightItems.length) % spotlightItems.length
@@ -727,14 +937,25 @@ export default function UpdatesPage() {
                 setLightboxIndex(idx);
               }}
               onLike={() => likeMutation.mutate(activeSpotlight.id)}
-              prefersReducedMotion={prefersReducedMotion}
+              prefersReducedMotion={Boolean(prefersReducedMotion)}
             />
           )}
 
-          {/* ─── GRID VIEW (BENTO CARDS) OR TIMELINE VIEW ─── */}
-          {viewMode === "magazine" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {gridUpdates.map((update) => (
+          {/* Active View Body */}
+          {viewMode === "deck3d" ? (
+            <Deck3DView
+              updates={filteredUpdates}
+              onOpenDetail={(u) => setDetailUpdate(u)}
+              onOpenLightbox={(urls, idx) => {
+                setLightboxImages(urls);
+                setLightboxIndex(idx);
+              }}
+              onLike={(id) => likeMutation.mutate(id)}
+              prefersReducedMotion={Boolean(prefersReducedMotion)}
+            />
+          ) : viewMode === "magazine" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {filteredUpdates.map((update) => (
                 <UpdateBentoCard
                   key={update.id}
                   update={update}
@@ -744,6 +965,7 @@ export default function UpdatesPage() {
                   onToggleKebab={() =>
                     setOpenKebabId(openKebabId === update.id ? null : update.id)
                   }
+                  onCloseKebab={() => setOpenKebabId(null)}
                   onEdit={() => {
                     openEditModal(update);
                     setOpenKebabId(null);
@@ -762,19 +984,20 @@ export default function UpdatesPage() {
               ))}
             </div>
           ) : (
-            <div className="relative pl-4 sm:pl-8 space-y-5 before:content-[''] before:absolute before:left-[11px] sm:before:left-[19px] before:top-4 before:bottom-4 before:w-[2px] before:bg-[#D4E1C8]">
-              {gridUpdates.map((update) => {
+            /* Chronological Studio Timeline View */
+            <div className="relative pl-5 sm:pl-9 space-y-5 before:content-[''] before:absolute before:left-[12px] sm:before:left-[20px] before:top-4 before:bottom-4 before:w-[2px] before:bg-[#CFE0C2]">
+              {filteredUpdates.map((update) => {
                 const parsed = parseAnnouncementContent(update.content);
                 const meta = getCategoryMeta(parsed.update_type);
                 const urls = extractAttachmentUrls(update);
                 return (
                   <div key={update.id} className="relative pl-4 sm:pl-6">
-                    {/* Timeline Node Dot */}
+                    {/* Glowing Timeline Node */}
                     <span
-                      className={`absolute -left-[9px] sm:-left-[13px] top-6 w-4 h-4 rounded-full ring-4 ring-[#F4F7F0] ${meta.dotClass}`}
+                      className={`absolute -left-[9px] sm:-left-[13px] top-6 w-4 h-4 rounded-full ring-4 ring-[#F4F7F0] shadow-sm ${meta.dotClass}`}
                     />
-                    <article className="bg-white rounded-2xl border border-[#DCE5D1] hover:border-[#A9CD99] p-5 shadow-sm transition-all">
-                      <div className="flex items-start justify-between gap-3 mb-2">
+                    <article className="bg-white rounded-[22px] border border-[#DCE5D1] hover:border-[#A9CD99] p-5 sm:p-6 shadow-[0_8px_24px_-12px_rgba(20,48,26,0.12)] transition-all">
+                      <div className="flex items-start justify-between gap-3 mb-2.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${meta.badgeClass}`}
@@ -787,6 +1010,7 @@ export default function UpdatesPage() {
                           </span>
                           <span className="text-[11px] text-gray-400">
                             · {formatTime(update.created_at)}
+                            {update.is_edited ? " · Edited" : ""}
                           </span>
                         </div>
 
@@ -796,7 +1020,7 @@ export default function UpdatesPage() {
                               type="button"
                               onClick={() => openEditModal(update)}
                               aria-label="Edit announcement"
-                              className="p-1.5 rounded-lg text-gray-400 hover:text-amber-700 hover:bg-amber-50 transition-colors"
+                              className="p-1.5 rounded-lg text-gray-400 hover:text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
@@ -806,7 +1030,7 @@ export default function UpdatesPage() {
                               type="button"
                               onClick={() => setDeleteTarget(update.id)}
                               aria-label="Delete announcement"
-                              className="p-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                              className="p-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -816,7 +1040,7 @@ export default function UpdatesPage() {
 
                       <h3
                         onClick={() => setDetailUpdate(update)}
-                        className="text-lg font-black text-gray-900 hover:text-[#1F7D31] cursor-pointer transition-colors"
+                        className="text-lg font-black text-[#17241B] hover:text-[#1F7D31] cursor-pointer transition-colors"
                       >
                         {parsed.title || parsed.update_type || "Department Update"}
                       </h3>
@@ -839,7 +1063,7 @@ export default function UpdatesPage() {
                         </div>
                       )}
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-3 border-t border-gray-100">
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 mt-3.5 border-t border-gray-100">
                         <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-gray-500">
                           {parsed.date_time && (
                             <span className="inline-flex items-center gap-1">
@@ -863,7 +1087,7 @@ export default function UpdatesPage() {
                           <button
                             type="button"
                             onClick={() => setDetailUpdate(update)}
-                            className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#F4F7F0] hover:bg-[#E5F0DB] text-[#17241B] text-xs font-bold transition-colors"
+                            className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-[#F4F7F0] hover:bg-[#E5F0DB] text-[#17241B] text-xs font-bold transition-colors cursor-pointer"
                           >
                             Open Notice
                             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -876,16 +1100,16 @@ export default function UpdatesPage() {
               })}
             </div>
           )}
-        </>
+        </div>
       )}
 
-      {/* ── Full Notice Detail Modal ── */}
+      {/* Full Announcement Detail Modal */}
       <AnnouncementDetailModal
         update={activeDetailUpdate}
         onClose={() => setDetailUpdate(null)}
         onLike={(id) => likeMutation.mutate(id)}
         onEdit={openEditModal}
-        onDelete={(u) => setDeleteTarget(u.id)}
+        onDelete={(u) => setDeleteTarget(u?.id ?? u)}
         onOpenLightbox={(urls, idx) => {
           setLightboxImages(urls);
           setLightboxIndex(idx);
@@ -896,257 +1120,40 @@ export default function UpdatesPage() {
         }
       />
 
-      {/* ── Center Compose/Edit Modal ── */}
-      {showCreateModal &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/45 backdrop-blur-[5px] p-0 sm:p-4 md:p-6 animate-fade-in"
-            onClick={() => setShowCreateModal(false)}
-          >
-            <div
-              className="bg-white w-full h-full sm:h-auto sm:max-h-[90vh] max-w-[900px] sm:w-[95%] md:w-[900px] sm:rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden transition-all duration-200"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
-                <div>
-                  <h3 className="text-lg font-black text-gray-900">
-                    {editTarget ? "Edit Update" : "Create New Update"}
-                  </h3>
-                  <p className="text-xs text-gray-400">
-                    Provide announcement details and publish to the noticeboard.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="p-2 rounded-xl hover:bg-gray-100 text-gray-400 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="p-6 flex-1 overflow-y-auto space-y-5">
-                <div className="bg-gray-50 p-3.5 rounded-2xl border border-gray-100">
-                  <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                    Department
-                  </label>
-                  <p className="text-sm font-bold text-gray-700">
-                    PG Department of Computer Science
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                    Update Type
-                  </label>
-                  <select
-                    value={compType}
-                    onChange={(e) => setCompType(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
-                  >
-                    <option value="Announcement">Announcement</option>
-                    <option value="Event">Event</option>
-                    <option value="Achievement">Achievement</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                    Title
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Enter a clear headline..."
-                    value={compTitle}
-                    onChange={(e) => setCompTitle(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                    Description
-                  </label>
-                  <textarea
-                    placeholder="Write your announcement details..."
-                    value={compContent}
-                    onChange={(e) => setCompContent(e.target.value)}
-                    rows={6}
-                    className="w-full p-3.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 resize-none leading-relaxed"
-                  />
-                </div>
-
-                {!editTarget && (
-                  <div>
-                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                      Media & Document Upload
-                    </label>
-                    <div
-                      onClick={() => fileInputRef.current?.click()}
-                      className="border-2 border-dashed border-gray-200 hover:border-emerald-400 rounded-2xl p-6 text-center cursor-pointer transition-all bg-gray-50/50 group"
-                    >
-                      <Image className="w-8 h-8 text-gray-400 mx-auto mb-2 group-hover:scale-105 transition-transform" />
-                      <p className="text-xs font-bold text-gray-600">
-                        Add photos / videos / PDF / documents or drag and drop
-                      </p>
-                      <p className="text-[10px] text-gray-400 mt-1">
-                        Maximum 10 files (Up to 5MB each)
-                      </p>
-                    </div>
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleFileChange}
-                      multiple
-                      accept="image/*,video/*,application/pdf,.doc,.docx"
-                      className="hidden"
-                    />
-
-                    {filePreviews.length > 0 && (
-                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-3 animate-fade-in">
-                        {filePreviews.map((preview, idx) => (
-                          <div
-                            key={idx}
-                            className="relative rounded-xl border border-gray-200 overflow-hidden h-20 bg-gray-50"
-                          >
-                            <img
-                              src={preview}
-                              alt="preview"
-                              className="w-full h-full object-cover"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => removeFile(idx)}
-                              className="absolute top-1 right-1 p-0.5 rounded-full bg-black/60 hover:bg-black/80 text-white transition-colors shadow"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                      Date
-                    </label>
-                    <input
-                      type="date"
-                      value={compDate}
-                      onChange={(e) => setCompDate(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                      Time
-                    </label>
-                    <input
-                      type="time"
-                      value={compTime}
-                      onChange={(e) => setCompTime(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                    Location (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Seminar Hall"
-                    value={compLocation}
-                    onChange={(e) => setCompLocation(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-                    Tags
-                  </label>
-                  <div className="flex flex-wrap gap-2 p-2 rounded-xl border border-gray-200 bg-white min-h-[42px] items-center">
-                    {compTags.map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold border border-emerald-200/60"
-                      >
-                        {tag}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCompTags(compTags.filter((_, i) => i !== idx))
-                          }
-                          className="hover:text-red-500 focus:outline-none shrink-0"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </span>
-                    ))}
-                    <input
-                      type="text"
-                      placeholder="Type and press Enter or comma..."
-                      value={newTagInput}
-                      onChange={(e) => setNewTagInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === ",") {
-                          e.preventDefault();
-                          const clean = newTagInput.trim().replace(/,/g, "");
-                          if (clean && !compTags.includes(clean)) {
-                            setCompTags([...compTags, clean]);
-                          }
-                          setNewTagInput("");
-                        }
-                      }}
-                      className="flex-1 bg-transparent border-0 outline-none p-0 text-sm text-gray-900 placeholder-gray-400 focus:ring-0 min-w-[120px]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="px-6 py-4 bg-gray-50/70 border-t border-gray-100 flex items-center justify-end gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-5 py-2.5 rounded-full border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-100 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={editTarget ? handleSaveEdit : handlePublish}
-                  disabled={
-                    createMutation.isPending ||
-                    editMutation.isPending ||
-                    (!compContent.trim() && !compTitle.trim())
-                  }
-                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#228B22] to-[#16A34A] hover:brightness-105 text-white text-xs font-bold transition-all shadow-md disabled:opacity-60"
-                >
-                  {editTarget
-                    ? editMutation.isPending
-                      ? "Saving..."
-                      : "Save Changes"
-                    : createMutation.isPending
-                      ? "Publishing..."
-                      : "Publish Update"}
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      {/* Compose / Edit Modal */}
+      <ComposeUpdateModal
+        open={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        editTarget={editTarget}
+        compType={compType}
+        setCompType={setCompType}
+        compTitle={compTitle}
+        setCompTitle={setCompTitle}
+        compContent={compContent}
+        setCompContent={setCompContent}
+        compDate={compDate}
+        setCompDate={setCompDate}
+        compTime={compTime}
+        setCompTime={setCompTime}
+        compLocation={compLocation}
+        setCompLocation={setCompLocation}
+        compTags={compTags}
+        setCompTags={setCompTags}
+        newTagInput={newTagInput}
+        setNewTagInput={setNewTagInput}
+        filePreviews={filePreviews}
+        fileInputRef={fileInputRef}
+        handleFileChange={handleFileChange}
+        removeFile={removeFile}
+        onSubmit={editTarget ? handleSaveEdit : handlePublish}
+        isPending={createMutation.isPending || editMutation.isPending}
+      />
 
       {/* Delete Confirmation */}
       <ConfirmDialog
-        open={!!deleteTarget}
+        open={!!deleteTargetId}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={() => deleteMutation.mutate(deleteTarget)}
+        onConfirm={() => deleteMutation.mutate(deleteTargetId)}
         title="Delete Announcement"
         message="Are you sure you want to delete this announcement? This action is permanent and cannot be undone."
         confirmText="Delete Announcement"
@@ -1170,6 +1177,12 @@ export default function UpdatesPage() {
         emptyText="No eligible faculty or forum members found."
       />
 
+      {/* Department Mail Composer (HOD) */}
+      <MailComposerModal
+        isOpen={isMailModalOpen}
+        onClose={() => setIsMailModalOpen(false)}
+      />
+
       {/* Image Lightbox */}
       {lightboxImages.length > 0 &&
         createPortal(
@@ -1181,7 +1194,7 @@ export default function UpdatesPage() {
               type="button"
               onClick={() => setLightboxImages([])}
               aria-label="Close lightbox"
-              className="absolute top-5 right-5 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-[100000]"
+              className="absolute top-5 right-5 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-[100000] cursor-pointer"
             >
               <X className="w-6 h-6" />
             </button>
@@ -1191,7 +1204,7 @@ export default function UpdatesPage() {
                 <button
                   type="button"
                   aria-label="Previous image"
-                  className="absolute left-5 p-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-[100000] focus:outline-none"
+                  className="absolute left-5 p-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-[100000] focus:outline-none cursor-pointer"
                   onClick={(e) => {
                     e.stopPropagation();
                     setLightboxIndex(
@@ -1206,7 +1219,7 @@ export default function UpdatesPage() {
                 <button
                   type="button"
                   aria-label="Next image"
-                  className="absolute right-5 p-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-[100000] focus:outline-none"
+                  className="absolute right-5 p-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-[100000] focus:outline-none cursor-pointer"
                   onClick={(e) => {
                     e.stopPropagation();
                     setLightboxIndex((prev) => (prev + 1) % lightboxImages.length);
@@ -1234,390 +1247,5 @@ export default function UpdatesPage() {
           document.body
         )}
     </div>
-  );
-}
-
-/* ─── Interactive Spotlight Showcase Carousel ─────────────────────────────── */
-function SpotlightBanner({
-  update,
-  total,
-  index,
-  onPrev,
-  onNext,
-  onSelectIdx,
-  onOpenDetail,
-  onOpenLightbox,
-  onLike,
-  prefersReducedMotion,
-}) {
-  const parsed = parseAnnouncementContent(update.content);
-  const meta = getCategoryMeta(parsed.update_type);
-  const urls = extractAttachmentUrls(update);
-  const imageUrls = urls.filter((u) => getFileType(u) === "image");
-  const docCount = urls.filter((u) => getFileType(u) === "document").length;
-
-  return (
-    <div className="relative rounded-3xl overflow-hidden bg-white border border-[#DCE5D1] shadow-[0_12px_32px_-12px_rgba(23,36,27,0.12)]">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={update.id}
-          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-          transition={{ duration: 0.22 }}
-          className="grid grid-cols-1 lg:grid-cols-12"
-        >
-          {/* Left Content Column */}
-          <div className="lg:col-span-7 p-5 sm:p-7 flex flex-col justify-between gap-4">
-            <div>
-              <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold ${meta.badgeClass}`}
-                  >
-                    <meta.icon className="w-3.5 h-3.5" />
-                    Spotlight · {parsed.update_type || "Announcement"}
-                  </span>
-                  <span className="text-xs font-medium text-gray-400">
-                    {formatShortDate(update.created_at)} · {formatTime(update.created_at)}
-                  </span>
-                </div>
-
-                {total > 1 && (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={onPrev}
-                      aria-label="Previous highlight"
-                      className="w-8 h-8 rounded-full bg-[#F4F7F0] hover:bg-[#E4EEDB] text-[#17241B] flex items-center justify-center transition-colors"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className="text-[11px] font-bold text-gray-500 tabular-nums px-1">
-                      {index + 1} / {total}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onNext}
-                      aria-label="Next highlight"
-                      className="w-8 h-8 rounded-full bg-[#F4F7F0] hover:bg-[#E4EEDB] text-[#17241B] flex items-center justify-center transition-colors"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <h2
-                onClick={onOpenDetail}
-                className="text-xl sm:text-2xl font-black text-[#17241B] tracking-tight leading-snug cursor-pointer hover:text-[#1F7D31] transition-colors"
-              >
-                {parsed.title || parsed.update_type || "Department Update"}
-              </h2>
-
-              {parsed.description && (
-                <p className="text-sm text-[#4D5C50] leading-relaxed mt-2 line-clamp-3">
-                  {parsed.description}
-                </p>
-              )}
-
-              {(parsed.date_time || parsed.location || urls.length > 0) && (
-                <div className="flex flex-wrap items-center gap-2 mt-4">
-                  {parsed.date_time && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#F4F7F0] text-[#283B2C] text-xs font-semibold">
-                      <Calendar className="w-3.5 h-3.5 text-emerald-700" />
-                      {formatEventDate(parsed.date_time)}
-                    </span>
-                  )}
-                  {parsed.location && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-900 text-xs font-semibold">
-                      <MapPin className="w-3.5 h-3.5 text-amber-700" />
-                      {parsed.location}
-                    </span>
-                  )}
-                  {urls.length > 0 && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold">
-                      <Paperclip className="w-3.5 h-3.5 text-slate-500" />
-                      {urls.length} {urls.length === 1 ? "attachment" : "attachments"}
-                      {docCount > 0 ? ` (${docCount} doc)` : ""}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between gap-3 pt-3 border-t border-gray-100">
-              <div className="flex items-center gap-2">
-                <LikeButton
-                  liked={update.liked}
-                  count={update.like_count}
-                  onClick={onLike}
-                />
-                <button
-                  type="button"
-                  onClick={onOpenDetail}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#17241B] hover:bg-[#24382A] text-white text-xs font-bold transition-colors"
-                >
-                  Read Full Notice
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {total > 1 && (
-                <div className="hidden sm:flex items-center gap-1.5">
-                  {Array.from({ length: total }).map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => onSelectIdx(i)}
-                      aria-label={`Highlight ${i + 1}`}
-                      className={`h-2 rounded-full transition-all ${
-                        i === index
-                          ? "w-6 bg-[#1F7D31]"
-                          : "w-2 bg-gray-200 hover:bg-gray-300"
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right Media / Editorial Preview Column */}
-          <div className="lg:col-span-5 bg-[#F4F7F0] border-t lg:border-t-0 lg:border-l border-[#E2EBD9] min-h-[200px] relative flex items-center justify-center overflow-hidden">
-            {imageUrls.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => onOpenLightbox(imageUrls, 0)}
-                className="w-full h-full min-h-[220px] max-h-[300px] relative group cursor-pointer focus:outline-none"
-              >
-                <img
-                  src={imageUrls[0]}
-                  alt={parsed.title || "Update preview"}
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                />
-                {imageUrls.length > 1 && (
-                  <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-black/70 text-white text-xs font-bold backdrop-blur-sm">
-                    +{imageUrls.length - 1} photos
-                  </span>
-                )}
-              </button>
-            ) : (
-              <div
-                onClick={onOpenDetail}
-                className={`w-full h-full min-h-[220px] p-6 bg-gradient-to-br ${meta.accentGrad} text-white flex flex-col justify-between cursor-pointer`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-widest bg-white/15 px-2.5 py-1 rounded-full">
-                    {parsed.department}
-                  </span>
-                  <meta.icon className="w-6 h-6 text-white/80" />
-                </div>
-                <div className="my-auto py-4">
-                  <p className="text-xs uppercase tracking-wider text-white/75 font-bold">
-                    {parsed.update_type}
-                  </p>
-                  <p className="text-lg font-black leading-snug mt-1 line-clamp-2">
-                    {parsed.title || parsed.description?.slice(0, 70) || "Department Notice"}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between text-xs font-semibold text-white/85">
-                  <span>Click to open notice</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </div>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      </AnimatePresence>
-    </div>
-  );
-}
-
-/* ─── Interactive Bento Card ──────────────────────────────────────────────── */
-function UpdateBentoCard({
-  update,
-  canEdit,
-  canDelete,
-  openKebab,
-  onToggleKebab,
-  onEdit,
-  onDelete,
-  onOpenDetail,
-  onOpenLightbox,
-  onLike,
-}) {
-  const parsed = parseAnnouncementContent(update.content);
-  const meta = getCategoryMeta(parsed.update_type);
-  const urls = extractAttachmentUrls(update);
-  const imageUrls = urls.filter((u) => getFileType(u) === "image");
-  const otherUrls = urls.filter((u) => getFileType(u) !== "image");
-
-  return (
-    <article className="group bg-white rounded-2xl border border-[#DCE5D1] hover:border-[#A7CE99] hover:shadow-lg transition-all duration-200 flex flex-col justify-between overflow-hidden">
-      {/* Subtle Top Category Strip */}
-      <div className={`h-1 w-full bg-gradient-to-r ${meta.accentGrad}`} />
-
-      <div className="p-5 flex-1 flex flex-col">
-        {/* Card Header */}
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${meta.badgeClass}`}
-            >
-              <meta.icon className="w-3 h-3" />
-              {parsed.update_type || "Announcement"}
-            </span>
-            <span className="text-[11px] text-gray-400 truncate">
-              {formatTime(update.created_at)}
-            </span>
-          </div>
-
-          {(canEdit || canDelete) && (
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={onToggleKebab}
-                aria-label="Update actions"
-                className="w-7 h-7 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center font-bold"
-              >
-                ···
-              </button>
-              {openKebab && (
-                <div className="absolute right-0 mt-1 w-32 bg-white border border-gray-200 rounded-xl shadow-xl z-20 py-1">
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={onEdit}
-                      className="w-full text-left px-3.5 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                      Edit
-                    </button>
-                  )}
-                  {canDelete && (
-                    <button
-                      type="button"
-                      onClick={onDelete}
-                      className="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Delete
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Title & Description */}
-        <div
-          onClick={onOpenDetail}
-          className="cursor-pointer flex-1 space-y-2"
-        >
-          <h3 className="text-base sm:text-[17px] font-black text-[#17241B] group-hover:text-[#1F7D31] transition-colors leading-snug line-clamp-2">
-            {parsed.title || parsed.update_type || "Department Update"}
-          </h3>
-
-          {parsed.description && (
-            <p className="text-xs sm:text-[13px] text-gray-600 leading-relaxed line-clamp-3">
-              {parsed.description}
-            </p>
-          )}
-        </div>
-
-        {/* Media Thumbnail / Document Preview */}
-        {imageUrls.length > 0 && (
-          <button
-            type="button"
-            onClick={() => onOpenLightbox(imageUrls, 0)}
-            className="mt-3.5 relative rounded-xl overflow-hidden border border-gray-100 h-36 w-full bg-slate-50 cursor-pointer focus:outline-none"
-          >
-            <img
-              src={imageUrls[0]}
-              alt="attachment"
-              loading="lazy"
-              className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-300"
-            />
-            {imageUrls.length > 1 && (
-              <span className="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full bg-black/70 text-white text-[10px] font-bold">
-                +{imageUrls.length - 1} more
-              </span>
-            )}
-          </button>
-        )}
-
-        {otherUrls.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {otherUrls.slice(0, 2).map((url, idx) => {
-              const name = decodeURIComponent(
-                url.split("/").pop()?.split("?")[0] || "Attachment"
-              );
-              return (
-                <a
-                  key={idx}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F4F7F0] hover:bg-[#E7F0DF] border border-[#DCE5D1] text-[11px] font-semibold text-[#2E4233] max-w-full"
-                >
-                  <FileText className="w-3 h-3 shrink-0 text-[#1F7D31]" />
-                  <span className="truncate max-w-[170px]">{name}</span>
-                </a>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Event Date / Location Tags */}
-        {(parsed.date_time || parsed.location) && (
-          <div className="flex flex-wrap items-center gap-2 mt-3 text-[11px] font-semibold text-gray-500">
-            {parsed.date_time && (
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-emerald-700" />
-                {formatEventDate(parsed.date_time)}
-              </span>
-            )}
-            {parsed.location && (
-              <span className="inline-flex items-center gap-1 truncate max-w-[180px]">
-                <MapPin className="w-3 h-3 text-amber-600" />
-                {parsed.location}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Card Footer */}
-      <div className="px-5 py-3 bg-[#FAFDF7] border-t border-[#EDF3E6] flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onLike}
-          aria-label={update.liked ? "Unlike update" : "Like update"}
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-all ${
-            update.liked
-              ? "bg-rose-50 border-rose-200 text-rose-600"
-              : "bg-white border-gray-200 text-gray-500 hover:text-rose-500"
-          }`}
-        >
-          <Heart
-            className={`w-3.5 h-3.5 ${
-              update.liked ? "fill-rose-500 text-rose-500" : ""
-            }`}
-          />
-          <span>{update.like_count || 0}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenDetail}
-          className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1F7D31] hover:text-[#155E24] transition-colors"
-        >
-          Details
-          <ArrowUpRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-    </article>
   );
 }
