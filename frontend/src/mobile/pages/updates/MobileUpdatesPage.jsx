@@ -1,72 +1,53 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { createPortal } from "react-dom";
 import {
-  listUpdates, createUpdate, editUpdate, deleteUpdate, toggleUpdateLike,
-  listCoordinators, listEligibleCoordinators, assignCoordinator, removeCoordinator,
+  listUpdates,
+  createUpdate,
+  editUpdate,
+  deleteUpdate,
+  toggleUpdateLike,
+  listCoordinators,
+  listEligibleCoordinators,
+  assignCoordinator,
+  removeCoordinator,
 } from "../../../api/updates";
 import { useAuth } from "../../../context/AuthContext";
-import { parseUpdateContent } from "../../../utils/updateContent";
-import { Spinner } from "../../../components/ui/Spinner";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { Avatar } from "../../../components/ui/Avatar";
 import { SearchPicker } from "../../../components/shared/SearchPicker";
-import MobileCard from "../../components/MobileCard";
-import MobileEmptyState from "../../components/MobileEmptyState";
 import MobileFAB from "../../components/MobileFAB";
 import BottomSheet from "../../layout/BottomSheet";
+import { Plus, Trash2, X, Image, Send } from "lucide-react";
 import {
-  Megaphone, Plus, Heart, Edit2, Trash2, X,
-  Calendar, Image, Clock, MapPin, ChevronRight,
-  Zap, Users, FileText, ArrowUpRight, MoreVertical,
-  Send,
-} from "lucide-react";
-import { format, formatDistanceToNow } from "date-fns";
-import { parseUTCDate } from "../../../utils/dateUtils";
-
-function formatTime(dateStr) {
-  try { return formatDistanceToNow(parseUTCDate(dateStr), { addSuffix: true }); }
-  catch { return ""; }
-}
-
-function parseAnnouncementContent(contentStr) {
-  const parsed = parseUpdateContent(contentStr);
-  return {
-    department: parsed.department || "PG Department of Computer Science",
-    update_type: parsed.updateType || "Announcement",
-    title: parsed.isStructured && parsed.title !== parsed.updateType ? parsed.title : "",
-    description: parsed.description || "",
-    date_time: parsed.dateTime || "",
-    location: parsed.location || "",
-    tags: parsed.tags || [],
-  };
-}
-
-function getFileType(url) {
-  if (!url) return "unknown";
-  const lower = url.toLowerCase();
-  if (lower.endsWith(".mp4") || lower.endsWith(".mov") || lower.endsWith(".webm")) return "video";
-  if (lower.endsWith(".pdf") || lower.endsWith(".docx") || lower.endsWith(".doc") || lower.endsWith(".xls") || lower.endsWith(".xlsx") || lower.endsWith(".ppt") || lower.endsWith(".pptx")) return "document";
-  return "image";
-}
-
-const TAG_COLORS = {
-  Notice:"bg-blue-50 text-blue-700",
-  Announcement:"bg-amber-50 text-amber-700",
-  Event:"bg-violet-50 text-violet-700",
-  Alert:"bg-red-50 text-red-700",
-};
+  TV_CHANNELS,
+  parseAnnouncementContent,
+} from "../../../pages/updates/components/hiveTvUtils";
+import MobileHiveTvStage from "../../../pages/updates/components/MobileHiveTvStage";
+import AnnouncementDetailModal from "../../../pages/updates/components/AnnouncementDetailModal";
 
 export default function MobileUpdatesPage() {
   const { user } = useAuth();
   const isHOD = user?.role === "HOD";
   const queryClient = useQueryClient();
 
-  const [page, setPage] = useState(1);
+  // Hive TV states
+  const [activeFilterTab, setActiveFilterTab] = useState("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [slideDirection, setSlideDirection] = useState(1);
+  const [channelFlashKey, setChannelFlashKey] = useState(0);
+  const [isPoweredOn, setIsPoweredOn] = useState(true);
+
+  // Modals / BottomSheets
+  const [detailUpdate, setDetailUpdate] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [composeOpen, setComposeOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [coordSheetOpen, setCoordSheetOpen] = useState(false);
   const [coordPickerOpen, setCoordPickerOpen] = useState(false);
+  const [lightboxImages, setLightboxImages] = useState([]);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
 
   // Compose form
   const [compType, setCompType] = useState("Announcement");
@@ -81,18 +62,37 @@ export default function MobileUpdatesPage() {
 
   const { data: coordData } = useQuery({
     queryKey: ["coordinators"],
-    queryFn: () => listCoordinators().then(r => r.data),
+    queryFn: () => listCoordinators().then((r) => r.data),
   });
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["updates", page],
-    queryFn: () => listUpdates({ page, per_page: 10 }).then(r => r.data),
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["updates", "mobile-tv-feed"],
+    queryFn: () => listUpdates({ page: 1, per_page: 50 }).then((r) => r.data),
   });
 
-  const isUpdateCoordinator = user?.faculty?.is_update_coordinator
-    || (user?.role === "STUDENT" && ((coordData?.coordinators || []).some(c => c.name === user?.name) || user?.student?.forum_role?.toLowerCase() === "media secretary"));
+  const isUpdateCoordinator =
+    user?.faculty?.is_update_coordinator ||
+    (user?.role === "STUDENT" &&
+      ((coordData?.coordinators || []).some((c) => c.name === user?.name) ||
+        user?.student?.forum_role?.toLowerCase() === "media secretary"));
 
   const canCompose = isHOD || isUpdateCoordinator;
+
+  const resetForm = useCallback(() => {
+    setCompType("Announcement");
+    setCompTitle("");
+    setCompContent("");
+    setCompDate("");
+    setCompTime("");
+    setCompLocation("");
+    setSelectedFiles([]);
+    setFilePreviews([]);
+  }, []);
 
   const createMutation = useMutation({
     mutationFn: (formData) => createUpdate(formData),
@@ -100,11 +100,13 @@ export default function MobileUpdatesPage() {
       queryClient.invalidateQueries({ queryKey: ["updates"] });
       setComposeOpen(false);
       resetForm();
+      setCurrentIndex(0);
     },
   });
 
   const editMutation = useMutation({
-    mutationFn: ({ id, content, attachment_url, attachment_type }) => editUpdate(id, { content, attachment_url, attachment_type }),
+    mutationFn: ({ id, content, attachment_url, attachment_type }) =>
+      editUpdate(id, { content, attachment_url, attachment_type }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["updates"] });
       setComposeOpen(false);
@@ -118,6 +120,7 @@ export default function MobileUpdatesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["updates"] });
       setDeleteTarget(null);
+      setDetailUpdate(null);
     },
   });
 
@@ -139,16 +142,98 @@ export default function MobileUpdatesPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["coordinators"] }),
   });
 
-  const resetForm = () => {
-    setCompType("Announcement");
-    setCompTitle("");
-    setCompContent("");
-    setCompDate("");
-    setCompTime("");
-    setCompLocation("");
-    setSelectedFiles([]);
-    setFilePreviews([]);
-  };
+  const rawUpdates = data?.updates || [];
+
+  const finalUpdates = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+    return rawUpdates.filter((u) => {
+      const parsed = parseAnnouncementContent(u.content);
+      if (query) {
+        const haystack = (
+          parsed.title +
+          " " +
+          parsed.description +
+          " " +
+          parsed.department +
+          " " +
+          (parsed.tags ? parsed.tags.join(" ") : "")
+        ).toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+
+      const type = (parsed.update_type || "Announcement").toLowerCase();
+      if (activeFilterTab === "all") return true;
+      if (activeFilterTab === "announcements") return type === "announcement";
+      if (activeFilterTab === "events") return type === "event";
+      if (activeFilterTab === "achievements") return type === "achievement";
+      return true;
+    });
+  }, [rawUpdates, searchTerm, activeFilterTab]);
+
+  const activeDetailUpdate = useMemo(() => {
+    if (!detailUpdate) return null;
+    return rawUpdates.find((u) => u.id === detailUpdate.id) || detailUpdate;
+  }, [detailUpdate, rawUpdates]);
+
+  useEffect(() => {
+    if (finalUpdates.length === 0 || currentIndex >= finalUpdates.length) {
+      setCurrentIndex(0);
+    }
+  }, [finalUpdates.length, currentIndex]);
+
+  const handleSelectChannel = useCallback((channelKey) => {
+    setActiveFilterTab(channelKey);
+    setCurrentIndex(0);
+    setSlideDirection(1);
+    setChannelFlashKey((k) => k + 1);
+    setIsPoweredOn(true);
+  }, []);
+
+  const handlePrevSlide = useCallback(() => {
+    if (!isPoweredOn) {
+      setIsPoweredOn(true);
+      return;
+    }
+    if (finalUpdates.length <= 1) return;
+    setSlideDirection(-1);
+    setChannelFlashKey((k) => k + 1);
+    setCurrentIndex(
+      (prev) => (prev - 1 + finalUpdates.length) % finalUpdates.length
+    );
+  }, [finalUpdates.length, isPoweredOn]);
+
+  const handleNextSlide = useCallback(() => {
+    if (!isPoweredOn) {
+      setIsPoweredOn(true);
+      return;
+    }
+    if (finalUpdates.length <= 1) return;
+    setSlideDirection(1);
+    setChannelFlashKey((k) => k + 1);
+    setCurrentIndex((prev) => (prev + 1) % finalUpdates.length);
+  }, [finalUpdates.length, isPoweredOn]);
+
+  const handlePrevChannel = useCallback(() => {
+    const idx = TV_CHANNELS.findIndex((c) => c.key === activeFilterTab);
+    const prevIdx =
+      (idx === -1 ? 0 : idx - 1 + TV_CHANNELS.length) % TV_CHANNELS.length;
+    handleSelectChannel(TV_CHANNELS[prevIdx].key);
+  }, [activeFilterTab, handleSelectChannel]);
+
+  const handleNextChannel = useCallback(() => {
+    const idx = TV_CHANNELS.findIndex((c) => c.key === activeFilterTab);
+    const nextIdx = (idx === -1 ? 0 : idx + 1) % TV_CHANNELS.length;
+    handleSelectChannel(TV_CHANNELS[nextIdx].key);
+  }, [activeFilterTab, handleSelectChannel]);
+
+  const handleRemoteOk = useCallback(() => {
+    if (!isPoweredOn) {
+      setIsPoweredOn(true);
+      return;
+    }
+    const target = finalUpdates[currentIndex];
+    if (target) setDetailUpdate(target);
+  }, [isPoweredOn, finalUpdates, currentIndex]);
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
@@ -160,15 +245,18 @@ export default function MobileUpdatesPage() {
       if (file.size > 5 * 1024 * 1024) return;
       newFiles.push(file);
       const reader = new FileReader();
-      reader.onloadend = () => setFilePreviews(prev => [...prev, reader.result]);
+      reader.onloadend = () => setFilePreviews((prev) => [...prev, reader.result]);
       reader.readAsDataURL(file);
     });
-    setSelectedFiles(prev => [...prev, ...newFiles]);
+    setSelectedFiles((prev) => [...prev, ...newFiles]);
   };
 
   const handlePublish = () => {
     if (!compContent.trim() && !compTitle.trim()) return;
-    const dt = compDate && compTime ? `${compDate}T${compTime}` : compDate || compTime || "";
+    const dt =
+      compDate && compTime
+        ? `${compDate}T${compTime}`
+        : compDate || compTime || "";
     const postContent = JSON.stringify({
       department: "PG Department of Computer Science",
       update_type: compType,
@@ -191,7 +279,7 @@ export default function MobileUpdatesPage() {
     } else {
       const formData = new FormData();
       formData.append("content", postContent);
-      selectedFiles.forEach(file => formData.append("attachment", file));
+      selectedFiles.forEach((file) => formData.append("attachment", file));
       createMutation.mutate(formData);
     }
   };
@@ -215,90 +303,103 @@ export default function MobileUpdatesPage() {
     setComposeOpen(true);
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Spinner />
-      </div>
-    );
-  }
-
-  const updates = data?.updates || [];
+  const canEditUpdate = (u) => Boolean(canCompose && u?.posted_by === user?.id);
+  const canDeleteUpdate = (u) =>
+    Boolean(isHOD || (canCompose && u?.posted_by === user?.id));
 
   return (
-    <div className="mobile-fade-in pb-6 space-y-4">
-      {/* Coordinator Management (HOD only) */}
-      {isHOD && (
-        <button
-          onClick={() => setCoordSheetOpen(true)}
-          className="mobile-tappable flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-gray-200/60 text-xs font-bold text-gray-700"
-        >
-          <Users className="w-3.5 h-3.5 text-[#F05A2B]" />
-          Coordinators
-        </button>
-      )}
+    <div className="mobile-fade-in pb-10">
+      <MobileHiveTvStage
+        bleedWrapper
+        updates={finalUpdates}
+        currentIndex={currentIndex}
+        activeChannel={activeFilterTab}
+        isPoweredOn={isPoweredOn}
+        channelFlashKey={channelFlashKey}
+        slideDirection={slideDirection}
+        isLoading={isLoading}
+        isError={isError}
+        searchTerm={searchTerm}
+        onSearchChange={(val) => {
+          setSearchTerm(val);
+          setCurrentIndex(0);
+        }}
+        isHOD={isHOD}
+        isUpdateCoordinator={false}
+        onOpenCoordinators={() => setCoordSheetOpen(true)}
+        onRetry={() => refetch()}
+        onSelectChannel={handleSelectChannel}
+        onPrevSlide={handlePrevSlide}
+        onNextSlide={handleNextSlide}
+        onPrevChannel={handlePrevChannel}
+        onNextChannel={handleNextChannel}
+        onSelectSlide={(idx) => {
+          setSlideDirection(idx >= currentIndex ? 1 : -1);
+          setCurrentIndex(idx);
+        }}
+        onOpenDetail={(u) => (u ? setDetailUpdate(u) : handleRemoteOk())}
+        onTogglePower={() => setIsPoweredOn((v) => !v)}
+        onLike={(id) => likeMutation.mutate(id)}
+        onEdit={openEdit}
+        onDelete={(id) => {
+          const target = rawUpdates.find((item) => item.id === id) || { id };
+          setDeleteTarget(target);
+        }}
+        canEditUpdate={canEditUpdate}
+        canDeleteUpdate={canDeleteUpdate}
+      />
 
-      {/* Updates Feed */}
-      {updates.length === 0 ? (
-        <MobileEmptyState
-          icon={Megaphone}
-          title="No announcements yet"
-          description="Department updates and announcements will appear here."
-        />
-      ) : (
-        <div className="space-y-3">
-          {updates.map(upd => (
-            <UpdateCard
-              key={upd.id}
-              upd={upd}
-              canManage={isHOD || (canCompose && upd.author_id === user?.id)}
-              onEdit={() => openEdit(upd)}
-              onDelete={() => setDeleteTarget(upd)}
-              onLike={() => likeMutation.mutate(upd.id)}
-            />
-          ))}
-        </div>
-      )}
+      {/* Detail Modal */}
+      <AnnouncementDetailModal
+        update={activeDetailUpdate}
+        onClose={() => setDetailUpdate(null)}
+        onLike={(id) => likeMutation.mutate(id)}
+        onEdit={openEdit}
+        onDelete={(u) => setDeleteTarget(u)}
+        onOpenLightbox={(urls, idx) => {
+          setLightboxImages(urls);
+          setLightboxIndex(idx);
+        }}
+        canEdit={activeDetailUpdate ? canEditUpdate(activeDetailUpdate) : false}
+        canDelete={
+          activeDetailUpdate ? canDeleteUpdate(activeDetailUpdate) : false
+        }
+      />
 
-      {/* Pagination */}
-      {updates.length > 0 && data?.pages > 1 && (
-        <div className="flex items-center justify-center gap-3 pt-2">
-          <button
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="mobile-tappable px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold disabled:opacity-40"
-          >
-            Previous
-          </button>
-          <span className="text-xs font-bold text-gray-400 tabular-nums">{page}/{data.pages}</span>
-          <button
-            onClick={() => setPage(p => Math.min(data.pages, p + 1))}
-            disabled={page >= data.pages}
-            className="mobile-tappable px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold disabled:opacity-40"
-          >
-            Next
-          </button>
-        </div>
-      )}
-
-      {/* FAB */}
+      {/* FAB for HOD & Update Coordinators */}
       {canCompose && (
-        <MobileFAB onClick={() => { resetForm(); setEditTarget(null); setComposeOpen(true); }} icon={Plus} label="New Update" />
+        <MobileFAB
+          onClick={() => {
+            resetForm();
+            setEditTarget(null);
+            setComposeOpen(true);
+          }}
+          icon={Plus}
+          label="New Update"
+        />
       )}
 
-      {/* Compose/Edit Bottom Sheet */}
-      <BottomSheet open={composeOpen} onClose={() => { setComposeOpen(false); setEditTarget(null); resetForm(); }} title={editTarget ? "Edit Update" : "New Update"}>
+      {/* Compose / Edit Bottom Sheet */}
+      <BottomSheet
+        open={composeOpen}
+        onClose={() => {
+          setComposeOpen(false);
+          setEditTarget(null);
+          resetForm();
+        }}
+        title={editTarget ? "Edit Update" : "New Update"}
+      >
         <div className="space-y-3">
-          {/* Type Selector */}
           <div className="flex gap-2 overflow-x-auto mobile-hide-scrollbar">
-            {["Announcement", "Notice", "Event", "Alert"].map(t => (
+            {["Announcement", "Event", "Achievement"].map((t) => (
               <button
                 key={t}
+                type="button"
                 onClick={() => setCompType(t)}
                 className={`mobile-tappable whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${
                   compType === t
-                    ? "bg-[#F05A2B] text-white border-[#F05A2B]"
-                    :"bg-white text-gray-600 border-gray-200"
+                    ? "bg-emerald-600 text-white border-emerald-600"
+                    : "bg-white text-gray-600 border-gray-200"
                 }`}
               >
                 {t}
@@ -311,7 +412,7 @@ export default function MobileUpdatesPage() {
             value={compTitle}
             onChange={(e) => setCompTitle(e.target.value)}
             placeholder="Title"
-            className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500/30"
+            className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
           />
 
           <textarea
@@ -319,31 +420,60 @@ export default function MobileUpdatesPage() {
             onChange={(e) => setCompContent(e.target.value)}
             placeholder="Write your announcement..."
             rows={4}
-            className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500/30 resize-none"
+            className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 resize-none"
           />
 
           {compType === "Event" && (
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">Date</label>
-                <input type="date"value={compDate} onChange={e => setCompDate(e.target.value)} className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none"/>
+                <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">
+                  Date
+                </label>
+                <input
+                  type="date"
+                  value={compDate}
+                  onChange={(e) => setCompDate(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none"
+                />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">Time</label>
-                <input type="time"value={compTime} onChange={e => setCompTime(e.target.value)} className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none"/>
+                <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">
+                  Time
+                </label>
+                <input
+                  type="time"
+                  value={compTime}
+                  onChange={(e) => setCompTime(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none"
+                />
               </div>
               <div className="col-span-2">
-                <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">Location</label>
-                <input type="text"value={compLocation} onChange={e => setCompLocation(e.target.value)} placeholder="Venue"className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none"/>
+                <label className="text-[10px] font-bold text-gray-400 uppercase mb-1 block">
+                  Location
+                </label>
+                <input
+                  type="text"
+                  value={compLocation}
+                  onChange={(e) => setCompLocation(e.target.value)}
+                  placeholder="Venue"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 text-gray-900 focus:outline-none"
+                />
               </div>
             </div>
           )}
 
-          {/* File Attachment */}
           {!editTarget && (
             <div>
-              <input ref={fileInputRef} type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx" onChange={handleFileChange} className="hidden" />
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept="image/*,video/*,.pdf,.doc,.docx"
+                onChange={handleFileChange}
+                className="hidden"
+              />
               <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="mobile-tappable flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-gray-300 text-xs font-semibold text-gray-500 w-full justify-center"
               >
@@ -353,12 +483,20 @@ export default function MobileUpdatesPage() {
               {filePreviews.length > 0 && (
                 <div className="flex gap-2 mt-2 overflow-x-auto mobile-hide-scrollbar">
                   {filePreviews.map((src, idx) => (
-                    <div key={idx} className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-gray-200">
-                      <img src={src} alt="" className="w-full h-full object-cover" />
+                    <div
+                      key={idx}
+                      className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border border-gray-200"
+                    >
+                      <img
+                        src={src}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
                       <button
+                        type="button"
                         onClick={() => {
-                          setSelectedFiles(p => p.filter((_, i) => i !== idx));
-                          setFilePreviews(p => p.filter((_, i) => i !== idx));
+                          setSelectedFiles((p) => p.filter((_, i) => i !== idx));
+                          setFilePreviews((p) => p.filter((_, i) => i !== idx));
                         }}
                         className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center"
                       >
@@ -372,11 +510,16 @@ export default function MobileUpdatesPage() {
           )}
 
           <button
+            type="button"
             onClick={handlePublish}
-            disabled={createMutation.isPending || editMutation.isPending || (!compContent.trim() && !compTitle.trim())}
-            className="mobile-tappable w-full py-3 rounded-2xl bg-gradient-to-r from-[#FF8365] to-[#F05A2B] text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2"
+            disabled={
+              createMutation.isPending ||
+              editMutation.isPending ||
+              (!compContent.trim() && !compTitle.trim())
+            }
+            className="mobile-tappable w-full py-3 rounded-2xl bg-gradient-to-r from-[#22C55E] to-[#15803D] text-white text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            {(createMutation.isPending || editMutation.isPending) ? (
+            {createMutation.isPending || editMutation.isPending ? (
               <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
             ) : (
               <Send className="w-4 h-4" />
@@ -387,20 +530,44 @@ export default function MobileUpdatesPage() {
       </BottomSheet>
 
       {/* Coordinator Sheet */}
-      <BottomSheet open={coordSheetOpen} onClose={() => setCoordSheetOpen(false)} title="Update Coordinators">
+      <BottomSheet
+        open={coordSheetOpen}
+        onClose={() => setCoordSheetOpen(false)}
+        title="Update Coordinators"
+      >
         <div className="space-y-2">
           {(coordData?.coordinators || []).length === 0 ? (
-            <p className="text-xs text-gray-400 text-center py-4">No coordinators assigned.</p>
+            <p className="text-xs text-gray-400 text-center py-4">
+              No coordinators assigned.
+            </p>
           ) : (
-            (coordData?.coordinators || []).map(c => (
-              <div key={c.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-50">
-                <Avatar src={c.profile_picture} name={c.name} size="sm" className="w-8 h-8 shrink-0" />
+            (coordData?.coordinators || []).map((c) => (
+              <div
+                key={`${c.kind}-${c.ref_id}`}
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-50"
+              >
+                <Avatar
+                  src={c.profile_picture}
+                  name={c.name}
+                  size="sm"
+                  className="w-8 h-8 shrink-0"
+                />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-gray-900 truncate">{c.name}</p>
-                  <p className="text-[10px] text-gray-400 truncate">{c.kind === "faculty" ? "Faculty" : "Student"}</p>
+                  <p className="text-xs font-bold text-gray-900 truncate">
+                    {c.name}
+                  </p>
+                  <p className="text-[10px] text-gray-400 truncate">
+                    {c.subtitle || (c.kind === "faculty" ? "Faculty" : "Student")}
+                  </p>
                 </div>
                 <button
-                  onClick={() => removeCoordMutation.mutate({ kind: c.kind, refId: c.ref_id })}
+                  type="button"
+                  onClick={() =>
+                    removeCoordMutation.mutate({
+                      kind: c.kind,
+                      refId: c.ref_id,
+                    })
+                  }
                   className="mobile-tappable p-1.5 rounded-lg text-gray-400 hover:text-red-500"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -409,7 +576,11 @@ export default function MobileUpdatesPage() {
             ))
           )}
           <button
-            onClick={() => { setCoordSheetOpen(false); setTimeout(() => setCoordPickerOpen(true), 300); }}
+            type="button"
+            onClick={() => {
+              setCoordSheetOpen(false);
+              setTimeout(() => setCoordPickerOpen(true), 250);
+            }}
             className="mobile-tappable w-full py-2.5 rounded-xl border border-dashed border-gray-300 text-xs font-bold text-gray-500 flex items-center justify-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -418,28 +589,77 @@ export default function MobileUpdatesPage() {
         </div>
       </BottomSheet>
 
-      {coordPickerOpen && (
-        <SearchPicker
-          title="Add Coordinator"
-          queryKey="eligible-coordinators"
-          queryFn={() => listEligibleCoordinators().then(r => r.data.eligible)}
-          onSelect={(item) => {
-            setCoordPickerOpen(false);
-            assignCoordMutation.mutate({ kind: item.kind, refId: item.ref_id });
-          }}
-          onClose={() => setCoordPickerOpen(false)}
-          placeholder="Search faculty or students..."
-          renderItem={(item) => (
-            <div className="flex items-center gap-2">
-              <Avatar src={item.profile_picture} name={item.name} size="sm" className="w-7 h-7" />
-              <div>
-                <p className="text-sm font-semibold text-gray-900">{item.name}</p>
-                <p className="text-xs text-gray-400">{item.kind}</p>
+      {/* Coordinator Search Picker */}
+      <SearchPicker
+        open={coordPickerOpen}
+        onClose={() => setCoordPickerOpen(false)}
+        title="Add Coordinator"
+        queryKey="eligible-coordinators"
+        fetchFn={(search) =>
+          listEligibleCoordinators(search).then((r) => r.data.eligible)
+        }
+        onPick={(item) => {
+          assignCoordMutation.mutate({ kind: item.kind, refId: item.ref_id });
+        }}
+        picking={assignCoordMutation.isPending}
+        placeholder="Search faculty or forum members…"
+        emptyText="No eligible faculty or forum members found."
+      />
+
+      {/* Image Lightbox */}
+      {lightboxImages.length > 0 &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-black/90 p-4"
+            onClick={() => setLightboxImages([])}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxImages([])}
+              aria-label="Close lightbox"
+              className="absolute top-4 right-4 p-2.5 rounded-full bg-white/15 text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={lightboxImages[lightboxIndex]}
+              alt="Lightbox view"
+              className="max-w-full max-h-[80vh] object-contain rounded-xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+            {lightboxImages.length > 1 && (
+              <div
+                className="flex items-center gap-4 mt-4"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex(
+                      (p) => (p - 1 + lightboxImages.length) % lightboxImages.length
+                    )
+                  }
+                  className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold"
+                >
+                  Prev
+                </button>
+                <span className="text-white/75 text-xs font-bold">
+                  {lightboxIndex + 1} / {lightboxImages.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex((p) => (p + 1) % lightboxImages.length)
+                  }
+                  className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold"
+                >
+                  Next
+                </button>
               </div>
-            </div>
-          )}
-        />
-      )}
+            )}
+          </div>,
+          document.body
+        )}
 
       <ConfirmDialog
         open={!!deleteTarget}
@@ -451,133 +671,5 @@ export default function MobileUpdatesPage() {
         danger
       />
     </div>
-  );
-}
-
-function UpdateCard({ upd, canManage, onEdit, onDelete, onLike }) {
-  const parsed = parseAnnouncementContent(upd.content);
-  const title = parsed.title || parsed.update_type || "Update";
-  const desc = parsed.description || "";
-  const tag = parsed.update_type || "Notice";
-  const tagCls = TAG_COLORS[tag] || TAG_COLORS.Notice;
-  const urls = upd.attachment_urls || (upd.attachment_url ? [upd.attachment_url] : []);
-  const imageUrls = urls.filter(u => getFileType(u) === "image");
-  const otherUrls = urls.filter(u => getFileType(u) !== "image");
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <MobileCard>
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-xl bg-[#F05A2B]/10 flex items-center justify-center shrink-0">
-            <Zap className="w-4 h-4 text-[#F05A2B]" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-gray-900 truncate">{title}</h3>
-              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md ${tagCls}`}>{tag}</span>
-            </div>
-            <p className="text-[10px] text-gray-400 mt-0.5">
-              <Clock className="w-3 h-3 inline mr-0.5" />
-              {formatTime(upd.created_at)}
-              {upd.author_name && ` · ${upd.author_name}`}
-            </p>
-          </div>
-        </div>
-        {canManage && (
-          <div className="flex items-center gap-1 shrink-0">
-            <button onClick={onEdit} className="mobile-tappable p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50">
-              <Edit2 className="w-3.5 h-3.5" />
-            </button>
-            <button onClick={onDelete} className="mobile-tappable p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50">
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Description */}
-      {desc && (
-        <div className="mb-3">
-          <p className={`text-sm text-gray-700 leading-relaxed ${expanded ?"":"line-clamp-3"}`}>
-            {desc}
-          </p>
-          {desc.length > 150 && (
-            <button onClick={() => setExpanded(!expanded)} className="text-xs font-bold text-primary-600 mt-1">
-              {expanded ? "Show less" : "Read more"}
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Event Details */}
-      {parsed.date_time && (
-        <div className="flex items-center gap-2 text-[11px] text-gray-500 mb-2">
-          <Calendar className="w-3.5 h-3.5 shrink-0" />
-          <span>{parsed.date_time}</span>
-        </div>
-      )}
-      {parsed.location && (
-        <div className="flex items-center gap-2 text-[11px] text-gray-500 mb-2">
-          <MapPin className="w-3.5 h-3.5 shrink-0" />
-          <span>{parsed.location}</span>
-        </div>
-      )}
-
-      {/* Image Gallery */}
-      {imageUrls.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto mobile-hide-scrollbar mb-3 -mx-1 px-1">
-          {imageUrls.map((url, idx) => (
-            <div key={idx} className="shrink-0 w-32 h-24 rounded-xl overflow-hidden border border-gray-200">
-              <img src={url} alt="" className="w-full h-full object-cover" loading="lazy" />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Document Attachments */}
-      {otherUrls.length > 0 && (
-        <div className="space-y-1.5 mb-3">
-          {otherUrls.map((url, idx) => {
-            const type = getFileType(url);
-            if (type === "video") {
-              return (
-                <div key={idx} className="rounded-xl overflow-hidden border border-gray-200 aspect-video max-h-[180px]">
-                  <video src={url} controls className="w-full h-full object-cover" />
-                </div>
-              );
-            }
-            const filename = decodeURIComponent(url.split("/").pop() || "Document");
-            return (
-              <a key={idx} href={url} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-2.5 p-2.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg bg-violet-100 flex items-center justify-center text-violet-600 shrink-0">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <span className="text-xs font-semibold text-gray-700 truncate flex-1">{filename}</span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-              </a>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Like Button */}
-      <div className="flex items-center pt-2 border-t border-gray-100">
-        <button
-          onClick={onLike}
-          className={`mobile-tappable flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
-            upd.liked
-              ?"bg-rose-50 border-rose-100 text-rose-500"
-              :"bg-gray-50 border-gray-200 text-gray-400 hover:text-rose-500"
-          }`}
-        >
-          <Heart className={`w-3.5 h-3.5 ${upd.liked ? "fill-rose-500 text-rose-500" : ""}`} />
-          {upd.like_count || 0}
-        </button>
-      </div>
-    </MobileCard>
   );
 }
