@@ -10,175 +10,175 @@ export function HeroMegaphoneSvg({ className = "" }) {
 
   return (
     <svg
-      viewBox="0 0 220 200"
+      viewBox="0 0 220 190"
       aria-hidden="true"
       className={`select-none shrink-0 overflow-visible ${className}`}
     >
       <defs>
         {/* Dark matte charcoal rear cylinder & handle */}
-        <linearGradient id={`charcoalBody-${uid}`} x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0%" stopColor="#656864" />
-          <stop offset="42%" stopColor="#424542" />
-          <stop offset="100%" stopColor="#262826" />
+        <linearGradient id={`charcoalBody-${uid}`} x1="0" y1="0" x2="0.2" y2="1">
+          <stop offset="0%" stopColor="#6C6F6B" />
+          <stop offset="42%" stopColor="#414441" />
+          <stop offset="100%" stopColor="#232523" />
         </linearGradient>
-        <linearGradient id={`handleSide-${uid}`} x1="0" y1="0" x2="1" y2="0.4">
-          <stop offset="0%" stopColor="#585B58" />
-          <stop offset="55%" stopColor="#383A38" />
-          <stop offset="100%" stopColor="#212321" />
-        </linearGradient>
-
-        {/* Pistachio / lime-green horn body */}
-        <linearGradient id={`hornOuter-${uid}`} x1="0.1" y1="0" x2="0.4" y2="1">
-          <stop offset="0%" stopColor="#D7F29E" />
-          <stop offset="48%" stopColor="#B6E172" />
-          <stop offset="100%" stopColor="#82B342" />
+        <linearGradient id={`handleBody-${uid}`} x1="0" y1="0" x2="1" y2="0.2">
+          <stop offset="0%" stopColor="#3B3D3B" />
+          <stop offset="65%" stopColor="#2A2C2A" />
+          <stop offset="100%" stopColor="#4F524F" />
         </linearGradient>
 
-        {/* Rim ring */}
-        <linearGradient id={`hornRim-${uid}`} x1="0" y1="0" x2="0.8" y2="1">
-          <stop offset="0%" stopColor="#DFF6AD" />
-          <stop offset="55%" stopColor="#B0DC6D" />
-          <stop offset="100%" stopColor="#86B846" />
+        {/* Pistachio / lime-green smooth horn body */}
+        <linearGradient id={`hornOuter-${uid}`} x1="0.15" y1="0" x2="0.3" y2="1">
+          <stop offset="0%" stopColor="#DDF5A8" />
+          <stop offset="45%" stopColor="#B5DF72" />
+          <stop offset="82%" stopColor="#8EC24C" />
+          <stop offset="100%" stopColor="#74A539" />
         </linearGradient>
 
-        {/* Deep inner horn cavity */}
-        <radialGradient id={`hornInner-${uid}`} cx="58%" cy="46%" r="58%">
-          <stop offset="0%" stopColor="#436020" />
-          <stop offset="58%" stopColor="#6E9A39" />
-          <stop offset="100%" stopColor="#94C554" />
+        {/* Plump rounded front rim */}
+        <linearGradient id={`hornRim-${uid}`} x1="0.1" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stopColor="#E4F8B5" />
+          <stop offset="50%" stopColor="#B6E173" />
+          <stop offset="100%" stopColor="#85B645" />
+        </linearGradient>
+
+        {/* Deep olive-green inner cavity bowl */}
+        <radialGradient id={`hornInner-${uid}`} cx="62%" cy="48%" r="60%">
+          <stop offset="0%" stopColor="#3A551B" />
+          <stop offset="52%" stopColor="#638E31" />
+          <stop offset="85%" stopColor="#8CBD4E" />
+          <stop offset="100%" stopColor="#A2D064" />
         </radialGradient>
 
-        {/* Center cream-white acoustic emitter cone */}
-        <linearGradient id={`emitterCone-${uid}`} x1="0.2" y1="0" x2="0.4" y2="1">
+        {/* Smooth cream-white inner acoustic cone */}
+        <linearGradient id={`emitterCone-${uid}`} x1="0" y1="0" x2="0.1" y2="1">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="60%" stopColor="#EAF2DC" />
-          <stop offset="100%" stopColor="#C4D3AF" />
+          <stop offset="55%" stopColor="#EDF4E1" />
+          <stop offset="100%" stopColor="#B8CA9F" />
         </linearGradient>
 
-        {/* Glossy lilac 3D teardrop bursts */}
-        <radialGradient id={`lilacDrop-${uid}`} cx="35%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#FDF0FF" />
-          <stop offset="48%" stopColor="#E6B0F4" />
-          <stop offset="100%" stopColor="#BE6DD4" />
-        </radialGradient>
+        {/* Inner cavity clip path so center cone emerges cleanly from inside bowl */}
+        <clipPath id={`innerBowlClip-${uid}`}>
+          <ellipse cx="138" cy="82" rx="31.5" ry="50" />
+        </clipPath>
 
-        <filter id={`megaDrop-${uid}`} x="-15%" y="-15%" width="140%" height="145%">
-          <feDropShadow dx="1" dy="8" stdDeviation="5" floodColor="#23421A" floodOpacity="0.18" />
-        </filter>
-        <filter id={`dropletShadow-${uid}`} x="-25%" y="-25%" width="160%" height="160%">
-          <feDropShadow dx="1" dy="3" stdDeviation="2" floodColor="#7D3B91" floodOpacity="0.22" />
+        {/* Bright pastel glossy lavender-lilac bursts */}
+        <linearGradient id={`lilacDrop-${uid}`} x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stopColor="#FCEBFF" />
+          <stop offset="45%" stopColor="#EBB7F7" />
+          <stop offset="100%" stopColor="#CC7CE2" />
+        </linearGradient>
+
+        <filter id={`megaSoftShadow-${uid}`} x="-15%" y="-15%" width="135%" height="140%">
+          <feDropShadow dx="0" dy="6" stdDeviation="4" floodColor="#23421A" floodOpacity="0.14" />
         </filter>
       </defs>
 
-      <g filter={`url(#megaDrop-${uid})`}>
-        {/* Angled Charcoal Pistol Handle */}
-        <path
-          d="M 54,114 L 74,111 L 88,148 C 89,151 87,154 84,156 L 71,163 C 68,165 65,163 64,160 C 57,144 54,129 54,114 Z"
-          fill={`url(#handleSide-${uid})`}
-        />
-        {/* Lighter beveled front chamfer of handle */}
-        <path
-          d="M 70,112 L 77,111 L 90,147 C 91,150 89,152 86,154 L 82,155 C 76,141 72,127 70,112 Z"
-          fill="#555855"
-        />
-        {/* Cute lime-green square button on handle */}
-        <rect
-          x="67"
-          y="124"
-          width="7.5"
-          height="9.5"
-          rx="1.8"
-          transform="rotate(-14 70 128)"
-          fill="#A8DF66"
-          stroke="#2E322E"
-          strokeWidth="0.9"
-        />
+      <g filter={`url(#megaSoftShadow-${uid})`}>
+        {/* Entire megaphone built horizontally on y=82, then rotated -14deg cleanly */}
+        <g transform="rotate(-14 102 86)">
+          {/* Angled Charcoal Pistol Handle */}
+          <path
+            d="M 52,102 L 73,102 L 78,146 C 78.4,149.5 76,152 72.5,153 L 61,156 C 57.5,157 55,154.5 54.5,151 C 51.5,134 51,118 52,102 Z"
+            fill={`url(#handleBody-${uid})`}
+          />
+          {/* Crisp beveled right highlight facet on handle */}
+          <path
+            d="M 67,102 L 73,102 L 78,146 C 78.3,149 76.5,151.5 73.5,152.5 L 71,153 C 68.5,137 67.2,120 67,102 Z"
+            fill="#5C605C"
+          />
+          {/* Cute pastel lime square button on handle */}
+          <rect
+            x="63"
+            y="113"
+            width="6.5"
+            height="8.5"
+            rx="1.6"
+            fill="#AEE36D"
+            stroke="#272A27"
+            strokeWidth="0.9"
+          />
 
-        {/* Rear Charcoal Cylinder Cap */}
-        <path
-          d="M 46,66 C 32,71 27,89 33,104 C 38,116 50,122 63,118 L 76,113 L 61,61 Z"
-          fill={`url(#charcoalBody-${uid})`}
-        />
-        {/* Subtle collar ring between charcoal cap and green horn */}
-        <ellipse
-          cx="66"
-          cy="87"
-          rx="11"
-          ry="27"
-          transform="rotate(-15 66 87)"
-          fill="#2D302D"
-        />
+          {/* Matte Charcoal Rear Housing Dome */}
+          <path
+            d="M 56,56 C 36,56 28,68 28,82 C 28,96 36,108 56,108 L 69,108 L 69,56 Z"
+            fill={`url(#charcoalBody-${uid})`}
+          />
+          {/* Recessed Collar Ring */}
+          <ellipse cx="68" cy="82" rx="10" ry="26" fill="#2A2C2A" />
 
-        {/* Pistachio-Green Flared Horn Body */}
-        <path
-          d="M 55,68 C 72,62 96,47 118,28 L 151,134 C 122,126 92,118 67,114 C 54,104 49,81 55,68 Z"
-          fill={`url(#hornOuter-${uid})`}
-        />
+          {/* Pistachio-Green Smooth Flared Horn (tangent at top (136,24) and bottom (136,140)) */}
+          <path
+            d="M 65,57 C 90,56 112,24 136,24 L 136,140 C 112,140 90,108 65,107 C 57,95 57,69 65,57 Z"
+            fill={`url(#hornOuter-${uid})`}
+          />
 
-        {/* Open Mouth Outer Rim */}
-        <ellipse
-          cx="135"
-          cy="81"
-          rx="39"
-          ry="58"
-          transform="rotate(-12 135 81)"
-          fill={`url(#hornRim-${uid})`}
-        />
+          {/* Thick Plump Rounded Front Rim */}
+          <ellipse
+            cx="136"
+            cy="82"
+            rx="38"
+            ry="58"
+            fill={`url(#hornRim-${uid})`}
+          />
 
-        {/* Deep Olive-Green Inner Acoustic Cavity */}
-        <ellipse
-          cx="136"
-          cy="81"
-          rx="33"
-          ry="50"
-          transform="rotate(-12 136 81)"
-          fill={`url(#hornInner-${uid})`}
-        />
+          {/* Deep Olive-Green Inner Acoustic Cavity */}
+          <ellipse
+            cx="138"
+            cy="82"
+            rx="31.5"
+            ry="50"
+            fill={`url(#hornInner-${uid})`}
+          />
 
-        {/* Center Cream-White Acoustic Emitter Cone */}
-        <path
-          d="M 102,69 L 138,71 C 145,72 148,77 148,82 C 148,87 144,91 137,92 L 101,97 C 96,89 96,77 102,69 Z"
-          fill={`url(#emitterCone-${uid})`}
-        />
-        {/* Charcoal Rounded Nose Tip */}
-        <ellipse
-          cx="141"
-          cy="82"
-          rx="5.5"
-          ry="8.5"
-          transform="rotate(-10 141 82)"
-          fill="#4A4D4A"
-        />
+          {/* Center Cream-White Acoustic Emitter Cone clipped cleanly inside bowl */}
+          <g clipPath={`url(#innerBowlClip-${uid})`}>
+            <path
+              d="M 102,65 L 142,72 C 147,73 150,77 150,82 C 150,87 147,91 142,92 L 102,99 Z"
+              fill={`url(#emitterCone-${uid})`}
+            />
+            {/* Flush Charcoal Nose Cap */}
+            <ellipse cx="144" cy="82" rx="4.5" ry="7.2" fill="#464946" />
+          </g>
+        </g>
       </g>
 
-      {/* Glossy Pastel Lavender-Lilac 3D Sound Burst Droplets */}
-      <g filter={`url(#dropletShadow-${uid})`}>
-        {/* Upper cluster */}
+      {/* Clean Glossy Pastel Lilac 3D Sound Burst Droplets (spaced cleanly outside mouth) */}
+      <g>
+        {/* Upper-right cluster */}
         <path
-          d="M 164,46 C 166,34 170,22 175,23 C 180,24 179,36 168,49 C 166,51 163,49 164,46 Z"
+          d="M 167,38 C 170,27 175,18 179,19 C 183,20 181,31 171,41 C 169,43 166,41 167,38 Z"
           fill={`url(#lilacDrop-${uid})`}
         />
         <path
-          d="M 164,57 C 178,44 198,35 204,42 C 209,48 194,61 168,62 C 164,62 162,59 164,57 Z"
+          d="M 171,50 C 184,38 202,30 207,37 C 211,43 196,55 174,55 C 170,55 169,52 171,50 Z"
           fill={`url(#lilacDrop-${uid})`}
         />
         <path
-          d="M 171,69 C 182,68 195,70 195,76 C 195,81 182,81 170,74 C 168,72 168,69 171,69 Z"
+          d="M 177,63 C 187,62 199,64 199,70 C 199,75 186,74 176,68 C 174,66 174,63 177,63 Z"
           fill={`url(#lilacDrop-${uid})`}
         />
 
-        {/* Lower cluster */}
+        {/* Lower-right cluster */}
         <path
-          d="M 163,115 C 174,113 186,115 186,121 C 186,126 173,125 162,120 C 160,118 160,115 163,115 Z"
+          d="M 169,111 C 180,109 191,112 191,117 C 191,122 178,121 168,116 C 166,114 166,111 169,111 Z"
           fill={`url(#lilacDrop-${uid})`}
         />
         <path
-          d="M 154,118 C 168,125 185,142 178,151 C 171,159 156,144 150,121 C 149,118 151,116 154,118 Z"
+          d="M 160,115 C 173,122 189,138 182,146 C 175,154 160,139 156,118 C 155,115 157,113 160,115 Z"
           fill={`url(#lilacDrop-${uid})`}
         />
         <path
-          d="M 146,125 C 150,136 152,148 145,150 C 139,151 138,139 142,125 C 143,123 145,123 146,125 Z"
+          d="M 151,123 C 155,134 156,146 150,147 C 144,148 143,136 147,123 C 148,121 150,121 151,123 Z"
           fill={`url(#lilacDrop-${uid})`}
+        />
+
+        {/* Tiny glossy white shine ticks on droplets */}
+        <path
+          d="M 182,45 L 198,38 M 168,125 L 177,139"
+          stroke="rgba(255,255,255,0.65)"
+          strokeWidth="2"
+          strokeLinecap="round"
         />
       </g>
     </svg>
