@@ -1,5 +1,5 @@
 import { ArrowRight, Calendar, Clock, MapPin, Plus } from "lucide-react";
-import { ClayPushpin3D } from "./studio3d/ClayStudioAssets";
+import { ClayPushpinSvg } from "./UpdatesIllustrations";
 import { buildUpcomingSchedule } from "./updateHelpers";
 
 /**
@@ -22,7 +22,7 @@ export default function WhatsComingUpNote({
       className="relative pt-3 w-full"
     >
       {/* 3D Glossy Green Pushpin */}
-      <ClayPushpin3D className="absolute -top-2 right-5 z-30 w-11 h-11" />
+      <ClayPushpinSvg className="absolute -top-2 right-5 z-30 w-11 h-11" />
 
       {/* Torn-Edge Cream Sticky Note Card */}
       <div

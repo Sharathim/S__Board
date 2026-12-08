@@ -32,7 +32,7 @@ import {
 import { parseAnnouncementContent } from "./components/updateHelpers";
 import AnnouncementDetailModal from "./components/AnnouncementDetailModal";
 import ComposeUpdateModal from "./components/ComposeUpdateModal";
-import { ClayMegaphone3D } from "./components/studio3d/ClayStudioAssets";
+import { HeroMegaphoneSvg } from "./components/UpdatesIllustrations";
 import WoodenFingerpost from "./components/WoodenFingerpost";
 import ParchmentNoticeboard from "./components/ParchmentNoticeboard";
 import WhatsComingUpNote from "./components/WhatsComingUpNote";
@@ -623,12 +623,9 @@ export default function UpdatesPage() {
           </div>
         </div>
 
-        {/* ─── HERO HEADLINE WITH 3D CLAY MEGAPHONE & HAND-DRAWN GREEN ACCENTS ─── */}
+        {/* ─── HERO HEADLINE WITH SVG MEGAPHONE & HAND-DRAWN GREEN ACCENTS ─── */}
         <div className="flex items-center gap-3 sm:gap-4 pt-0.5">
-          <ClayMegaphone3D
-            reducedMotion={Boolean(prefersReducedMotion)}
-            className="w-[68px] h-[68px] sm:w-[84px] sm:h-[84px]"
-          />
+          <HeroMegaphoneSvg className="w-[74px] h-[68px] sm:w-[90px] sm:h-[82px]" />
 
           <div className="min-w-0">
             <h1 className="text-2xl sm:text-[32px] xl:text-[36px] font-black text-[#17241B] tracking-tight leading-[1.08] flex flex-wrap items-baseline gap-x-2">
@@ -743,6 +740,15 @@ export default function UpdatesPage() {
             setOpenKebabId={setOpenKebabId}
             onEdit={openEditModal}
             onDelete={(id) => setDeleteTarget(id)}
+            modalOpen={Boolean(
+              detailUpdate ||
+                showCreateModal ||
+                showCalendarModal ||
+                deleteTargetId ||
+                coordPickerOpen ||
+                isMailModalOpen ||
+                lightboxImages.length > 0
+            )}
             reducedMotion={Boolean(prefersReducedMotion)}
           />
         </div>

@@ -1,10 +1,12 @@
-import { useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
   Bookmark,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Edit2,
   FileText,
@@ -13,6 +15,8 @@ import {
   MapPin,
   Megaphone,
   Paperclip,
+  Pause,
+  Play,
   Plus,
   RefreshCw,
   Search,
@@ -29,13 +33,30 @@ import {
   getFileType,
   parseAnnouncementContent,
 } from "./updateHelpers";
-import { ClayCategoryThumbnail } from "./studio3d/ClayStudioAssets";
+import { CategoryArtworkThumbnail } from "./UpdatesIllustrations";
 
 const CATEGORY_TITLES = {
   all: "All Updates",
   announcements: "Announcements",
   events: "Events",
   achievements: "Achievements",
+};
+
+const AUTO_SLIDE_MS = 5000;
+
+const slideVariants = {
+  enter: (dir) => ({
+    x: dir > 0 ? "100%" : "-100%",
+    opacity: 0.35,
+  }),
+  center: {
+    x: "0%",
+    opacity: 1,
+  },
+  exit: (dir) => ({
+    x: dir > 0 ? "-100%" : "100%",
+    opacity: 0.35,
+  }),
 };
 
 /**
@@ -49,8 +70,10 @@ function GreenBinderClip({ leftClass = "left-[17%]" }) {
       aria-hidden="true"
       className={`pointer-events-none absolute -top-4 ${leftClass} z-30 flex flex-col items-center`}
     >
-      {/* Ring Arch */}
-      <svg viewBox="0 0 36 44" className="w-7 h-9 overflow-visible drop-shadow-[0_4px_6px_rgba(20,54,14,0.28)]">
+      <svg
+        viewBox="0 0 36 44"
+        className="w-7 h-9 overflow-visible drop-shadow-[0_4px_6px_rgba(20,54,14,0.28)]"
+      >
         <defs>
           <linearGradient id={`binderLoop-${uid}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#94F264" />
@@ -58,9 +81,14 @@ function GreenBinderClip({ leftClass = "left-[17%]" }) {
             <stop offset="100%" stopColor="#1B5D13" />
           </linearGradient>
         </defs>
-        {/* Punch hole on parchment */}
-        <circle cx="18" cy="36" r="6.5" fill="#2A1C0D" stroke="#B68B4B" strokeWidth="1.5" />
-        {/* Thick 3D U-shaped loop */}
+        <circle
+          cx="18"
+          cy="36"
+          r="6.5"
+          fill="#2A1C0D"
+          stroke="#B68B4B"
+          strokeWidth="1.5"
+        />
         <path
           d="M 13,34 L 13,12 C 13,5 23,5 23,12 L 23,33"
           fill="none"
@@ -68,7 +96,6 @@ function GreenBinderClip({ leftClass = "left-[17%]" }) {
           strokeWidth="6.5"
           strokeLinecap="round"
         />
-        {/* Specular highlight */}
         <path
           d="M 11.5,24 L 11.5,12 C 11.5,8 15,7 16.5,7.5"
           fill="none"
@@ -82,8 +109,7 @@ function GreenBinderClip({ leftClass = "left-[17%]" }) {
 }
 
 /**
- * Organic torn/deckled parchment bottom edge SVG so the stacked paper
- * looks physically torn like the reference mockup.
+ * Organic torn/deckled parchment bottom edge SVG.
  */
 function TornPaperBottomEdge({ fill = "#FFFDF6", className = "" }) {
   return (
@@ -115,7 +141,6 @@ function NoticeRowCard({
   onCloseKebab,
   onEdit,
   onDelete,
-  reducedMotion,
 }) {
   const menuRef = useRef(null);
 
@@ -138,16 +163,9 @@ function NoticeRowCard({
   const isEvent = (parsed.update_type || "").toLowerCase() === "event";
 
   return (
-    <motion.article
-      layout={!reducedMotion}
-      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-      transition={{ duration: 0.2 }}
-      className="group relative rounded-[20px] bg-white border border-[#E7DEC4] hover:border-[#9EC98B] shadow-[0_6px_18px_-8px_rgba(84,54,18,0.16)] hover:shadow-[0_12px_28px_-10px_rgba(32,76,24,0.2)] transition-all p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3.5 sm:gap-4"
-    >
-      {/* Left Square-Rounded Visual Thumbnail (Uploaded Media OR 3D Clay Scene) */}
-      <div className="w-full sm:w-[138px] md:w-[148px] h-[144px] sm:h-[126px] rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
+    <article className="group relative rounded-[20px] bg-white border border-[#E7DEC4] hover:border-[#9EC98B] shadow-[0_6px_18px_-8px_rgba(84,54,18,0.16)] transition-colors p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3.5 sm:gap-4">
+      {/* Left Square-Rounded Visual Thumbnail (Uploaded Media OR Pure-SVG Art) */}
+      <div className="w-full sm:w-[144px] md:w-[154px] h-[146px] sm:h-[132px] rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
         {imageUrls.length > 0 ? (
           <button
             type="button"
@@ -173,7 +191,7 @@ function NoticeRowCard({
             className="w-full h-full cursor-pointer focus:outline-none"
             aria-label={`Open ${parsed.title || "notice"}`}
           >
-            <ClayCategoryThumbnail
+            <CategoryArtworkThumbnail
               updateType={parsed.update_type}
               dateTime={parsed.date_time}
               createdAt={update.created_at}
@@ -186,22 +204,23 @@ function NoticeRowCard({
       {/* Right Content Column */}
       <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
         <div>
-          {/* Top Row: Category Badge + Timestamp + Bookmark + Kebab */}
-          <div className="flex items-center justify-between gap-2 flex-wrap mb-1.5">
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
+          {/* Top Row: Category Badge + Timestamp + Bookmark + Kebab (always single row) */}
+          <div className="flex items-center justify-between gap-2 flex-nowrap mb-1.5">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
               <span
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold shrink-0 ${meta.badgeClass}`}
               >
                 <meta.icon className="w-3 h-3 shrink-0" />
                 {parsed.update_type || "Announcement"}
               </span>
-              <span className="text-[11px] font-semibold text-[#6F7B71] truncate">
-                {formatShortDate(update.created_at)} · {formatTime(update.created_at)}
+              <span className="text-[11px] font-semibold text-[#6F7B71] truncate min-w-0">
+                {formatShortDate(update.created_at)} ·{" "}
+                {formatTime(update.created_at)}
                 {update.is_edited ? " · Edited" : ""}
               </span>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
                 onClick={onToggleSave}
@@ -214,7 +233,9 @@ function NoticeRowCard({
                 }`}
               >
                 <Bookmark
-                  className={`w-4 h-4 ${isSaved ? "fill-[#1F7D31] text-[#1F7D31]" : ""}`}
+                  className={`w-4 h-4 ${
+                    isSaved ? "fill-[#1F7D31] text-[#1F7D31]" : ""
+                  }`}
                 />
               </button>
 
@@ -260,7 +281,7 @@ function NoticeRowCard({
           {/* Headline */}
           <h3
             onClick={onOpenDetail}
-            className="text-base sm:text-[18px] font-black text-[#17241B] group-hover:text-[#1F7D31] transition-colors leading-snug cursor-pointer line-clamp-1"
+            className="text-base sm:text-[18px] font-black text-[#17241B] group-hover:text-[#1F7D31] transition-colors leading-snug cursor-pointer line-clamp-2"
           >
             {parsed.title || parsed.update_type || "Department Update"}
           </h3>
@@ -285,7 +306,8 @@ function NoticeRowCard({
                   className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4F5F0] border border-[#E0E4D8] text-[11px] font-semibold text-[#3C4A3E] hover:bg-[#EAEFE4] cursor-pointer"
                 >
                   <Paperclip className="w-3 h-3 text-[#5B6D60]" />
-                  {urls.length} {urls.length === 1 ? "attachment" : "attachments"}
+                  {urls.length}{" "}
+                  {urls.length === 1 ? "attachment" : "attachments"}
                 </button>
               )}
               {otherUrls.slice(0, 1).map((u, idx) => {
@@ -361,12 +383,13 @@ function NoticeRowCard({
           </button>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }
 
 /**
- * Center Honey-Oak Clipboard + Twin Green Binder Clips + Stacked Torn-Edge Parchment Noticeboard.
+ * Center Honey-Oak Clipboard + Twin Green Binder Clips + Stacked Torn-Edge Parchment Noticeboard
+ * with smooth looping right-to-left auto-sliding carousel and Left/Right pagination arrows.
  */
 export default function ParchmentNoticeboard({
   updates = [],
@@ -394,12 +417,91 @@ export default function ParchmentNoticeboard({
   setOpenKebabId,
   onEdit,
   onDelete,
+  modalOpen = false,
   reducedMotion = false,
 }) {
   const categoryTitle = CATEGORY_TITLES[activeCategory] || "All Updates";
 
+  // [currentIndex, direction]: direction = 1 moves right-to-left; -1 moves left-to-right
+  const [[currentIndex, direction], setSlide] = useState([0, 1]);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const touchStartX = useRef(null);
+
+  // Reset to first post when filters change
+  useEffect(() => {
+    setSlide([0, 1]);
+  }, [activeCategory, searchTerm, sortBy, savedOnly]);
+
+  // Clamp index cleanly if updates shrink (e.g. after delete)
+  useEffect(() => {
+    if (updates.length === 0) {
+      setSlide([0, 1]);
+    } else if (currentIndex >= updates.length) {
+      setSlide([0, 1]);
+    }
+  }, [updates.length, currentIndex]);
+
+  const goNext = useCallback(() => {
+    if (updates.length <= 1) return;
+    setOpenKebabId?.(null);
+    setSlide(([idx]) => [(idx + 1) % updates.length, 1]);
+  }, [updates.length, setOpenKebabId]);
+
+  const goPrev = useCallback(() => {
+    if (updates.length <= 1) return;
+    setOpenKebabId?.(null);
+    setSlide(([idx]) => [(idx - 1 + updates.length) % updates.length, -1]);
+  }, [updates.length, setOpenKebabId]);
+
+  const goToIndex = useCallback(
+    (targetIdx) => {
+      if (targetIdx === currentIndex || updates.length <= 1) return;
+      setOpenKebabId?.(null);
+      setSlide(([idx]) => [targetIdx, targetIdx > idx ? 1 : -1]);
+    },
+    [currentIndex, updates.length, setOpenKebabId]
+  );
+
+  // Smooth continuous auto-slide every AUTO_SLIDE_MS when >1 post, looping back to 1st cleanly
+  useEffect(() => {
+    if (
+      !autoPlay ||
+      reducedMotion ||
+      isHovered ||
+      modalOpen ||
+      openKebabId ||
+      updates.length <= 1
+    ) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setSlide(([idx]) => [(idx + 1) % updates.length, 1]);
+    }, AUTO_SLIDE_MS);
+    return () => clearInterval(timer);
+  }, [autoPlay, reducedMotion, isHovered, modalOpen, openKebabId, updates.length]);
+
+  const safeIdx = updates.length > 0 ? currentIndex % updates.length : 0;
+  const activeUpdate = updates[safeIdx] || null;
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches?.[0]?.clientX ?? null;
+  };
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null || updates.length <= 1) return;
+    const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (delta < -45) goNext();
+    else if (delta > 45) goPrev();
+  };
+
   return (
-    <div className="relative pt-4 pb-2">
+    <div
+      className="relative pt-4 pb-2"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       {/* Outer Honey-Oak Wooden Clipboard Frame */}
       <div
         className="relative rounded-[28px] p-2.5 sm:p-3.5 border border-[#C9934B]/60"
@@ -410,11 +512,9 @@ export default function ParchmentNoticeboard({
             "0 24px 48px -18px rgba(84, 52, 14, 0.3), inset 0 2px 2px rgba(255, 245, 224, 0.7), inset 0 -4px 8px rgba(132, 82, 22, 0.24)",
         }}
       >
-        {/* Twin 3D Green Binder Clips */}
         <GreenBinderClip leftClass="left-[16%] sm:left-[18%]" />
         <GreenBinderClip leftClass="right-[16%] sm:right-[18%]" />
 
-        {/* Underlying Stacked Cream Parchment Sheet Shadows */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-4 top-3 bottom-1 rounded-2xl bg-[#EFE1BF] rotate-[-0.6deg] shadow-sm"
@@ -426,7 +526,7 @@ export default function ParchmentNoticeboard({
 
         {/* Foreground Main Cream Parchment Sheet */}
         <div className="relative z-10 rounded-t-[20px] bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EB] to-[#FAF1D9] border-x border-t border-[#EFE3C4] shadow-[0_8px_20px_-8px_rgba(92,62,18,0.18)]">
-          {/* Board Internal Header Bar (Category Indicator + Compact Search/Sort/Saved) */}
+          {/* Board Internal Header Bar */}
           <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-[#EFE3C4] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2.5 h-2.5 rounded-full bg-[#2B7A1F] shrink-0" />
@@ -439,7 +539,6 @@ export default function ParchmentNoticeboard({
             </div>
 
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-              {/* Compact Parchment Search */}
               <div className="relative flex-1 sm:w-[185px]">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#7A715B]" />
                 <input
@@ -462,7 +561,6 @@ export default function ParchmentNoticeboard({
                 )}
               </div>
 
-              {/* Sort Toggle */}
               <button
                 type="button"
                 onClick={onToggleSort}
@@ -486,7 +584,6 @@ export default function ParchmentNoticeboard({
                 )}
               </button>
 
-              {/* Saved Bookmarks Toggle */}
               <button
                 type="button"
                 onClick={onToggleSavedOnly}
@@ -505,23 +602,16 @@ export default function ParchmentNoticeboard({
             </div>
           </div>
 
-          {/* Notice Feed Container */}
+          {/* Notice Slide Viewport */}
           <div className="p-3 sm:p-4 space-y-3">
             {isLoading ? (
-              <div className="space-y-3.5">
-                {[0, 1, 2].map((n) => (
-                  <div
-                    key={n}
-                    className="h-32 rounded-[20px] bg-white/80 border border-[#E8DEC4] p-4 animate-pulse flex gap-4"
-                  >
-                    <div className="w-28 h-full rounded-2xl bg-[#EAE4D2] shrink-0" />
-                    <div className="flex-1 space-y-2.5 py-1">
-                      <div className="h-4 w-24 rounded-full bg-[#EAE4D2]" />
-                      <div className="h-5 w-3/4 rounded bg-[#E3DCC6]" />
-                      <div className="h-3.5 w-full rounded bg-[#EFEAE0]" />
-                    </div>
-                  </div>
-                ))}
+              <div className="h-36 rounded-[20px] bg-white/80 border border-[#E8DEC4] p-4 animate-pulse flex gap-4">
+                <div className="w-28 h-full rounded-2xl bg-[#EAE4D2] shrink-0" />
+                <div className="flex-1 space-y-2.5 py-1">
+                  <div className="h-4 w-24 rounded-full bg-[#EAE4D2]" />
+                  <div className="h-5 w-3/4 rounded bg-[#E3DCC6]" />
+                  <div className="h-3.5 w-full rounded bg-[#EFEAE0]" />
+                </div>
               </div>
             ) : isError ? (
               <div className="bg-white rounded-2xl border border-rose-200 p-8 text-center">
@@ -541,8 +631,8 @@ export default function ParchmentNoticeboard({
                   Retry
                 </button>
               </div>
-            ) : updates.length === 0 ? (
-              <div className="bg-white/90 rounded-2xl border border-[#E7DEC4] py-12 px-5 text-center">
+            ) : !activeUpdate ? (
+              <div className="bg-white/90 rounded-2xl border border-[#E7DEC4] py-10 px-5 text-center">
                 <div className="w-12 h-12 rounded-2xl bg-[#EEF5E6] border border-[#CFE2BD] flex items-center justify-center mx-auto mb-3">
                   <Megaphone className="w-6 h-6 text-[#2B7A1F]" />
                 </div>
@@ -581,40 +671,142 @@ export default function ParchmentNoticeboard({
                 </div>
               </div>
             ) : (
-              <AnimatePresence mode="popLayout">
-                {updates.map((upd) => (
-                  <NoticeRowCard
-                    key={upd.id}
-                    update={upd}
-                    isSaved={savedIds.includes(upd.id)}
-                    onToggleSave={() => onToggleSaveId(upd.id)}
-                    onLike={() => onLike(upd.id)}
-                    onOpenDetail={() => onOpenDetail(upd)}
-                    onOpenLightbox={onOpenLightbox}
-                    canEdit={canEditUpdate(upd)}
-                    canDelete={canDeleteUpdate(upd)}
-                    openKebab={openKebabId === upd.id}
-                    onToggleKebab={() =>
-                      setOpenKebabId(openKebabId === upd.id ? null : upd.id)
-                    }
-                    onCloseKebab={() => setOpenKebabId(null)}
-                    onEdit={() => {
-                      onEdit(upd);
-                      setOpenKebabId(null);
-                    }}
-                    onDelete={() => {
-                      onDelete(upd.id);
-                      setOpenKebabId(null);
-                    }}
-                    reducedMotion={reducedMotion}
-                  />
-                ))}
-              </AnimatePresence>
+              <>
+                {/* Smooth Simultaneous Right-to-Left Carousel Stage */}
+                <div
+                  className="relative overflow-hidden rounded-[20px]"
+                  onTouchStart={handleTouchStart}
+                  onTouchEnd={handleTouchEnd}
+                >
+                  <div className="grid grid-cols-1">
+                    <AnimatePresence initial={false} custom={direction}>
+                      <motion.div
+                        key={activeUpdate.id}
+                        custom={direction}
+                        variants={reducedMotion ? undefined : slideVariants}
+                        initial={reducedMotion ? { opacity: 0 } : "enter"}
+                        animate={reducedMotion ? { opacity: 1 } : "center"}
+                        exit={reducedMotion ? { opacity: 0 } : "exit"}
+                        transition={{
+                          x: { duration: 0.44, ease: [0.22, 1, 0.36, 1] },
+                          opacity: { duration: 0.28 },
+                        }}
+                        className="col-start-1 row-start-1 w-full"
+                      >
+                        <NoticeRowCard
+                          update={activeUpdate}
+                          isSaved={savedIds.includes(activeUpdate.id)}
+                          onToggleSave={() => onToggleSaveId(activeUpdate.id)}
+                          onLike={() => onLike(activeUpdate.id)}
+                          onOpenDetail={() => onOpenDetail(activeUpdate)}
+                          onOpenLightbox={onOpenLightbox}
+                          canEdit={canEditUpdate(activeUpdate)}
+                          canDelete={canDeleteUpdate(activeUpdate)}
+                          openKebab={openKebabId === activeUpdate.id}
+                          onToggleKebab={() =>
+                            setOpenKebabId(
+                              openKebabId === activeUpdate.id
+                                ? null
+                                : activeUpdate.id
+                            )
+                          }
+                          onCloseKebab={() => setOpenKebabId(null)}
+                          onEdit={() => {
+                            onEdit(activeUpdate);
+                            setOpenKebabId(null);
+                          }}
+                          onDelete={() => {
+                            onDelete(activeUpdate.id);
+                            setOpenKebabId(null);
+                          }}
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+                </div>
+
+                {/* Pagination Bar: Left/Right Arrows, Counter, Auto-Slide Toggle & Dots */}
+                {updates.length > 1 && (
+                  <div className="flex items-center justify-between gap-2 pt-0.5 px-1">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={goPrev}
+                        aria-label="Previous announcement"
+                        className="w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-[#DFD3B4] text-[#17241B] flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+
+                      <span className="text-[11px] font-extrabold text-[#49564B] tabular-nums px-1.5">
+                        {safeIdx + 1} / {updates.length}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={goNext}
+                        aria-label="Next announcement"
+                        className="w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-[#DFD3B4] text-[#17241B] flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setAutoPlay((v) => !v)}
+                        aria-label={
+                          autoPlay ? "Pause auto-slide" : "Play auto-slide"
+                        }
+                        title={
+                          autoPlay
+                            ? "Auto-sliding (hover or click to pause)"
+                            : "Resume auto-slide"
+                        }
+                        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-full border text-[10.5px] font-bold transition-colors cursor-pointer ${
+                          autoPlay
+                            ? "bg-[#EAF4DF] border-[#C5DDB1] text-[#1D5E29]"
+                            : "bg-white/90 border-[#DFD3B4] text-[#58665B]"
+                        }`}
+                      >
+                        {autoPlay ? (
+                          <Pause className="w-3 h-3" />
+                        ) : (
+                          <Play className="w-3 h-3" />
+                        )}
+                        <span className="hidden sm:inline">
+                          {autoPlay ? "Auto" : "Paused"}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Dot Indicators */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto max-w-[190px] scrollbar-none">
+                      {updates.slice(0, 10).map((u, idx) => (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => goToIndex(idx)}
+                          aria-label={`Go to notice ${idx + 1}`}
+                          className={`h-2 rounded-full transition-all shrink-0 cursor-pointer ${
+                            idx === safeIdx
+                              ? "w-5 bg-[#2B7A1F]"
+                              : "w-2 bg-[#D6CCB0] hover:bg-[#B8AA88]"
+                          }`}
+                        />
+                      ))}
+                      {updates.length > 10 && (
+                        <span className="text-[10px] font-bold text-[#7A715B]">
+                          +{updates.length - 10}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
 
-        {/* Deckled Torn Paper Bottom Edge */}
         <TornPaperBottomEdge fill="#FAF1D9" className="relative z-10 -mt-[1px]" />
       </div>
     </div>

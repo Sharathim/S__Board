@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { parseAnnouncementContent } from "../../../pages/updates/components/updateHelpers";
 import AnnouncementDetailModal from "../../../pages/updates/components/AnnouncementDetailModal";
-import { ClayMegaphone3D } from "../../../pages/updates/components/studio3d/ClayStudioAssets";
+import { HeroMegaphoneSvg } from "../../../pages/updates/components/UpdatesIllustrations";
 import WoodenFingerpost from "../../../pages/updates/components/WoodenFingerpost";
 import ParchmentNoticeboard from "../../../pages/updates/components/ParchmentNoticeboard";
 import WhatsComingUpNote from "../../../pages/updates/components/WhatsComingUpNote";
@@ -420,10 +420,7 @@ export default function MobileUpdatesPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <ClayMegaphone3D
-            reducedMotion={Boolean(prefersReducedMotion)}
-            className="w-14 h-14"
-          />
+          <HeroMegaphoneSvg className="w-16 h-14" />
           <div className="min-w-0">
             <h1 className="text-[19px] font-black text-[#17241B] tracking-tight leading-tight">
               Updates &amp;{" "}
@@ -497,6 +494,15 @@ export default function MobileUpdatesPage() {
         setOpenKebabId={setOpenKebabId}
         onEdit={openEdit}
         onDelete={(id) => setDeleteTarget(id)}
+        modalOpen={Boolean(
+          detailUpdate ||
+            composeOpen ||
+            calendarOpen ||
+            deleteTargetId ||
+            coordSheetOpen ||
+            coordPickerOpen ||
+            lightboxImages.length > 0
+        )}
         reducedMotion={Boolean(prefersReducedMotion)}
       />
 
