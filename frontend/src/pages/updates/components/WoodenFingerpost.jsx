@@ -1,16 +1,18 @@
+import { useId } from "react";
 import { motion } from "framer-motion";
 import { Calendar, Megaphone, Newspaper, Trophy } from "lucide-react";
 
 const SIGNPOST_ITEMS = [
-  { key: "all", label: "All Updates", icon: Megaphone, tilt: -3.2 },
-  { key: "announcements", label: "Announcements", icon: Newspaper, tilt: 2.1 },
-  { key: "events", label: "Events", icon: Calendar, tilt: -1.8 },
-  { key: "achievements", label: "Achievements", icon: Trophy, tilt: 2.8 },
+  { key: "all", label: "All Updates", icon: Megaphone, tilt: -2.4 },
+  { key: "announcements", label: "Announcements", icon: Newspaper, tilt: 1.8 },
+  { key: "events", label: "Events", icon: Calendar, tilt: -1.6 },
+  { key: "achievements", label: "Achievements", icon: Trophy, tilt: 2.2 },
 ];
 
 /**
- * Individual sculpted 3D wooden directional arrow plank with wood grain texture,
- * 3D bottom bevel thickness, brass mount studs, and active green / idle oak switch.
+ * Individual sculpted 3D wooden directional arrow plank.
+ * Uses a unique `useId()` per instance so hidden responsive variants never
+ * shadow visible SVG <linearGradient> definitions.
  */
 function WoodenArrowPlank({
   item,
@@ -20,7 +22,10 @@ function WoodenArrowPlank({
   reducedMotion = false,
   compact = false,
 }) {
+  const uid = useId();
   const Icon = item.icon;
+  const oakId = `woodOak-${uid}`;
+  const greenId = `woodGreen-${uid}`;
 
   return (
     <motion.button
@@ -33,99 +38,104 @@ function WoodenArrowPlank({
         reducedMotion
           ? undefined
           : {
-              rotate: compact ? 0 : isActive ? item.tilt * 0.45 : item.tilt,
-              x: compact ? 0 : isActive ? 5 : 0,
+              rotate: compact ? 0 : isActive ? item.tilt * 0.4 : item.tilt,
+              x: compact ? 0 : isActive ? 6 : 0,
               scale: isActive ? 1.03 : 1,
             }
       }
       transition={{ type: "spring", stiffness: 360, damping: 24 }}
       className={`group relative w-full text-left select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B7A1F] rounded-xl ${
-        compact ? "min-h-[48px]" : "h-[58px]"
+        compact ? "h-[48px]" : "h-[56px]"
       }`}
       style={{
         filter: isActive
-          ? "drop-shadow(0 10px 14px rgba(18, 62, 16, 0.28))"
-          : "drop-shadow(0 7px 11px rgba(95, 58, 16, 0.22))",
+          ? "drop-shadow(0 10px 14px rgba(18, 62, 16, 0.26))"
+          : "drop-shadow(0 7px 11px rgba(102, 62, 18, 0.2))",
       }}
     >
-      {/* Sculpted Directional Wooden Arrow Plank SVG Background */}
+      {/* Sculpted Directional Wooden Arrow Plank */}
       <svg
-        viewBox="0 0 240 62"
+        viewBox="0 0 248 60"
         preserveAspectRatio="none"
         aria-hidden="true"
         className="absolute inset-0 w-full h-full overflow-visible"
       >
         <defs>
-          <linearGradient id={`woodOak-${item.key}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FBE1B2" />
-            <stop offset="52%" stopColor="#E9B873" />
-            <stop offset="100%" stopColor="#CD9249" />
+          <linearGradient id={oakId} x1="0" y1="0" x2="0.15" y2="1">
+            <stop offset="0%" stopColor="#FDE5B7" />
+            <stop offset="48%" stopColor="#F0C27C" />
+            <stop offset="100%" stopColor="#D49849" />
           </linearGradient>
-          <linearGradient id={`woodGreen-${item.key}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3D8732" />
-            <stop offset="52%" stopColor="#23641F" />
-            <stop offset="100%" stopColor="#164613" />
+          <linearGradient id={greenId} x1="0" y1="0" x2="0.15" y2="1">
+            <stop offset="0%" stopColor="#438F36" />
+            <stop offset="50%" stopColor="#286D21" />
+            <stop offset="100%" stopColor="#194B14" />
           </linearGradient>
         </defs>
 
-        {/* Bottom 3D Carved Wood Extrusion Lip */}
+        {/* Bottom 3D Carved Wood Bevel Edge */}
         <path
-          d="M 14,10 L 210,10 Q 216,10 220,15 L 236,34 Q 238,36 236,39 L 220,56 Q 216,60 210,60 L 14,60 Q 6,60 6,52 L 6,18 Q 6,10 14,10 Z"
-          fill={isActive ? "#0D300B" : "#9E6627"}
+          d="M 14,9 L 216,9 Q 222,9 226,14 L 243,31 Q 245,34 243,37 L 226,53 Q 222,57 216,57 L 14,57 Q 5,57 5,48 L 5,18 Q 5,9 14,9 Z"
+          fill={isActive ? "#10330D" : "#9E6624"}
         />
 
-        {/* Top Sunlit Plank Face */}
+        {/* Sunlit Top Wooden Face */}
         <path
-          d="M 14,4 L 210,4 Q 216,4 220,9 L 236,28 Q 238,31 236,34 L 220,51 Q 216,54 210,54 L 14,54 Q 6,54 6,46 L 6,12 Q 6,4 14,4 Z"
-          fill={
-            isActive
-              ? `url(#woodGreen-${item.key})`
-              : `url(#woodOak-${item.key})`
-          }
-          stroke={isActive ? "#58A64A" : "#FFF1D4"}
-          strokeWidth="1"
+          d="M 14,3 L 216,3 Q 222,3 226,8 L 243,25 Q 245,28 243,31 L 226,47 Q 222,51 216,51 L 14,51 Q 5,51 5,42 L 5,12 Q 5,3 14,3 Z"
+          fill={isActive ? `url(#${greenId})` : `url(#${oakId})`}
+          stroke={isActive ? "#64B356" : "#FFF2D6"}
+          strokeWidth="1.2"
         />
 
-        {/* Subtle Organic Wood Grain Lines */}
+        {/* Subtle Top Edge Rim Specular Highlight */}
         <path
-          d="M 22,16 Q 90,13 185,17 M 18,30 Q 115,34 205,29 M 26,43 Q 110,40 198,44"
+          d="M 15,5 L 215,5"
           fill="none"
-          stroke={isActive ? "rgba(255,255,255,0.12)" : "rgba(130,76,22,0.16)"}
+          stroke={isActive ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.65)"}
           strokeWidth="1.2"
           strokeLinecap="round"
         />
 
-        {/* Recessed Nail Rivets near Post Mount */}
+        {/* Organic Wood Grain Lines */}
+        <path
+          d="M 24,15 Q 96,12 192,16 M 20,28 Q 120,32 214,27 M 28,40 Q 114,37 204,41"
+          fill="none"
+          stroke={isActive ? "rgba(255,255,255,0.14)" : "rgba(138,80,22,0.16)"}
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+
+        {/* Small Recessed Brass Nail Rivets */}
         <circle
-          cx="18"
-          cy="17"
-          r="2.1"
-          fill={isActive ? "#72B862" : "#A66C2C"}
-          opacity="0.7"
+          cx="16"
+          cy="15"
+          r="2"
+          fill={isActive ? "#8BD47B" : "#B07530"}
+          opacity="0.75"
         />
         <circle
-          cx="18"
-          cy="41"
-          r="2.1"
-          fill={isActive ? "#72B862" : "#A66C2C"}
-          opacity="0.7"
+          cx="16"
+          cy="39"
+          r="2"
+          fill={isActive ? "#8BD47B" : "#B07530"}
+          opacity="0.75"
         />
       </svg>
 
-      {/* Crisp Plank Content (Icon + Label + Live Count) */}
+      {/* Crisp Plank Content (Icon + Full Label + Live Count) */}
       <div
         className={`relative z-10 h-full flex items-center justify-between gap-1 ${
-          compact ? "pl-2.5 pr-3.5 py-1.5" : "pl-4 pr-6 pb-1"
+          compact ? "pl-3 pr-4 pb-1" : "pl-4 pr-6 pb-1.5"
         }`}
       >
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <Icon
             className={`shrink-0 ${
-              compact ? "w-3 h-3 sm:w-3.5 sm:h-3.5" : "w-4 h-4"
+              compact ? "w-3.5 h-3.5" : "w-4 h-4"
             } ${
               isActive
                 ? "text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)]"
-                : "text-[#3B210B]"
+                : "text-[#3A2009]"
             }`}
             strokeWidth={2.2}
           />
@@ -134,8 +144,8 @@ function WoodenArrowPlank({
               compact ? "text-[10.5px] sm:text-[12px]" : "text-[13px]"
             } ${
               isActive
-                ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
-                : "text-[#2A1707]"
+                ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]"
+                : "text-[#2A1606]"
             }`}
           >
             {item.label}
@@ -143,9 +153,9 @@ function WoodenArrowPlank({
         </div>
 
         <span
-          className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-black tabular-nums ${
+          className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9.5px] font-black tabular-nums ${
             isActive
-              ? "bg-white/20 text-white"
+              ? "bg-white/22 text-white"
               : "bg-[#6E3E11]/12 text-[#3D2209]"
           }`}
         >
@@ -167,15 +177,17 @@ export default function WoodenFingerpost({
   reducedMotion = false,
   variant = "desktop", // "desktop" | "compact"
 }) {
+  const uid = useId();
+
   if (variant === "compact") {
     return (
-      <div className="relative rounded-2xl bg-white/65 backdrop-blur-xs border border-[#DCE5D1] p-2.5 shadow-xs">
+      <div className="relative rounded-2xl bg-white/70 backdrop-blur-xs border border-[#DCE5D1] p-2.5 shadow-xs">
         <div className="flex items-center justify-between gap-2 mb-2 px-1">
           <span className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#4C624F]">
             Wooden Signpost
           </span>
           <span className="text-[10px] font-bold text-[#2B7A1F]">
-            Tap to switch board
+            Tap a plank
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -198,105 +210,90 @@ export default function WoodenFingerpost({
   return (
     <nav
       aria-label="Update category wooden signpost"
-      className="relative w-full max-w-[238px] mx-auto pt-2 pb-3 select-none"
+      className="relative w-full max-w-[244px] mx-auto pt-4 pb-2 select-none"
     >
-      {/* Vertical 3D Carved Timber Post + Coiling Botanical Vines + River Stones */}
+      {/* Back Vertical Timber Post + Top Cap + Base River Stones & Grass */}
       <svg
-        viewBox="0 0 180 390"
+        viewBox="0 0 244 396"
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-0 w-[166px] h-[396px] overflow-visible z-0"
+        className="pointer-events-none absolute inset-0 w-full h-full overflow-visible z-0"
       >
         <defs>
-          <linearGradient id="timberPostGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#D79455" />
-            <stop offset="28%" stopColor="#BA7539" />
-            <stop offset="72%" stopColor="#8E5221" />
-            <stop offset="100%" stopColor="#633512" />
+          <linearGradient id={`timberPost-${uid}`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#DF9E60" />
+            <stop offset="30%" stopColor="#BD783C" />
+            <stop offset="72%" stopColor="#8F5321" />
+            <stop offset="100%" stopColor="#623412" />
           </linearGradient>
-          <linearGradient id="vineLeafBright" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={`vineLeafHi-${uid}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#99EB5E" />
             <stop offset="100%" stopColor="#358B22" />
           </linearGradient>
-          <linearGradient id="vineLeafDark" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`vineLeafDp-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#5BB836" />
             <stop offset="100%" stopColor="#1D5A16" />
           </linearGradient>
-          <radialGradient id="stoneLeft" cx="38%" cy="32%" r="70%">
-            <stop offset="0%" stopColor="#D6CFC2" />
-            <stop offset="65%" stopColor="#9E9689" />
-            <stop offset="100%" stopColor="#6D665C" />
+          <radialGradient id={`stoneL-${uid}`} cx="38%" cy="32%" r="70%">
+            <stop offset="0%" stopColor="#DFD8CB" />
+            <stop offset="65%" stopColor="#A59D90" />
+            <stop offset="100%" stopColor="#726B61" />
           </radialGradient>
-          <radialGradient id="stoneRight" cx="38%" cy="32%" r="70%">
-            <stop offset="0%" stopColor="#DFD7CA" />
-            <stop offset="65%" stopColor="#ABA396" />
-            <stop offset="100%" stopColor="#777064" />
+          <radialGradient id={`stoneR-${uid}`} cx="38%" cy="32%" r="70%">
+            <stop offset="0%" stopColor="#E6DFD2" />
+            <stop offset="65%" stopColor="#B2AA9D" />
+            <stop offset="100%" stopColor="#7D766A" />
           </radialGradient>
-          <filter id="postDrop" x="-25%" y="-10%" width="150%" height="125%">
-            <feDropShadow dx="2" dy="8" stdDeviation="5" floodColor="#4E3114" floodOpacity="0.24" />
+          <filter id={`postDrop-${uid}`} x="-20%" y="-10%" width="145%" height="125%">
+            <feDropShadow dx="2" dy="8" stdDeviation="5" floodColor="#4E3114" floodOpacity="0.22" />
           </filter>
         </defs>
 
-        {/* Ground Shadow beneath Stones & Post */}
-        <ellipse cx="90" cy="368" rx="68" ry="9" fill="rgba(56, 72, 34, 0.22)" />
+        {/* Ground Shadow */}
+        <ellipse cx="120" cy="378" rx="68" ry="9" fill="rgba(56, 72, 34, 0.2)" />
 
-        <g filter="url(#postDrop)">
+        <g filter={`url(#postDrop-${uid})`}>
           {/* Back Grass Tufts */}
-          <path d="M44 366 C36 340, 26 322, 16 318 C28 332, 34 348, 36 366 Z" fill="#469628" />
-          <path d="M54 366 C48 334, 42 308, 32 298 C44 316, 48 342, 48 366 Z" fill="#63BD3C" />
-          <path d="M126 366 C132 336, 140 314, 152 306 C140 326, 134 346, 132 366 Z" fill="#5CB537" />
-          <path d="M138 366 C146 344, 156 328, 166 324 C154 338, 146 352, 144 366 Z" fill="#3B8421" />
+          <path d="M74 376 C66 350, 56 332, 46 328 C58 342, 64 358, 66 376 Z" fill="#469628" />
+          <path d="M84 376 C78 344, 72 318, 62 308 C74 326, 78 352, 78 376 Z" fill="#63BD3C" />
+          <path d="M156 376 C162 346, 170 324, 182 316 C170 336, 164 356, 162 376 Z" fill="#5CB537" />
+          <path d="M168 376 C176 354, 186 338, 196 334 C184 348, 176 362, 174 376 Z" fill="#3B8421" />
 
-          {/* Main Vertical Wooden Post */}
+          {/* Main Vertical Wooden Post (centered at x=120) */}
           <rect
-            x="72"
-            y="14"
+            x="102"
+            y="10"
             width="36"
-            height="346"
+            height="358"
             rx="12"
-            fill="url(#timberPostGrad)"
+            fill={`url(#timberPost-${uid})`}
           />
           {/* Rounded Post Top Cap & Grain Ring */}
-          <ellipse cx="90" cy="18" rx="18" ry="6.5" fill="#E3A569" stroke="#8C5121" strokeWidth="1" />
-          <ellipse cx="90" cy="18" rx="10" ry="3.2" fill="none" stroke="#9C5D29" strokeWidth="0.9" opacity="0.65" />
+          <ellipse cx="120" cy="14" rx="18" ry="6.5" fill="#E8AA6D" stroke="#8C5121" strokeWidth="1" />
+          <ellipse cx="120" cy="14" rx="10" ry="3.2" fill="none" stroke="#9C5D29" strokeWidth="0.9" opacity="0.65" />
 
-          {/* Vertical Timber Bark Grooves */}
+          {/* Timber Bark Grooves */}
           <path
-            d="M80 42 L80 344 M88 70 L88 336 M97 34 L97 348"
-            stroke="rgba(72, 36, 8, 0.26)"
+            d="M110 38 L110 354 M118 68 L118 346 M128 32 L128 356"
+            stroke="rgba(72, 36, 8, 0.24)"
             strokeWidth="1.5"
             strokeLinecap="round"
           />
 
-          {/* Coiling Organic Vine Stem */}
-          <path
-            d="M 74,344 C 52,312 114,274 72,226 C 48,198 118,154 74,106 C 54,84 108,54 88,24"
-            fill="none"
-            stroke="#368022"
-            strokeWidth="3.6"
-            strokeLinecap="round"
-          />
+          {/* Top Botanical Crown Leaves Framing Post Cap */}
+          <path d="M102 24 C84 18, 76 32, 94 38 C102 34, 105 28, 102 24 Z" fill={`url(#vineLeafHi-${uid})`} />
+          <path d="M136 22 C154 14, 162 28, 144 34 C136 30, 134 26, 136 22 Z" fill={`url(#vineLeafDp-${uid})`} />
 
-          {/* Lush Botanical Leaves Along the Post */}
-          <path d="M68 46 C48 40, 42 56, 58 62 C66 58, 70 50, 68 46 Z" fill="url(#vineLeafBright)" />
-          <path d="M108 58 C126 50, 132 66, 114 72 C106 68, 104 62, 108 58 Z" fill="url(#vineLeafDark)" />
-          <path d="M66 96 C44 92, 42 110, 60 114 C68 108, 70 100, 66 96 Z" fill="url(#vineLeafDark)" />
-          <path d="M110 132 C128 124, 132 140, 114 146 C106 142, 106 136, 110 132 Z" fill="url(#vineLeafBright)" />
-          <path d="M66 196 C46 190, 42 208, 60 212 C68 206, 70 200, 66 196 Z" fill="url(#vineLeafBright)" />
-          <path d="M112 248 C130 242, 134 258, 116 264 C108 260, 108 252, 112 248 Z" fill="url(#vineLeafDark)" />
-          <path d="M66 296 C46 292, 42 308, 60 314 C68 308, 70 300, 66 296 Z" fill="url(#vineLeafBright)" />
-
-          {/* Smooth 3D River Stones at Foot of Post */}
+          {/* River Stones & Front Grass */}
           <path
-            d="M44 366 C42 350, 56 340, 74 344 C86 347, 92 356, 90 366 Z"
-            fill="url(#stoneLeft)"
+            d="M74 376 C72 360, 86 350, 104 354 C116 357, 122 366, 120 376 Z"
+            fill={`url(#stoneL-${uid})`}
           />
           <path
-            d="M88 366 C88 352, 102 342, 120 344 C134 346, 140 356, 136 366 Z"
-            fill="url(#stoneRight)"
+            d="M118 376 C118 362, 132 352, 150 354 C164 356, 170 366, 166 376 Z"
+            fill={`url(#stoneR-${uid})`}
           />
-          {/* Front Crisp Grass Sprigs */}
-          <path d="M36 366 C30 352, 24 344, 18 342 C28 350, 32 358, 32 366 Z" fill="#7DE04E" />
-          <path d="M142 366 C148 352, 154 344, 160 342 C150 350, 146 358, 146 366 Z" fill="#7DE04E" />
+          <path d="M66 376 C60 362, 54 354, 48 352 C58 360, 62 368, 62 376 Z" fill="#7DE04E" />
+          <path d="M172 376 C178 362, 184 354, 190 352 C180 360, 176 368, 176 376 Z" fill="#7DE04E" />
         </g>
       </svg>
 
@@ -313,6 +310,39 @@ export default function WoodenFingerpost({
           />
         ))}
       </div>
+
+      {/* Foreground Coiling Vine & Leaves Wrapping Cleanly Around Post & Left Edges */}
+      <svg
+        viewBox="0 0 244 396"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full overflow-visible z-20"
+      >
+        <defs>
+          <linearGradient id={`fgLeafHi-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#99EB5E" />
+            <stop offset="100%" stopColor="#358B22" />
+          </linearGradient>
+          <linearGradient id={`fgLeafDp-${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#5BB836" />
+            <stop offset="100%" stopColor="#1D5A16" />
+          </linearGradient>
+        </defs>
+        {/* Coiling vine weaving along left edge & down into stones */}
+        <path
+          d="M 103,350 C 80,322 4,306 8,270 C 12,240 16,222 8,188 C 2,162 12,118 8,82 C 4,48 76,34 108,24"
+          fill="none"
+          stroke="#3E8F24"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        {/* Crisp foreground leaves hugging left plank edges & bottom post */}
+        <path d="M 16,58 C 0,52 -2,68 12,73 C 20,69 21,62 16,58 Z" fill={`url(#fgLeafHi-${uid})`} />
+        <path d="M 10,124 C -6,118 -8,134 6,139 C 14,135 16,128 10,124 Z" fill={`url(#fgLeafDp-${uid})`} />
+        <path d="M 12,202 C -4,198 -6,214 8,218 C 16,214 17,207 12,202 Z" fill={`url(#fgLeafHi-${uid})`} />
+        <path d="M 16,276 C 0,274 -2,290 12,293 C 20,289 21,281 16,276 Z" fill={`url(#fgLeafDp-${uid})`} />
+        <path d="M 96,332 C 76,326 70,342 88,348 C 96,344 100,336 96,332 Z" fill={`url(#fgLeafHi-${uid})`} />
+        <path d="M 142,326 C 160,320 164,336 146,342 C 138,338 138,330 142,326 Z" fill={`url(#fgLeafDp-${uid})`} />
+      </svg>
     </nav>
   );
 }
