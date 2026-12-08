@@ -495,7 +495,7 @@ export default function UpdatesPage() {
       : deleteTarget;
 
   return (
-    <div className="relative pt-2.5 lg:pt-3.5 pb-4 lg:min-h-[calc(100vh-1rem)] flex flex-col justify-between gap-3">
+    <div className="relative pt-2 lg:pt-3.5 pb-4 lg:pb-2 lg:flex-1 lg:min-h-0 flex flex-col justify-between gap-2 lg:gap-3">
       <BotanicalStudioBackdrop />
 
       {/* Toast Notifications */}
@@ -513,7 +513,7 @@ export default function UpdatesPage() {
       )}
 
       {/* ─── TOP PILL + ROLE CONTROLS + MAIL/BELL BAR ─── */}
-      <header className="relative z-20 space-y-3">
+      <header className="relative z-20 shrink-0 space-y-2 lg:space-y-2.5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 border border-[#DCE5D1] text-[#17241B] text-[10.5px] font-extrabold uppercase tracking-[0.14em] shadow-xs">
             <span className="w-2 h-2 rounded-full bg-[#2B7A1F]" />
@@ -651,7 +651,7 @@ export default function UpdatesPage() {
 
         {/* ─── HERO HEADLINE WITH SVG MEGAPHONE & HAND-DRAWN GREEN ACCENTS ─── */}
         <div className="flex items-center gap-3 sm:gap-4 pt-0.5">
-          <HeroMegaphoneSvg className="w-[74px] h-[68px] sm:w-[90px] sm:h-[82px]" />
+          <HeroMegaphoneSvg className="w-[70px] h-[64px] sm:w-[82px] sm:h-[74px] xl:w-[88px] xl:h-[80px]" />
 
           <div className="min-w-0">
             <h1 className="text-2xl sm:text-[32px] xl:text-[36px] font-black text-[#17241B] tracking-tight leading-[1.08] flex flex-wrap items-baseline gap-x-2">
@@ -706,18 +706,7 @@ export default function UpdatesPage() {
       </header>
 
       {/* ─── MAIN 3-COLUMN NOTICEBOARD COMPOSITION ─── */}
-      <main className="relative z-10 lg:my-auto grid grid-cols-1 lg:grid-cols-[238px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_272px] gap-4 lg:gap-5 items-center">
-        {/* Compact Signpost Bar for Tablet (< lg) */}
-        <div className="lg:hidden">
-          <WoodenFingerpost
-            activeCategory={activeCategory}
-            onSelectCategory={setActiveCategory}
-            counts={categoryCounts}
-            reducedMotion={Boolean(prefersReducedMotion)}
-            variant="compact"
-          />
-        </div>
-
+      <main className="relative z-10 lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-[205px_minmax(0,1fr)_235px] xl:grid-cols-[240px_minmax(0,1fr)_272px] gap-3.5 lg:gap-4 xl:gap-5 items-center content-center">
         {/* Left Column: Full 3D Interactive Wooden Fingerpost (lg+) */}
         <div className="hidden lg:block">
           <WoodenFingerpost
@@ -781,7 +770,7 @@ export default function UpdatesPage() {
         </div>
 
         {/* Right Column: Pinned "What's Coming Up?" Sticky Note */}
-        <div className="lg:col-span-2 xl:col-span-1">
+        <div>
           <WhatsComingUpNote
             updates={rawUpdates}
             onSelectUpdate={(u) => setDetailUpdate(u)}
@@ -790,30 +779,18 @@ export default function UpdatesPage() {
             onOpenCreateEvent={() => triggerCreateModal("Event")}
           />
         </div>
-      </main>
 
-      {/* Compact Botanical Noticeboard Footer Bar (grounds bottom of desktop canvas cleanly) */}
-      <footer className="relative z-10 hidden lg:flex items-center justify-between gap-4 px-5 py-3 rounded-2xl bg-white/80 backdrop-blur-xs border border-[#DCE5D1] shadow-xs text-xs text-[#4D5E50]">
-        <div className="flex items-center gap-4 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 font-extrabold text-[#17241B]">
-            <span className="w-2 h-2 rounded-full bg-[#2B7A1F]" />
-            {categoryCounts.all} Total Posts
-          </span>
-          <span className="text-[#C8D6BC]">|</span>
-          <span className="font-semibold">
-            {categoryCounts.announcements} Announcements
-          </span>
-          <span className="font-semibold">
-            {categoryCounts.events} Upcoming Events
-          </span>
-          <span className="font-semibold">
-            {categoryCounts.achievements} Achievements
-          </span>
+        {/* Compact Signpost Bar for Tablet (< lg) */}
+        <div className="lg:hidden -order-1">
+          <WoodenFingerpost
+            activeCategory={activeCategory}
+            onSelectCategory={setActiveCategory}
+            counts={categoryCounts}
+            reducedMotion={Boolean(prefersReducedMotion)}
+            variant="compact"
+          />
         </div>
-        <span className="text-[11px] font-semibold text-[#6A7B6D]">
-          Click any wooden signpost plank to filter · Hover board to pause auto-slide
-        </span>
-      </footer>
+      </main>
 
       {/* Full Announcement Detail Modal */}
       <AnnouncementDetailModal

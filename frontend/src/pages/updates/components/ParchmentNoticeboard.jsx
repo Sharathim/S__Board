@@ -161,9 +161,9 @@ function NoticeRowCard({
   const isEvent = (parsed.update_type || "").toLowerCase() === "event";
 
   return (
-    <article className="group relative rounded-[20px] bg-white border border-[#E7DEC4] hover:border-[#9EC98B] shadow-[0_6px_18px_-8px_rgba(84,54,18,0.16)] transition-colors p-3.5 sm:p-5 flex flex-col sm:flex-row gap-3.5 sm:gap-5">
+    <article className="group relative rounded-[20px] bg-white border border-[#E7DEC4] hover:border-[#9EC98B] shadow-[0_6px_18px_-8px_rgba(84,54,18,0.16)] transition-colors p-4 sm:p-5 lg:min-h-[246px] xl:min-h-[264px] flex flex-col sm:flex-row gap-4 sm:gap-5">
       {/* Left Square-Rounded Visual Thumbnail (Uploaded Media OR Pure-SVG Art) */}
-      <div className="w-full sm:w-[175px] md:w-[200px] h-[146px] sm:h-[186px] rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
+      <div className="w-full sm:w-[160px] lg:w-[170px] xl:w-[216px] h-[150px] sm:h-auto sm:min-h-[196px] xl:min-h-[220px] rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
         {imageUrls.length > 0 ? (
           <button
             type="button"
@@ -203,8 +203,8 @@ function NoticeRowCard({
       <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
         <div>
           {/* Top Row: Category Badge + Sample Tag + Timestamp + Bookmark + Kebab */}
-          <div className="flex items-center justify-between gap-2 flex-nowrap mb-1.5">
-            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2 flex-nowrap mb-2">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1 pt-0.5">
               <span
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold shrink-0 ${meta.badgeClass}`}
               >
@@ -216,7 +216,7 @@ function NoticeRowCard({
                   Sample
                 </span>
               )}
-              <span className="text-[11px] font-semibold text-[#6F7B71] truncate min-w-0">
+              <span className="text-[11px] font-semibold text-[#6F7B71] whitespace-nowrap">
                 {formatShortDate(update.created_at)} ·{" "}
                 {formatTime(update.created_at)}
                 {update.is_edited ? " · Edited" : ""}
@@ -337,7 +337,7 @@ function NoticeRowCard({
                 </span>
               )}
               {parsed.location && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-[11px] font-semibold text-amber-900 max-w-[150px]">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-[11px] font-semibold text-amber-900 max-w-[210px]">
                   <MapPin className="w-3 h-3 shrink-0 text-amber-600" />
                   <span className="truncate">{parsed.location}</span>
                 </span>

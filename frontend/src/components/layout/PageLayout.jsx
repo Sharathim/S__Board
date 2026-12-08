@@ -11,6 +11,8 @@ export default function PageLayout() {
   const pageContentRef = useRef(null);
   const location = useLocation();
   const isProjectsWorkspace = location.pathname.startsWith("/projects");
+  const isUpdatesWorkspace =
+    location.pathname === "/updates" || location.pathname.startsWith("/updates/");
 
   useEffect(() => {
     const currentViews = parseInt(localStorage.getItem("dpms_total_views") || "1420", 10);
@@ -33,14 +35,18 @@ export default function PageLayout() {
           className={`flex-1 relative z-10 page-content-animated ${
             isProjectsWorkspace
               ? "px-3.5 pb-3.5 lg:pt-3.5 lg:pl-[264px] lg:pr-3.5 overflow-hidden flex flex-col"
-              : "px-4 pb-4 lg:pl-[266px] lg:pr-4 overflow-y-auto"
+              : isUpdatesWorkspace
+                ? "px-4 pb-4 lg:pb-2 lg:pl-[266px] lg:pr-5 overflow-y-auto lg:overflow-hidden lg:flex lg:flex-col"
+                : "px-4 pb-4 lg:pl-[266px] lg:pr-4 overflow-y-auto"
           }`}
         >
           <div
             className={
               isProjectsWorkspace
                 ? "flex-1 min-h-0 w-full flex flex-col"
-                : "page-content-container max-w-none w-full"
+                : isUpdatesWorkspace
+                  ? "w-full max-w-[1480px] mx-auto px-0 sm:px-2 lg:px-4 lg:flex-1 lg:min-h-0 lg:flex lg:flex-col"
+                  : "page-content-container max-w-none w-full"
             }
           >
             <ErrorBoundary>
