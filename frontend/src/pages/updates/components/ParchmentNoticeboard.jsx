@@ -161,20 +161,20 @@ function NoticeRowCard({
   const isEvent = (parsed.update_type || "").toLowerCase() === "event";
 
   return (
-    <article className="group relative rounded-[20px] bg-white border border-[#E7DEC4] hover:border-[#9EC98B] shadow-[0_6px_18px_-8px_rgba(84,54,18,0.16)] transition-colors p-4 sm:p-5 lg:min-h-[246px] xl:min-h-[264px] flex flex-col sm:flex-row gap-4 sm:gap-5">
-      {/* Left Square-Rounded Visual Thumbnail (Uploaded Media OR Pure-SVG Art) */}
-      <div className="w-full sm:w-[160px] lg:w-[170px] xl:w-[216px] h-[150px] sm:h-auto sm:min-h-[196px] xl:min-h-[220px] rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
+    <article className="group relative rounded-[20px] bg-white border border-[#E7DEC4] hover:border-[#9EC98B] shadow-[0_6px_18px_-8px_rgba(84,54,18,0.16)] transition-colors p-3.5 sm:p-4 xl:p-5 sm:h-[228px] xl:h-[242px] overflow-hidden flex flex-col sm:flex-row gap-3.5 sm:gap-4 xl:gap-5">
+      {/* Left Square-Rounded Visual Thumbnail (Strictly bounded so portrait photos never resize the board) */}
+      <div className="w-full sm:w-[172px] xl:w-[208px] h-[156px] sm:h-full rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
         {imageUrls.length > 0 ? (
           <button
             type="button"
             onClick={() => onOpenLightbox(imageUrls, 0)}
-            className="w-full h-full relative cursor-pointer focus:outline-none group/img"
+            className="block absolute inset-0 w-full h-full cursor-pointer focus:outline-none group/img"
           >
             <img
               src={imageUrls[0]}
               alt={parsed.title || "Update media"}
               loading="lazy"
-              className="w-full h-full object-cover group-hover/img:scale-[1.04] transition-transform duration-300"
+              className="block w-full h-full object-cover object-center group-hover/img:scale-[1.04] transition-transform duration-300"
             />
             {imageUrls.length > 1 && (
               <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/75 text-white text-[10px] font-bold">
@@ -186,7 +186,7 @@ function NoticeRowCard({
           <button
             type="button"
             onClick={onOpenDetail}
-            className="w-full h-full cursor-pointer focus:outline-none"
+            className="block absolute inset-0 w-full h-full cursor-pointer focus:outline-none"
             aria-label={`Open ${parsed.title || "notice"}`}
           >
             <CategoryArtworkThumbnail
@@ -200,8 +200,8 @@ function NoticeRowCard({
       </div>
 
       {/* Right Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
-        <div>
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col justify-between gap-2 overflow-hidden">
+        <div className="min-h-0">
           {/* Top Row: Category Badge + Sample Tag + Timestamp + Bookmark + Kebab */}
           <div className="flex items-start justify-between gap-2 flex-nowrap mb-2">
             <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1 pt-0.5">
@@ -291,7 +291,7 @@ function NoticeRowCard({
 
           {/* Description */}
           {parsed.description && (
-            <p className="text-xs sm:text-[13.5px] text-[#536056] leading-relaxed mt-1.5 line-clamp-3">
+            <p className="text-xs sm:text-[13px] text-[#536056] leading-relaxed mt-1 line-clamp-2">
               {parsed.description}
             </p>
           )}
@@ -301,7 +301,7 @@ function NoticeRowCard({
             parsed.date_time ||
             parsed.location ||
             (Array.isArray(parsed.tags) && parsed.tags.length > 0)) && (
-            <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 mt-2 max-h-[46px] overflow-hidden">
               {urls.length > 0 && (
                 <button
                   type="button"
@@ -510,7 +510,7 @@ export default function ParchmentNoticeboard({
 
   return (
     <div
-      className="relative pt-4 pb-2"
+      className="relative pt-3 pb-1"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
