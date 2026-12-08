@@ -32,6 +32,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { parseAnnouncementContent } from "../../../pages/updates/components/updateHelpers";
+import { mergeUpdatesWithMocks } from "../../../pages/updates/components/mockUpdates";
 import AnnouncementDetailModal from "../../../pages/updates/components/AnnouncementDetailModal";
 import { HeroMegaphoneSvg } from "../../../pages/updates/components/UpdatesIllustrations";
 import WoodenFingerpost from "../../../pages/updates/components/WoodenFingerpost";
@@ -52,6 +53,7 @@ export default function MobileUpdatesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("latest");
   const [savedOnly, setSavedOnly] = useState(false);
+  const [mockLikesMap, setMockLikesMap] = useState({});
   const [savedIds, setSavedIds] = useState(() => {
     try {
       const raw = localStorage.getItem(SAVED_STORAGE_KEY);
@@ -200,7 +202,31 @@ export default function MobileUpdatesPage() {
     onError: () => notify("Failed to remove coordinator.", "error"),
   });
 
-  const rawUpdates = data?.updates || [];
+  const liveUpdates = data?.updates || [];
+  const rawUpdates = useMemo(
+    () => mergeUpdatesWithMocks(liveUpdates, mockLikesMap),
+    [liveUpdates, mockLikesMap]
+  );
+
+  const handleToggleLike = useCallback(
+    (id) => {
+      if (String(id).startsWith("mock-")) {
+        const target = rawUpdates.find((u) => u.id === id);
+        if (!target) return;
+        const nextLiked = !target.liked;
+        setMockLikesMap((prev) => ({
+          ...prev,
+          [id]: {
+            liked: nextLiked,
+            count: Math.max(0, (target.like_count || 0) + (nextLiked ? 1 : -1)),
+          },
+        }));
+        return;
+      }
+      likeMutation.mutate(id);
+    },
+    [rawUpdates, likeMutation]
+  );
 
   const categoryCounts = useMemo(() => {
     const counts = {
@@ -360,9 +386,10 @@ export default function MobileUpdatesPage() {
     setComposeOpen(true);
   };
 
-  const canEditUpdate = (u) => Boolean(canCompose && u?.posted_by === user?.id);
+  const canEditUpdate = (u) =>
+    Boolean(!u?.isMock && canCompose && u?.posted_by === user?.id);
   const canDeleteUpdate = (u) =>
-    Boolean(isHOD || (canCompose && u?.posted_by === user?.id));
+    Boolean(!u?.isMock && (isHOD || (canCompose && u?.posted_by === user?.id)));
 
   const deleteTargetId =
     typeof deleteTarget === "object" && deleteTarget !== null
@@ -482,7 +509,7 @@ export default function MobileUpdatesPage() {
         }}
         canCompose={canCompose}
         onOpenCreate={() => openComposePreset("Announcement")}
-        onLike={(id) => likeMutation.mutate(id)}
+        onLike={handleToggleLike}
         onOpenDetail={(u) => setDetailUpdate(u)}
         onOpenLightbox={(urls, idx) => {
           setLightboxImages(urls);
@@ -494,6 +521,7 @@ export default function MobileUpdatesPage() {
         setOpenKebabId={setOpenKebabId}
         onEdit={openEdit}
         onDelete={(id) => setDeleteTarget(id)}
+        cardsPerPage={1}
         modalOpen={Boolean(
           detailUpdate ||
             composeOpen ||
@@ -519,7 +547,7 @@ export default function MobileUpdatesPage() {
       <AnnouncementDetailModal
         update={activeDetailUpdate}
         onClose={() => setDetailUpdate(null)}
-        onLike={(id) => likeMutation.mutate(id)}
+        onLike={handleToggleLike}
         onEdit={openEdit}
         onDelete={(u) => setDeleteTarget(u?.id ?? u)}
         onOpenLightbox={(urls, idx) => {

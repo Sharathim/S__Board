@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
@@ -165,7 +165,7 @@ function NoticeRowCard({
   return (
     <article className="group relative rounded-[20px] bg-white border border-[#E7DEC4] hover:border-[#9EC98B] shadow-[0_6px_18px_-8px_rgba(84,54,18,0.16)] transition-colors p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3.5 sm:gap-4">
       {/* Left Square-Rounded Visual Thumbnail (Uploaded Media OR Pure-SVG Art) */}
-      <div className="w-full sm:w-[144px] md:w-[154px] h-[146px] sm:h-[132px] rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
+      <div className="w-full sm:w-[136px] md:w-[146px] h-[142px] sm:h-[124px] rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
         {imageUrls.length > 0 ? (
           <button
             type="button"
@@ -202,17 +202,22 @@ function NoticeRowCard({
       </div>
 
       {/* Right Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+      <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
         <div>
-          {/* Top Row: Category Badge + Timestamp + Bookmark + Kebab (always single row) */}
+          {/* Top Row: Category Badge + Sample Tag + Timestamp + Bookmark + Kebab */}
           <div className="flex items-center justify-between gap-2 flex-nowrap mb-1.5">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <span
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold shrink-0 ${meta.badgeClass}`}
               >
                 <meta.icon className="w-3 h-3 shrink-0" />
                 {parsed.update_type || "Announcement"}
               </span>
+              {update.isMock && (
+                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-[#F4F2EA] border border-[#E2DCC9] text-[9.5px] font-bold text-[#7A715B] shrink-0">
+                  Sample
+                </span>
+              )}
               <span className="text-[11px] font-semibold text-[#6F7B71] truncate min-w-0">
                 {formatShortDate(update.created_at)} ·{" "}
                 {formatTime(update.created_at)}
@@ -417,53 +422,64 @@ export default function ParchmentNoticeboard({
   setOpenKebabId,
   onEdit,
   onDelete,
+  cardsPerPage = 2,
   modalOpen = false,
   reducedMotion = false,
 }) {
   const categoryTitle = CATEGORY_TITLES[activeCategory] || "All Updates";
 
-  // [currentIndex, direction]: direction = 1 moves right-to-left; -1 moves left-to-right
-  const [[currentIndex, direction], setSlide] = useState([0, 1]);
+  // Chunk updates into carousel pages (2 cards per slide on desktop, 1 on mobile)
+  const pages = useMemo(() => {
+    const size = Math.max(1, cardsPerPage);
+    const out = [];
+    for (let i = 0; i < updates.length; i += size) {
+      out.push(updates.slice(i, i + size));
+    }
+    return out;
+  }, [updates, cardsPerPage]);
+
+  // [pageIndex, direction]: direction = 1 moves right-to-left; -1 moves left-to-right
+  const [[currentPage, direction], setSlide] = useState([0, 1]);
   const [autoPlay, setAutoPlay] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   const touchStartX = useRef(null);
 
-  // Reset to first post when filters change
+  // Reset to first page when filters change
   useEffect(() => {
     setSlide([0, 1]);
-  }, [activeCategory, searchTerm, sortBy, savedOnly]);
+  }, [activeCategory, searchTerm, sortBy, savedOnly, cardsPerPage]);
 
-  // Clamp index cleanly if updates shrink (e.g. after delete)
+  // Clamp page index cleanly if updates shrink
   useEffect(() => {
-    if (updates.length === 0) {
+    if (pages.length === 0) {
       setSlide([0, 1]);
-    } else if (currentIndex >= updates.length) {
+    } else if (currentPage >= pages.length) {
       setSlide([0, 1]);
     }
-  }, [updates.length, currentIndex]);
+  }, [pages.length, currentPage]);
 
   const goNext = useCallback(() => {
-    if (updates.length <= 1) return;
+    if (pages.length <= 1) return;
     setOpenKebabId?.(null);
-    setSlide(([idx]) => [(idx + 1) % updates.length, 1]);
-  }, [updates.length, setOpenKebabId]);
+    setSlide(([idx]) => [(idx + 1) % pages.length, 1]);
+  }, [pages.length, setOpenKebabId]);
 
   const goPrev = useCallback(() => {
-    if (updates.length <= 1) return;
+    if (pages.length <= 1) return;
     setOpenKebabId?.(null);
-    setSlide(([idx]) => [(idx - 1 + updates.length) % updates.length, -1]);
-  }, [updates.length, setOpenKebabId]);
+    setSlide(([idx]) => [(idx - 1 + pages.length) % pages.length, -1]);
+  }, [pages.length, setOpenKebabId]);
 
-  const goToIndex = useCallback(
+  const goToPage = useCallback(
     (targetIdx) => {
-      if (targetIdx === currentIndex || updates.length <= 1) return;
+      if (targetIdx === currentPage || pages.length <= 1) return;
       setOpenKebabId?.(null);
       setSlide(([idx]) => [targetIdx, targetIdx > idx ? 1 : -1]);
     },
-    [currentIndex, updates.length, setOpenKebabId]
+    [currentPage, pages.length, setOpenKebabId]
   );
 
-  // Smooth continuous auto-slide every AUTO_SLIDE_MS when >1 post, looping back to 1st cleanly
+  // Smooth continuous auto-slide every AUTO_SLIDE_MS when >1 page, looping back to page 1 cleanly
   useEffect(() => {
     if (
       !autoPlay ||
@@ -471,24 +487,24 @@ export default function ParchmentNoticeboard({
       isHovered ||
       modalOpen ||
       openKebabId ||
-      updates.length <= 1
+      pages.length <= 1
     ) {
       return;
     }
     const timer = setInterval(() => {
-      setSlide(([idx]) => [(idx + 1) % updates.length, 1]);
+      setSlide(([idx]) => [(idx + 1) % pages.length, 1]);
     }, AUTO_SLIDE_MS);
     return () => clearInterval(timer);
-  }, [autoPlay, reducedMotion, isHovered, modalOpen, openKebabId, updates.length]);
+  }, [autoPlay, reducedMotion, isHovered, modalOpen, openKebabId, pages.length]);
 
-  const safeIdx = updates.length > 0 ? currentIndex % updates.length : 0;
-  const activeUpdate = updates[safeIdx] || null;
+  const safeIdx = pages.length > 0 ? currentPage % pages.length : 0;
+  const activePageItems = pages[safeIdx] || [];
 
   const handleTouchStart = (e) => {
     touchStartX.current = e.touches?.[0]?.clientX ?? null;
   };
   const handleTouchEnd = (e) => {
-    if (touchStartX.current === null || updates.length <= 1) return;
+    if (touchStartX.current === null || pages.length <= 1) return;
     const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current;
     const delta = endX - touchStartX.current;
     touchStartX.current = null;
@@ -631,7 +647,7 @@ export default function ParchmentNoticeboard({
                   Retry
                 </button>
               </div>
-            ) : !activeUpdate ? (
+            ) : activePageItems.length === 0 ? (
               <div className="bg-white/90 rounded-2xl border border-[#E7DEC4] py-10 px-5 text-center">
                 <div className="w-12 h-12 rounded-2xl bg-[#EEF5E6] border border-[#CFE2BD] flex items-center justify-center mx-auto mb-3">
                   <Megaphone className="w-6 h-6 text-[#2B7A1F]" />
@@ -681,7 +697,7 @@ export default function ParchmentNoticeboard({
                   <div className="grid grid-cols-1">
                     <AnimatePresence initial={false} custom={direction}>
                       <motion.div
-                        key={activeUpdate.id}
+                        key={`page-${safeIdx}-${activePageItems.map((u) => u.id).join("-")}`}
                         custom={direction}
                         variants={reducedMotion ? undefined : slideVariants}
                         initial={reducedMotion ? { opacity: 0 } : "enter"}
@@ -691,61 +707,62 @@ export default function ParchmentNoticeboard({
                           x: { duration: 0.44, ease: [0.22, 1, 0.36, 1] },
                           opacity: { duration: 0.28 },
                         }}
-                        className="col-start-1 row-start-1 w-full"
+                        className="col-start-1 row-start-1 w-full space-y-3"
                       >
-                        <NoticeRowCard
-                          update={activeUpdate}
-                          isSaved={savedIds.includes(activeUpdate.id)}
-                          onToggleSave={() => onToggleSaveId(activeUpdate.id)}
-                          onLike={() => onLike(activeUpdate.id)}
-                          onOpenDetail={() => onOpenDetail(activeUpdate)}
-                          onOpenLightbox={onOpenLightbox}
-                          canEdit={canEditUpdate(activeUpdate)}
-                          canDelete={canDeleteUpdate(activeUpdate)}
-                          openKebab={openKebabId === activeUpdate.id}
-                          onToggleKebab={() =>
-                            setOpenKebabId(
-                              openKebabId === activeUpdate.id
-                                ? null
-                                : activeUpdate.id
-                            )
-                          }
-                          onCloseKebab={() => setOpenKebabId(null)}
-                          onEdit={() => {
-                            onEdit(activeUpdate);
-                            setOpenKebabId(null);
-                          }}
-                          onDelete={() => {
-                            onDelete(activeUpdate.id);
-                            setOpenKebabId(null);
-                          }}
-                        />
+                        {activePageItems.map((upd) => (
+                          <NoticeRowCard
+                            key={upd.id}
+                            update={upd}
+                            isSaved={savedIds.includes(upd.id)}
+                            onToggleSave={() => onToggleSaveId(upd.id)}
+                            onLike={() => onLike(upd.id)}
+                            onOpenDetail={() => onOpenDetail(upd)}
+                            onOpenLightbox={onOpenLightbox}
+                            canEdit={canEditUpdate(upd)}
+                            canDelete={canDeleteUpdate(upd)}
+                            openKebab={openKebabId === upd.id}
+                            onToggleKebab={() =>
+                              setOpenKebabId(
+                                openKebabId === upd.id ? null : upd.id
+                              )
+                            }
+                            onCloseKebab={() => setOpenKebabId(null)}
+                            onEdit={() => {
+                              onEdit(upd);
+                              setOpenKebabId(null);
+                            }}
+                            onDelete={() => {
+                              onDelete(upd.id);
+                              setOpenKebabId(null);
+                            }}
+                          />
+                        ))}
                       </motion.div>
                     </AnimatePresence>
                   </div>
                 </div>
 
                 {/* Pagination Bar: Left/Right Arrows, Counter, Auto-Slide Toggle & Dots */}
-                {updates.length > 1 && (
+                {pages.length > 1 && (
                   <div className="flex items-center justify-between gap-2 pt-0.5 px-1">
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={goPrev}
-                        aria-label="Previous announcement"
+                        aria-label="Previous announcements page"
                         className="w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-[#DFD3B4] text-[#17241B] flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
 
                       <span className="text-[11px] font-extrabold text-[#49564B] tabular-nums px-1.5">
-                        {safeIdx + 1} / {updates.length}
+                        {safeIdx + 1} / {pages.length}
                       </span>
 
                       <button
                         type="button"
                         onClick={goNext}
-                        aria-label="Next announcement"
+                        aria-label="Next announcements page"
                         className="w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-[#DFD3B4] text-[#17241B] flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer"
                       >
                         <ChevronRight className="w-4 h-4" />
@@ -781,12 +798,12 @@ export default function ParchmentNoticeboard({
 
                     {/* Dot Indicators */}
                     <div className="flex items-center gap-1.5 overflow-x-auto max-w-[190px] scrollbar-none">
-                      {updates.slice(0, 10).map((u, idx) => (
+                      {pages.map((_, idx) => (
                         <button
-                          key={u.id}
+                          key={idx}
                           type="button"
-                          onClick={() => goToIndex(idx)}
-                          aria-label={`Go to notice ${idx + 1}`}
+                          onClick={() => goToPage(idx)}
+                          aria-label={`Go to page ${idx + 1}`}
                           className={`h-2 rounded-full transition-all shrink-0 cursor-pointer ${
                             idx === safeIdx
                               ? "w-5 bg-[#2B7A1F]"
@@ -794,11 +811,6 @@ export default function ParchmentNoticeboard({
                           }`}
                         />
                       ))}
-                      {updates.length > 10 && (
-                        <span className="text-[10px] font-bold text-[#7A715B]">
-                          +{updates.length - 10}
-                        </span>
-                      )}
                     </div>
                   </div>
                 )}

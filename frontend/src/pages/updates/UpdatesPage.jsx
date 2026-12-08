@@ -30,6 +30,7 @@ import {
   Bell,
 } from "lucide-react";
 import { parseAnnouncementContent } from "./components/updateHelpers";
+import { mergeUpdatesWithMocks } from "./components/mockUpdates";
 import AnnouncementDetailModal from "./components/AnnouncementDetailModal";
 import ComposeUpdateModal from "./components/ComposeUpdateModal";
 import { HeroMegaphoneSvg } from "./components/UpdatesIllustrations";
@@ -84,6 +85,7 @@ export default function UpdatesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("latest"); // "latest" | "popular"
   const [savedOnly, setSavedOnly] = useState(false);
+  const [mockLikesMap, setMockLikesMap] = useState({});
   const [savedIds, setSavedIds] = useState(() => {
     try {
       const raw = localStorage.getItem(SAVED_STORAGE_KEY);
@@ -257,7 +259,31 @@ export default function UpdatesPage() {
   });
 
   // ── Computed Feeds & Counts ──
-  const rawUpdates = data?.updates || [];
+  const liveUpdates = data?.updates || [];
+  const rawUpdates = useMemo(
+    () => mergeUpdatesWithMocks(liveUpdates, mockLikesMap),
+    [liveUpdates, mockLikesMap]
+  );
+
+  const handleToggleLike = useCallback(
+    (id) => {
+      if (String(id).startsWith("mock-")) {
+        const target = rawUpdates.find((u) => u.id === id);
+        if (!target) return;
+        const nextLiked = !target.liked;
+        setMockLikesMap((prev) => ({
+          ...prev,
+          [id]: {
+            liked: nextLiked,
+            count: Math.max(0, (target.like_count || 0) + (nextLiked ? 1 : -1)),
+          },
+        }));
+        return;
+      }
+      likeMutation.mutate(id);
+    },
+    [rawUpdates, likeMutation]
+  );
 
   const categoryCounts = useMemo(() => {
     const counts = {
@@ -459,9 +485,9 @@ export default function UpdatesPage() {
   };
 
   const canEditUpdate = (u) =>
-    Boolean(canCompose && u?.posted_by === user?.id);
+    Boolean(!u?.isMock && canCompose && u?.posted_by === user?.id);
   const canDeleteUpdate = (u) =>
-    Boolean(isHOD || (canCompose && u?.posted_by === user?.id));
+    Boolean(!u?.isMock && (isHOD || (canCompose && u?.posted_by === user?.id)));
 
   const deleteTargetId =
     typeof deleteTarget === "object" && deleteTarget !== null
@@ -469,7 +495,7 @@ export default function UpdatesPage() {
       : deleteTarget;
 
   return (
-    <div className="relative pt-2.5 lg:pt-3.5 pb-8 space-y-4">
+    <div className="relative pt-2.5 lg:pt-3.5 pb-4 lg:min-h-[calc(100vh-1rem)] flex flex-col justify-between gap-4">
       <BotanicalStudioBackdrop />
 
       {/* Toast Notifications */}
@@ -728,7 +754,7 @@ export default function UpdatesPage() {
             }}
             canCompose={canCompose}
             onOpenCreate={() => triggerCreateModal("Announcement")}
-            onLike={(id) => likeMutation.mutate(id)}
+            onLike={handleToggleLike}
             onOpenDetail={(u) => setDetailUpdate(u)}
             onOpenLightbox={(urls, idx) => {
               setLightboxImages(urls);
@@ -740,6 +766,7 @@ export default function UpdatesPage() {
             setOpenKebabId={setOpenKebabId}
             onEdit={openEditModal}
             onDelete={(id) => setDeleteTarget(id)}
+            cardsPerPage={2}
             modalOpen={Boolean(
               detailUpdate ||
                 showCreateModal ||
@@ -765,11 +792,34 @@ export default function UpdatesPage() {
         </div>
       </main>
 
+      {/* Compact Botanical Noticeboard Footer Bar (grounds bottom of desktop canvas cleanly) */}
+      <footer className="relative z-10 hidden lg:flex items-center justify-between gap-4 px-5 py-3 rounded-2xl bg-white/80 backdrop-blur-xs border border-[#DCE5D1] shadow-xs text-xs text-[#4D5E50]">
+        <div className="flex items-center gap-4 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 font-extrabold text-[#17241B]">
+            <span className="w-2 h-2 rounded-full bg-[#2B7A1F]" />
+            {categoryCounts.all} Total Posts
+          </span>
+          <span className="text-[#C8D6BC]">|</span>
+          <span className="font-semibold">
+            {categoryCounts.announcements} Announcements
+          </span>
+          <span className="font-semibold">
+            {categoryCounts.events} Upcoming Events
+          </span>
+          <span className="font-semibold">
+            {categoryCounts.achievements} Achievements
+          </span>
+        </div>
+        <span className="text-[11px] font-semibold text-[#6A7B6D]">
+          Click any wooden signpost plank to filter · Hover board to pause auto-slide
+        </span>
+      </footer>
+
       {/* Full Announcement Detail Modal */}
       <AnnouncementDetailModal
         update={activeDetailUpdate}
         onClose={() => setDetailUpdate(null)}
-        onLike={(id) => likeMutation.mutate(id)}
+        onLike={handleToggleLike}
         onEdit={openEditModal}
         onDelete={(u) => setDeleteTarget(u?.id ?? u)}
         onOpenLightbox={(urls, idx) => {
