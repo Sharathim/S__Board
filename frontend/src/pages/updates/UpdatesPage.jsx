@@ -495,7 +495,7 @@ export default function UpdatesPage() {
       : deleteTarget;
 
   return (
-    <div className="relative pt-2.5 lg:pt-3.5 pb-4 lg:min-h-[calc(100vh-1rem)] flex flex-col justify-between gap-4">
+    <div className="relative pt-2.5 lg:pt-3.5 pb-4 lg:min-h-[calc(100vh-1rem)] flex flex-col justify-between gap-3">
       <BotanicalStudioBackdrop />
 
       {/* Toast Notifications */}
@@ -706,7 +706,7 @@ export default function UpdatesPage() {
       </header>
 
       {/* ─── MAIN 3-COLUMN NOTICEBOARD COMPOSITION ─── */}
-      <main className="relative z-10 grid grid-cols-1 lg:grid-cols-[238px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_272px] gap-4 lg:gap-5 items-start">
+      <main className="relative z-10 lg:my-auto grid grid-cols-1 lg:grid-cols-[238px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_272px] gap-4 lg:gap-5 items-center">
         {/* Compact Signpost Bar for Tablet (< lg) */}
         <div className="lg:hidden">
           <WoodenFingerpost
@@ -766,7 +766,7 @@ export default function UpdatesPage() {
             setOpenKebabId={setOpenKebabId}
             onEdit={openEditModal}
             onDelete={(id) => setDeleteTarget(id)}
-            cardsPerPage={2}
+            cardsPerPage={1}
             modalOpen={Boolean(
               detailUpdate ||
                 showCreateModal ||

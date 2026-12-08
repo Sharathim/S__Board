@@ -15,8 +15,6 @@ import {
   MapPin,
   Megaphone,
   Paperclip,
-  Pause,
-  Play,
   Plus,
   RefreshCw,
   Search,
@@ -163,9 +161,9 @@ function NoticeRowCard({
   const isEvent = (parsed.update_type || "").toLowerCase() === "event";
 
   return (
-    <article className="group relative rounded-[20px] bg-white border border-[#E7DEC4] hover:border-[#9EC98B] shadow-[0_6px_18px_-8px_rgba(84,54,18,0.16)] transition-colors p-3.5 sm:p-4 flex flex-col sm:flex-row gap-3.5 sm:gap-4">
+    <article className="group relative rounded-[20px] bg-white border border-[#E7DEC4] hover:border-[#9EC98B] shadow-[0_6px_18px_-8px_rgba(84,54,18,0.16)] transition-colors p-3.5 sm:p-5 flex flex-col sm:flex-row gap-3.5 sm:gap-5">
       {/* Left Square-Rounded Visual Thumbnail (Uploaded Media OR Pure-SVG Art) */}
-      <div className="w-full sm:w-[136px] md:w-[146px] h-[142px] sm:h-[124px] rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
+      <div className="w-full sm:w-[175px] md:w-[200px] h-[146px] sm:h-[186px] rounded-2xl overflow-hidden shrink-0 border border-[#E5DEC9] bg-[#EEF5E6] relative">
         {imageUrls.length > 0 ? (
           <button
             type="button"
@@ -293,7 +291,7 @@ function NoticeRowCard({
 
           {/* Description */}
           {parsed.description && (
-            <p className="text-xs sm:text-[13px] text-[#536056] leading-relaxed mt-1 line-clamp-2">
+            <p className="text-xs sm:text-[13.5px] text-[#536056] leading-relaxed mt-1.5 line-clamp-3">
               {parsed.description}
             </p>
           )}
@@ -422,7 +420,7 @@ export default function ParchmentNoticeboard({
   setOpenKebabId,
   onEdit,
   onDelete,
-  cardsPerPage = 2,
+  cardsPerPage = 1,
   modalOpen = false,
   reducedMotion = false,
 }) {
@@ -440,7 +438,6 @@ export default function ParchmentNoticeboard({
 
   // [pageIndex, direction]: direction = 1 moves right-to-left; -1 moves left-to-right
   const [[currentPage, direction], setSlide] = useState([0, 1]);
-  const [autoPlay, setAutoPlay] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   const touchStartX = useRef(null);
 
@@ -479,10 +476,9 @@ export default function ParchmentNoticeboard({
     [currentPage, pages.length, setOpenKebabId]
   );
 
-  // Smooth continuous auto-slide every AUTO_SLIDE_MS when >1 page, looping back to page 1 cleanly
+  // Smooth continuous auto-slide every AUTO_SLIDE_MS when >1 post, looping back to 1st cleanly
   useEffect(() => {
     if (
-      !autoPlay ||
       reducedMotion ||
       isHovered ||
       modalOpen ||
@@ -495,7 +491,7 @@ export default function ParchmentNoticeboard({
       setSlide(([idx]) => [(idx + 1) % pages.length, 1]);
     }, AUTO_SLIDE_MS);
     return () => clearInterval(timer);
-  }, [autoPlay, reducedMotion, isHovered, modalOpen, openKebabId, pages.length]);
+  }, [reducedMotion, isHovered, modalOpen, openKebabId, pages.length]);
 
   const safeIdx = pages.length > 0 ? currentPage % pages.length : 0;
   const activePageItems = pages[safeIdx] || [];
@@ -742,14 +738,14 @@ export default function ParchmentNoticeboard({
                   </div>
                 </div>
 
-                {/* Pagination Bar: Left/Right Arrows, Counter, Auto-Slide Toggle & Dots */}
+                {/* Pagination Bar: Left/Right Arrows, Counter & Dots (auto-slides silently) */}
                 {pages.length > 1 && (
                   <div className="flex items-center justify-between gap-2 pt-0.5 px-1">
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={goPrev}
-                        aria-label="Previous announcements page"
+                        aria-label="Previous announcement"
                         className="w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-[#DFD3B4] text-[#17241B] flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer"
                       >
                         <ChevronLeft className="w-4 h-4" />
@@ -762,37 +758,10 @@ export default function ParchmentNoticeboard({
                       <button
                         type="button"
                         onClick={goNext}
-                        aria-label="Next announcements page"
+                        aria-label="Next announcement"
                         className="w-8 h-8 rounded-full bg-white/95 hover:bg-white border border-[#DFD3B4] text-[#17241B] flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer"
                       >
                         <ChevronRight className="w-4 h-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setAutoPlay((v) => !v)}
-                        aria-label={
-                          autoPlay ? "Pause auto-slide" : "Play auto-slide"
-                        }
-                        title={
-                          autoPlay
-                            ? "Auto-sliding (hover or click to pause)"
-                            : "Resume auto-slide"
-                        }
-                        className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-full border text-[10.5px] font-bold transition-colors cursor-pointer ${
-                          autoPlay
-                            ? "bg-[#EAF4DF] border-[#C5DDB1] text-[#1D5E29]"
-                            : "bg-white/90 border-[#DFD3B4] text-[#58665B]"
-                        }`}
-                      >
-                        {autoPlay ? (
-                          <Pause className="w-3 h-3" />
-                        ) : (
-                          <Play className="w-3 h-3" />
-                        )}
-                        <span className="hidden sm:inline">
-                          {autoPlay ? "Auto" : "Paused"}
-                        </span>
                       </button>
                     </div>
 
@@ -803,7 +772,7 @@ export default function ParchmentNoticeboard({
                           key={idx}
                           type="button"
                           onClick={() => goToPage(idx)}
-                          aria-label={`Go to page ${idx + 1}`}
+                          aria-label={`Go to announcement ${idx + 1}`}
                           className={`h-2 rounded-full transition-all shrink-0 cursor-pointer ${
                             idx === safeIdx
                               ? "w-5 bg-[#2B7A1F]"
