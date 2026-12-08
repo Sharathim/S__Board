@@ -34,8 +34,8 @@ export function ClayMegaphone3D({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 25);
-    camera.position.set(0.2, 0.45, 4.75);
-    camera.lookAt(0.08, 0.05, 0);
+    camera.position.set(-0.2, 0.28, 5.2);
+    camera.lookAt(0.08, 0.02, 0);
 
     // Soft Pixar/Clay studio hemisphere + 3-point warm lighting
     const hemi = new THREE.HemisphereLight(0xfffdf6, 0xc9e4b8, 1.35);
@@ -54,8 +54,8 @@ export function ClayMegaphone3D({
     scene.add(rimLight);
 
     const pivot = new THREE.Group();
-    pivot.position.set(0.05, 0.04, 0);
-    pivot.rotation.set(0.1, -0.58, 0.24);
+    pivot.position.set(0.0, 0.02, 0);
+    pivot.rotation.set(0.08, -0.32, 0.24);
     scene.add(pivot);
 
     // Soft Clay Materials
@@ -94,10 +94,10 @@ export function ClayMegaphone3D({
 
     // Main Cream Horn Body (oriented along +X)
     const hornProfile = [
-      new THREE.Vector2(0.18, -0.62),
-      new THREE.Vector2(0.22, -0.52),
-      new THREE.Vector2(0.28, -0.22),
-      new THREE.Vector2(0.42, 0.15),
+      new THREE.Vector2(0.16, -0.74),
+      new THREE.Vector2(0.20, -0.62),
+      new THREE.Vector2(0.28, -0.25),
+      new THREE.Vector2(0.44, 0.16),
       new THREE.Vector2(0.64, 0.50),
       new THREE.Vector2(0.76, 0.68),
       new THREE.Vector2(0.71, 0.70),
@@ -121,19 +121,19 @@ export function ClayMegaphone3D({
 
     // Green Rear Band & Rounded Cap
     const rearBand = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.21, 0.24, 32),
+      new THREE.CylinderGeometry(0.22, 0.19, 0.26, 32),
       greenClayMat
     );
     rearBand.rotation.z = -Math.PI / 2;
-    rearBand.position.x = -0.56;
+    rearBand.position.x = -0.68;
     pivot.add(rearBand);
 
     const rearCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.21, 24, 20),
+      new THREE.SphereGeometry(0.19, 24, 20),
       deepGreenMat
     );
-    rearCap.scale.set(0.68, 1, 1);
-    rearCap.position.x = -0.68;
+    rearCap.scale.set(0.7, 1, 1);
+    rearCap.position.x = -0.81;
     pivot.add(rearCap);
 
     // Inner Cone & Warm Golden Center Sound Emitter
@@ -155,21 +155,21 @@ export function ClayMegaphone3D({
 
     // Ergonomic Green Clay Handle
     const handleGroup = new THREE.Group();
-    handleGroup.position.set(-0.22, -0.34, 0);
-    handleGroup.rotation.z = -0.25;
+    handleGroup.position.set(-0.24, -0.40, 0);
+    handleGroup.rotation.z = -0.22;
     pivot.add(handleGroup);
 
     const handleShaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.095, 0.11, 0.56, 24),
+      new THREE.CylinderGeometry(0.10, 0.115, 0.62, 24),
       deepGreenMat
     );
     handleGroup.add(handleShaft);
 
     const handleEndCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 20, 16),
+      new THREE.SphereGeometry(0.115, 20, 16),
       deepGreenMat
     );
-    handleEndCap.position.y = -0.28;
+    handleEndCap.position.y = -0.31;
     handleGroup.add(handleEndCap);
 
     // Pointer interaction (drag-to-spin + tap pulse)
@@ -179,7 +179,7 @@ export function ClayMegaphone3D({
     let totalMove = 0;
     let velY = 0;
     let pulseBoost = 0;
-    const baseRotY = -0.58;
+    const baseRotY = -0.32;
     const startSec = performance.now() * 0.001;
 
     const onDown = (e) => {

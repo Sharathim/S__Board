@@ -427,7 +427,7 @@ export default function ParchmentNoticeboard({
         {/* Foreground Main Cream Parchment Sheet */}
         <div className="relative z-10 rounded-t-[20px] bg-gradient-to-b from-[#FFFDF7] via-[#FDF8EB] to-[#FAF1D9] border-x border-t border-[#EFE3C4] shadow-[0_8px_20px_-8px_rgba(92,62,18,0.18)]">
           {/* Board Internal Header Bar (Category Indicator + Compact Search/Sort/Saved) */}
-          <div className="px-4 sm:px-6 pt-5 pb-3.5 border-b border-[#EFE3C4] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-[#EFE3C4] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2.5 h-2.5 rounded-full bg-[#2B7A1F] shrink-0" />
               <h2 className="text-sm sm:text-base font-black text-[#17241B] tracking-tight truncate">
@@ -506,7 +506,7 @@ export default function ParchmentNoticeboard({
           </div>
 
           {/* Notice Feed Container */}
-          <div className="p-3.5 sm:p-5 space-y-3.5 min-h-[340px]">
+          <div className="p-3 sm:p-4 space-y-3">
             {isLoading ? (
               <div className="space-y-3.5">
                 {[0, 1, 2].map((n) => (

@@ -370,7 +370,16 @@ export default function MobileUpdatesPage() {
       : deleteTarget;
 
   return (
-    <div className="mobile-fade-in pb-20 space-y-4">
+    <div className="mobile-fade-in pb-16 space-y-3.5 relative">
+      {/* Subtle feathered botanical ambient wash matching desktop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-12 h-64 -z-10 opacity-50"
+        style={{
+          background:
+            "radial-gradient(80% 70% at 50% 10%, rgba(196, 229, 168, 0.45) 0%, rgba(244, 247, 240, 0) 100%)",
+        }}
+      />
       {/* Mobile Toast */}
       {toastMsg && (
         <div
@@ -410,13 +419,13 @@ export default function MobileUpdatesPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <ClayMegaphone3D
             reducedMotion={Boolean(prefersReducedMotion)}
-            className="w-16 h-16"
+            className="w-14 h-14"
           />
           <div className="min-w-0">
-            <h1 className="text-[21px] font-black text-[#17241B] tracking-tight leading-tight">
+            <h1 className="text-[19px] font-black text-[#17241B] tracking-tight leading-tight">
               Updates &amp;{" "}
               <span className="relative inline-block text-[#2B7A1F]">
                 Announcements
@@ -436,7 +445,7 @@ export default function MobileUpdatesPage() {
                 </svg>
               </span>
             </h1>
-            <p className="text-[11.5px] text-[#536457] mt-1 leading-snug">
+            <p className="text-[11px] text-[#536457] mt-1 leading-snug">
               Official notices, events &amp; milestones from the department.
             </p>
           </div>

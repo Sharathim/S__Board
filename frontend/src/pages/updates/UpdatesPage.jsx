@@ -42,43 +42,33 @@ const SAVED_STORAGE_KEY = "hive_saved_notice_ids";
 
 function BotanicalStudioBackdrop() {
   return (
-    <svg
+    <div
       aria-hidden="true"
-      viewBox="0 0 1440 900"
-      preserveAspectRatio="none"
-      className="pointer-events-none fixed lg:absolute inset-0 w-full h-full select-none z-0"
+      className="pointer-events-none fixed inset-0 overflow-hidden select-none z-0"
     >
-      <defs>
-        <radialGradient id="topLeftArc" cx="10%" cy="8%" r="45%">
-          <stop offset="0%" stopColor="#CBE4B6" stopOpacity="0.48" />
-          <stop offset="100%" stopColor="#CBE4B6" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="topRightArc" cx="92%" cy="6%" r="36%">
-          <stop offset="0%" stopColor="#B8DBA0" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#B8DBA0" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      <rect width="1440" height="900" fill="url(#topLeftArc)" />
-      <rect width="1440" height="900" fill="url(#topRightArc)" />
-
-      {/* Subtle translucent leaf silhouettes matching reference */}
-      <path
-        d="M -60,720 C 90,640 240,680 350,900 L -60,900 Z"
-        fill="#D5E9C3"
-        opacity="0.34"
+      {/* Full-viewport feathered botanical radial light washes (zero rectangular seams) */}
+      <div
+        className="absolute -top-24 left-[180px] w-[620px] h-[420px] rounded-full opacity-55"
+        style={{
+          background:
+            "radial-gradient(closest-side, rgba(196, 229, 168, 0.52) 0%, rgba(214, 238, 194, 0.18) 58%, rgba(244, 247, 240, 0) 100%)",
+        }}
       />
-      <path
-        d="M 1180,-30 C 1220,130 1320,210 1480,210 L 1480,-30 Z"
-        fill="#C9E3B3"
-        opacity="0.36"
+      <div
+        className="absolute -top-20 -right-24 w-[520px] h-[420px] rounded-full opacity-55"
+        style={{
+          background:
+            "radial-gradient(closest-side, rgba(182, 221, 152, 0.48) 0%, rgba(210, 236, 189, 0.16) 55%, rgba(244, 247, 240, 0) 100%)",
+        }}
       />
-      <path
-        d="M 1130,900 C 1220,760 1350,720 1480,750 L 1480,900 Z"
-        fill="#D7EBC6"
-        opacity="0.32"
+      <div
+        className="absolute -bottom-28 right-[10%] w-[560px] h-[360px] rounded-full opacity-45"
+        style={{
+          background:
+            "radial-gradient(closest-side, rgba(204, 233, 178, 0.45) 0%, rgba(226, 242, 210, 0.14) 55%, rgba(244, 247, 240, 0) 100%)",
+        }}
       />
-    </svg>
+    </div>
   );
 }
 
@@ -479,13 +469,7 @@ export default function UpdatesPage() {
       : deleteTarget;
 
   return (
-    <div
-      className="relative -mx-4 px-4 lg:px-7 pt-3.5 pb-14 min-h-[calc(100vh-1rem)] overflow-x-hidden space-y-5"
-      style={{
-        background:
-          "linear-gradient(180deg, #F6F9F2 0%, #F4F7F0 65%, #F2F6EC 100%)",
-      }}
-    >
+    <div className="relative pt-2.5 lg:pt-3.5 pb-8 space-y-4">
       <BotanicalStudioBackdrop />
 
       {/* Toast Notifications */}
@@ -640,14 +624,14 @@ export default function UpdatesPage() {
         </div>
 
         {/* ─── HERO HEADLINE WITH 3D CLAY MEGAPHONE & HAND-DRAWN GREEN ACCENTS ─── */}
-        <div className="flex items-center gap-3 sm:gap-5 pt-1">
+        <div className="flex items-center gap-3 sm:gap-4 pt-0.5">
           <ClayMegaphone3D
             reducedMotion={Boolean(prefersReducedMotion)}
-            className="w-[74px] h-[74px] sm:w-[92px] sm:h-[92px]"
+            className="w-[68px] h-[68px] sm:w-[84px] sm:h-[84px]"
           />
 
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-[34px] xl:text-[40px] font-black text-[#17241B] tracking-tight leading-[1.08] flex flex-wrap items-baseline gap-x-2.5">
+            <h1 className="text-2xl sm:text-[32px] xl:text-[36px] font-black text-[#17241B] tracking-tight leading-[1.08] flex flex-wrap items-baseline gap-x-2">
               <span>Updates &amp;</span>
               <span className="relative inline-block text-[#2B7A1F]">
                 Announcements
@@ -656,7 +640,7 @@ export default function UpdatesPage() {
                   aria-hidden="true"
                   viewBox="0 0 260 16"
                   preserveAspectRatio="none"
-                  className="absolute -bottom-2 left-0 w-full h-3 overflow-visible pointer-events-none"
+                  className="absolute -bottom-1.5 left-0 w-full h-2.5 overflow-visible pointer-events-none"
                 >
                   <path
                     d="M 4,10 Q 130,2 256,8"
@@ -678,7 +662,7 @@ export default function UpdatesPage() {
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 28 24"
-                  className="hidden sm:block absolute -top-3.5 -right-7 w-6 h-6 text-[#46B42C] pointer-events-none"
+                  className="hidden sm:block absolute -top-3 -right-6 w-5 h-5 text-[#46B42C] pointer-events-none"
                 >
                   <path
                     d="M4 16 L8 5 M13 15 L20 7 M16 20 L25 18"
@@ -690,7 +674,7 @@ export default function UpdatesPage() {
               </span>
             </h1>
 
-            <p className="text-xs sm:text-sm text-[#4F5E52] font-medium mt-3 max-w-2xl">
+            <p className="text-xs sm:text-[13px] text-[#4F5E52] font-medium mt-2.5 max-w-2xl">
               Official notices, important updates, events and key announcements
               from the department.
             </p>
@@ -699,7 +683,7 @@ export default function UpdatesPage() {
       </header>
 
       {/* ─── MAIN 3-COLUMN NOTICEBOARD COMPOSITION ─── */}
-      <main className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start pt-1">
+      <main className="relative z-10 grid grid-cols-1 lg:grid-cols-[238px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_272px] gap-4 lg:gap-5 items-start">
         {/* Compact Signpost Bar for Tablet (< lg) */}
         <div className="lg:hidden">
           <WoodenFingerpost
@@ -712,7 +696,7 @@ export default function UpdatesPage() {
         </div>
 
         {/* Left Column: Full 3D Interactive Wooden Fingerpost (lg+) */}
-        <div className="hidden lg:block lg:col-span-4 xl:col-span-3 2xl:col-span-2">
+        <div className="hidden lg:block">
           <WoodenFingerpost
             activeCategory={activeCategory}
             onSelectCategory={setActiveCategory}
@@ -723,7 +707,7 @@ export default function UpdatesPage() {
         </div>
 
         {/* Center Column: Golden Oak & Torn-Edge Parchment Board */}
-        <div className="lg:col-span-8 xl:col-span-6 2xl:col-span-7 min-w-0">
+        <div className="min-w-0">
           <ParchmentNoticeboard
             updates={filteredUpdates}
             activeCategory={activeCategory}
@@ -764,7 +748,7 @@ export default function UpdatesPage() {
         </div>
 
         {/* Right Column: Pinned "What's Coming Up?" Sticky Note */}
-        <div className="lg:col-span-12 xl:col-span-3 2xl:col-span-3">
+        <div className="lg:col-span-2 xl:col-span-1">
           <WhatsComingUpNote
             updates={rawUpdates}
             onSelectUpdate={(u) => setDetailUpdate(u)}

@@ -114,14 +114,14 @@ function WoodenArrowPlank({
 
       {/* Crisp Plank Content (Icon + Label + Live Count) */}
       <div
-        className={`relative z-10 h-full flex items-center justify-between gap-2 ${
-          compact ? "pl-3.5 pr-6 py-2" : "pl-5 pr-7 pb-1"
+        className={`relative z-10 h-full flex items-center justify-between gap-1 ${
+          compact ? "pl-2.5 pr-3.5 py-1.5" : "pl-4 pr-6 pb-1"
         }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <Icon
             className={`shrink-0 ${
-              compact ? "w-4 h-4" : "w-[18px] h-[18px]"
+              compact ? "w-3 h-3 sm:w-3.5 sm:h-3.5" : "w-4 h-4"
             } ${
               isActive
                 ? "text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.3)]"
@@ -130,8 +130,8 @@ function WoodenArrowPlank({
             strokeWidth={2.2}
           />
           <span
-            className={`truncate font-extrabold tracking-tight ${
-              compact ? "text-[12.5px]" : "text-[14.5px]"
+            className={`whitespace-nowrap font-extrabold tracking-tight ${
+              compact ? "text-[10.5px] sm:text-[12px]" : "text-[13px]"
             } ${
               isActive
                 ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
@@ -143,7 +143,7 @@ function WoodenArrowPlank({
         </div>
 
         <span
-          className={`shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
+          className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[9.5px] font-black tabular-nums ${
             isActive
               ? "bg-white/20 text-white"
               : "bg-[#6E3E11]/12 text-[#3D2209]"
@@ -169,16 +169,16 @@ export default function WoodenFingerpost({
 }) {
   if (variant === "compact") {
     return (
-      <div className="relative rounded-3xl bg-gradient-to-b from-[#FAFDF6] to-[#EFF5E7] border border-[#DCE5D1] p-3 shadow-sm">
+      <div className="relative rounded-2xl bg-white/65 backdrop-blur-xs border border-[#DCE5D1] p-2.5 shadow-xs">
         <div className="flex items-center justify-between gap-2 mb-2 px-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#4C624F]">
-            Wooden Signpost Filter
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#4C624F]">
+            Wooden Signpost
           </span>
-          <span className="text-[10px] font-bold text-[#24731C]">
-            Tap a plank
+          <span className="text-[10px] font-bold text-[#2B7A1F]">
+            Tap to switch board
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           {SIGNPOST_ITEMS.map((item) => (
             <WoodenArrowPlank
               key={item.key}
@@ -198,7 +198,7 @@ export default function WoodenFingerpost({
   return (
     <nav
       aria-label="Update category wooden signpost"
-      className="relative w-full max-w-[238px] mx-auto pt-3 pb-4 select-none"
+      className="relative w-full max-w-[238px] mx-auto pt-2 pb-3 select-none"
     >
       {/* Vertical 3D Carved Timber Post + Coiling Botanical Vines + River Stones */}
       <svg
