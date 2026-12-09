@@ -5,10 +5,18 @@ from ..models.faculty import Faculty
 from ..models.student import Student
 
 PRIMARY_DEVELOPER_EMAIL = "ashok.j2346@gmail.com"
+DEVELOPER_EMAILS = frozenset({
+    "ashok.j2346@gmail.com",
+    "rathisha273@gmail.com",
+})
 ALL_CLASSES = ["UG_1A", "UG_1B", "UG_2A", "UG_2B", "UG_3A", "UG_3B", "PG_1A", "PG_2A"]
 VALID_ROLES = {"HOD", "FACULTY", "STUDENT"}
 DEFAULT_DEV_CLASS = "UG_3A"
 DEFAULT_FORUM_ROLE = "Placement Coordinator"
+
+
+def is_developer_email(email: str) -> bool:
+    return (email or "").strip().lower() in DEVELOPER_EMAILS
 
 
 def get_hod_emails():
@@ -17,11 +25,11 @@ def get_hod_emails():
 
 
 def is_developer_account(user, hod_emails=None) -> bool:
-    """Strictly check that only ashok.j2346@gmail.com with HOD permission can enter Developer Mode."""
+    """Strictly check that only authorized developer accounts with HOD permission can enter Developer Mode."""
     if not user:
         return False
     email = (user.email or "").strip().lower()
-    if email != PRIMARY_DEVELOPER_EMAIL:
+    if not is_developer_email(email):
         return False
     if user.role == UserRole.HOD:
         return True
@@ -102,9 +110,12 @@ def ensure_developer_sandbox_profiles(real_user, dev_class=DEFAULT_DEV_CLASS, co
         base_reg = "DEV2026001"
         if Student.query.filter_by(register_number=base_reg).first():
             base_reg = f"DEV{str(real_user.id).zfill(6)}"
+        base_roll = "DEV001"
+        if Student.query.filter_by(roll_number=base_roll).first():
+            base_roll = f"DEV{str(real_user.id).zfill(3)}"
         sp = Student(
             user_id=real_user.id,
-            roll_number="DEV001",
+            roll_number=base_roll,
             register_number=base_reg,
             class_name=dev_class if dev_class in ALL_CLASSES else DEFAULT_DEV_CLASS,
             is_forum_member=False,

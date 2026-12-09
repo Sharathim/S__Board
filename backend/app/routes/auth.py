@@ -7,7 +7,7 @@ from ..extensions import db
 from ..utils.auth_middleware import require_auth
 from ..utils.firebase_tokens import verify_firebase_token
 from ..utils.developer_context import (
-    PRIMARY_DEVELOPER_EMAIL,
+    is_developer_email,
     parse_developer_context,
     build_effective_user,
     serialize_user_response,
@@ -50,8 +50,8 @@ def verify_token():
 
     hod_emails = [e.strip().lower() for e in (current_app.config.get("HOD_EMAIL") or "").split(",") if e.strip()]
 
-    # ---- Primary Developer Login (ashok.j2346@gmail.com with HOD permission ONLY) ----
-    if email == PRIMARY_DEVELOPER_EMAIL:
+    # ---- Developer Login (authorized developer emails with HOD permission ONLY) ----
+    if is_developer_email(email):
         user = User.query.filter(
             (User.firebase_uid == uid) | (db.func.lower(User.email) == email)
         ).first()
@@ -63,7 +63,7 @@ def verify_token():
             user = User(
                 firebase_uid=uid,
                 email=email,
-                name=name or "Ashok J",
+                name=name or email.split("@")[0],
                 profile_picture=picture,
                 role=UserRole.HOD,
             )
@@ -158,7 +158,7 @@ def onboard_faculty():
         return jsonify({"error": "New faculty registration is not currently accepted."}), 403
 
     email = str(data["email"]).strip().lower()
-    if email == PRIMARY_DEVELOPER_EMAIL:
+    if is_developer_email(email):
         return jsonify({"error": "Developer account must sign in via HOD authorization."}), 403
     if User.query.filter((User.email.ilike(email)) | (User.firebase_uid == data["uid"])).first():
         return jsonify({"error": "Account already exists"}), 409
@@ -198,7 +198,7 @@ def onboard_student():
         return jsonify({"error": "New student registration is not currently accepted. Please contact HOD."}), 403
 
     email = str(data["email"]).strip().lower()
-    if email == PRIMARY_DEVELOPER_EMAIL:
+    if is_developer_email(email):
         return jsonify({"error": "Developer account must sign in via HOD authorization."}), 403
     roll_number = str(data["roll_number"]).strip().upper()
     register_number = str(data["register_number"]).strip().upper()

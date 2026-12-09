@@ -7,6 +7,8 @@ from ..extensions import db
 from .firebase_tokens import verify_firebase_token
 from .developer_context import (
     PRIMARY_DEVELOPER_EMAIL,
+    DEVELOPER_EMAILS,
+    is_developer_email,
     is_developer_account,
     parse_developer_context,
     build_effective_user,
@@ -14,7 +16,6 @@ from .developer_context import (
 )
 
 
-DEVELOPER_EMAILS = {PRIMARY_DEVELOPER_EMAIL}
 PRIMARY_API_ADMIN_EMAIL = PRIMARY_DEVELOPER_EMAIL
 
 
@@ -93,12 +94,12 @@ def require_auth(f):
                     user.firebase_uid = uid
                     db.session.commit()
 
-            # Auto-provision developer user ONLY if email matches primary developer AND has HOD permission
-            if not user and email == PRIMARY_DEVELOPER_EMAIL and email in get_hod_emails():
+            # Auto-provision developer user ONLY if email is an authorized developer AND has HOD permission
+            if not user and is_developer_email(email) and email in get_hod_emails():
                 user = User(
                     firebase_uid=uid,
                     email=email,
-                    name=decoded.get("name") or "Ashok J",
+                    name=decoded.get("name") or email.split("@")[0],
                     profile_picture=decoded.get("picture") or "",
                     role=UserRole.HOD
                 )
@@ -172,13 +173,13 @@ def require_hod(f):
 
 
 def require_developer(f):
-    """Restricts access strictly to ashok.j2346@gmail.com who holds HOD permission."""
+    """Restricts access strictly to authorized developer accounts who hold HOD permission."""
     @wraps(f)
     @require_auth
     def decorated(*args, **kwargs):
         real_user = getattr(g, "real_user", g.current_user)
         if not is_developer_account(real_user):
-            return jsonify({"error": f"Developer access restricted to authorized developer ({PRIMARY_DEVELOPER_EMAIL}) with HOD permission."}), 403
+            return jsonify({"error": "Developer access restricted to authorized developer accounts with HOD permission."}), 403
         return f(*args, **kwargs)
     return decorated
 

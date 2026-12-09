@@ -5,7 +5,7 @@ from ..utils.auth_middleware import require_developer
 from ..utils.developer_context import (
     ALL_CLASSES,
     VALID_ROLES,
-    PRIMARY_DEVELOPER_EMAIL,
+    is_developer_email,
     parse_developer_context,
     build_effective_user,
     serialize_user_response,
@@ -205,7 +205,7 @@ def set_user_role(user_id):
     data = request.get_json() or {}
     new_role = data.get("role", "").upper()
 
-    if (user.email or "").strip().lower() == PRIMARY_DEVELOPER_EMAIL and new_role != "HOD":
+    if is_developer_email(user.email) and new_role != "HOD":
         return jsonify({"error": "Developer base role must remain HOD. Use /developer/switch-role for role simulation."}), 400
 
     if new_role not in ("HOD", "FACULTY", "STUDENT"):
@@ -230,7 +230,7 @@ def set_user_role(user_id):
 def delete_user(user_id):
     """Developer GOD action to hard-delete any user account."""
     user = User.query.get_or_404(user_id)
-    if user.email in ("rathisha273@gmail.com", "ashok.j2346@gmail.com"):
+    if is_developer_email(user.email):
         return jsonify({"error": "Cannot delete developer account"}), 403
 
     name = user.name

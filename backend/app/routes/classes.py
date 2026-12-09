@@ -5,7 +5,7 @@ from ..models.student import Student
 from ..models.faculty import Faculty
 from ..models.invite import InviteLink
 from ..utils.auth_middleware import require_auth, require_hod
-from ..utils.developer_context import PRIMARY_DEVELOPER_EMAIL
+from ..utils.developer_context import is_developer_email
 from ..utils.fcm_helper import send_notification
 
 classes_bp = Blueprint("classes", __name__)
@@ -175,7 +175,7 @@ def remove_student(class_name, student_id):
     student = Student.query.filter_by(id=student_id, class_name=class_name).first()
     if not student:
         return jsonify({"error": "Student not found in this class"}), 404
-    if student.user and (student.user.email or "").strip().lower() == PRIMARY_DEVELOPER_EMAIL:
+    if student.user and is_developer_email(student.user.email):
         return jsonify({"error": "Cannot remove developer sandbox profile"}), 403
 
     # Clean up projects created by this student

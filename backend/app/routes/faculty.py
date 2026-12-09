@@ -4,7 +4,7 @@ from ..models.user import User, UserRole
 from ..models.faculty import Faculty
 from ..models.invite import InviteLink
 from ..utils.auth_middleware import require_auth, require_hod
-from ..utils.developer_context import PRIMARY_DEVELOPER_EMAIL
+from ..utils.developer_context import is_developer_email
 from ..utils.fcm_helper import send_notification
 
 faculty_bp = Blueprint("faculty", __name__)
@@ -89,7 +89,7 @@ def toggle_coordinator(faculty_id):
 def delete_faculty(faculty_id):
     faculty = Faculty.query.get_or_404(faculty_id)
     user = faculty.user
-    if user and (user.email or "").strip().lower() == PRIMARY_DEVELOPER_EMAIL:
+    if user and is_developer_email(user.email):
         return jsonify({"error": "Cannot delete developer account"}), 403
 
     from ..models.project import Project
