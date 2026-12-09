@@ -2,10 +2,62 @@ from flask import Blueprint, request, jsonify, g
 from ..extensions import db
 from ..models import User, UserRole, Project, Update, ForumPost, UnitFile, Notification, Student, Faculty
 from ..utils.auth_middleware import require_developer
+from ..utils.developer_context import (
+    ALL_CLASSES,
+    VALID_ROLES,
+    PRIMARY_DEVELOPER_EMAIL,
+    parse_developer_context,
+    build_effective_user,
+    serialize_user_response,
+)
 from sqlalchemy import text
 from datetime import datetime
 
 developer_bp = Blueprint("developer", __name__)
+
+
+@developer_bp.route("/context", methods=["GET"])
+@require_developer
+def get_developer_context():
+    """Return active developer role-switching context for ashok.j2346@gmail.com."""
+    real_user = getattr(g, "real_user", g.current_user)
+    dev_ctx = getattr(g, "developer_context", None) or parse_developer_context(request)
+    effective_user = build_effective_user(real_user, dev_ctx)
+    return jsonify({
+        "is_developer": True,
+        "base_role": "HOD",
+        "available_roles": ["HOD", "FACULTY", "STUDENT"],
+        "available_classes": ALL_CLASSES,
+        "developer_context": dev_ctx,
+        "user": serialize_user_response(effective_user, real_user=real_user, dev_ctx=dev_ctx),
+    })
+
+
+@developer_bp.route("/switch-role", methods=["POST"])
+@require_developer
+def switch_developer_role():
+    """
+    Switch the developer's active UI/API simulation role between HOD, FACULTY, and STUDENT
+    in a single session without mutating the underlying HOD record or affecting other users.
+    """
+    real_user = getattr(g, "real_user", g.current_user)
+    data = request.get_json() or {}
+
+    requested_role = (data.get("role") or "").strip().upper()
+    if requested_role not in VALID_ROLES:
+        return jsonify({"error": "Invalid role. Must be HOD, FACULTY, or STUDENT"}), 400
+
+    if "dev_class" in data and data["dev_class"] and str(data["dev_class"]).strip().upper() not in ALL_CLASSES:
+        return jsonify({"error": f"Invalid class. Must be one of: {', '.join(ALL_CLASSES)}"}), 400
+
+    dev_ctx = parse_developer_context(request, overrides=data)
+    effective_user = build_effective_user(real_user, dev_ctx)
+
+    return jsonify({
+        "ok": True,
+        "developer_context": dev_ctx,
+        "user": serialize_user_response(effective_user, real_user=real_user, dev_ctx=dev_ctx),
+    })
 
 
 @developer_bp.route("/telemetry", methods=["GET"])
@@ -89,15 +141,15 @@ def list_users():
     for u in users:
         student_info = None
         faculty_info = None
-        if u.role == UserRole.STUDENT and u.student:
+        if u.role == UserRole.STUDENT and u.student_profile:
             student_info = {
-                "register_number": u.student.register_number,
-                "class_name": u.student.class_name,
+                "register_number": u.student_profile.register_number,
+                "class_name": u.student_profile.class_name,
             }
-        elif u.role == UserRole.FACULTY and u.faculty:
+        elif u.role == UserRole.FACULTY and u.faculty_profile:
             faculty_info = {
-                "designation": u.faculty.designation,
-                "department": u.faculty.department,
+                "designation": u.faculty_profile.designation,
+                "class_incharge_of": u.faculty_profile.class_incharge_of,
             }
 
         user_list.append({
@@ -152,6 +204,9 @@ def set_user_role(user_id):
     user = User.query.get_or_404(user_id)
     data = request.get_json() or {}
     new_role = data.get("role", "").upper()
+
+    if (user.email or "").strip().lower() == PRIMARY_DEVELOPER_EMAIL and new_role != "HOD":
+        return jsonify({"error": "Developer base role must remain HOD. Use /developer/switch-role for role simulation."}), 400
 
     if new_role not in ("HOD", "FACULTY", "STUDENT"):
         return jsonify({"error": "Invalid role. Must be HOD, FACULTY, or STUDENT"}), 400

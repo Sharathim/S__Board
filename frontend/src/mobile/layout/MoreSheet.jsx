@@ -109,13 +109,20 @@ export default function MoreSheet({ open, onClose }) {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-[#17241B] truncate">{user?.name}</p>
             <p className="text-xs text-[#607266] truncate">{user?.email}</p>
-            <span
-              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full mt-1 border"
-              style={{ background: rc.light, color: rc.text, borderColor: rc.border }}
-            >
-              <Sparkles className="w-2.5 h-2.5" />
-              {user?.role === "HOD" ? "Administrator" : user?.role === "FACULTY" ? "Faculty" : "Student"}
-            </span>
+            <div className="flex items-center gap-1.5 flex-wrap mt-1">
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border"
+                style={{ background: rc.light, color: rc.text, borderColor: rc.border }}
+              >
+                <Sparkles className="w-2.5 h-2.5" />
+                {user?.role === "HOD" ? "Administrator" : user?.role === "FACULTY" ? "Faculty" : "Student"}
+              </span>
+              {user?.is_developer && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#0E371B] text-[#7CF093] border border-[#2B6E3C]/50">
+                  &lt;/&gt; Dev Mode
+                </span>
+              )}
+            </div>
           </div>
         </motion.div>
 

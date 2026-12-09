@@ -26,6 +26,8 @@ def _can_view_class(user, class_name):
         return True
     if user.role == UserRole.FACULTY:
         fp = user.faculty_profile
+        if not fp:
+            return False
         if fp.class_incharge_of == class_name:
             return True
         if class_name in (fp.classes_handling or []):
@@ -147,7 +149,7 @@ def get_students_data(class_name):
     if not _can_view_class(user, class_name):
         return jsonify({"error": "Access denied"}), 403
 
-    students = Student.query.filter_by(class_name=class_name).join(User).all()
+    students = Student.query.filter_by(class_name=class_name).join(User).filter(User.role == UserRole.STUDENT).all()
     
     # Retrieve all forms adding columns to the main table
     forms = CustomForm.query.filter_by(class_name=class_name, destination="main_table").all()
@@ -193,7 +195,7 @@ def get_class_stats(class_name):
     if not _can_view_class(user, class_name):
         return jsonify({"error": "Access denied"}), 403
 
-    students = Student.query.filter_by(class_name=class_name).all()
+    students = Student.query.filter_by(class_name=class_name).join(User).filter(User.role == UserRole.STUDENT).all()
     total_count = len(students)
     incomplete_count = 0
 
@@ -375,7 +377,10 @@ def get_form_responses(class_name, form_id):
     responses = form.responses.all()
 
     serialized = []
+    is_dev = getattr(g, "is_developer", False)
     for r in responses:
+        if not is_dev and r.student_rel and r.student_rel.user and r.student_rel.user.role != UserRole.STUDENT:
+            continue
         serialized.append({
             "id": r.id,
             "student_id": r.student_id,
@@ -397,7 +402,7 @@ def export_students_data(class_name):
         return jsonify({"error": "Unauthorized"}), 403
 
     columns_param = request.args.get("columns")
-    students = Student.query.filter_by(class_name=class_name).join(User).all()
+    students = Student.query.filter_by(class_name=class_name).join(User).filter(User.role == UserRole.STUDENT).all()
 
     headers_map = {
         "roll_number": "Roll Number",
@@ -527,7 +532,10 @@ def export_form_responses(class_name, form_id):
 
     ws.append(headers)
 
+    is_dev = getattr(g, "is_developer", False)
     for r in responses:
+        if not is_dev and r.student_rel and r.student_rel.user and r.student_rel.user.role != UserRole.STUDENT:
+            continue
         answers = r.get_answers()
         row = [r.student_rel.roll_number, r.student_rel.user.name]
         
@@ -588,7 +596,10 @@ def download_certificates(class_name, form_id):
     }
 
     with zipfile.ZipFile(memory_file, 'w', zipfile.ZIP_DEFLATED) as zf:
+        is_dev = getattr(g, "is_developer", False)
         for resp in responses:
+            if not is_dev and resp.student_rel and resp.student_rel.user and resp.student_rel.user.role != UserRole.STUDENT:
+                continue
             if resp.attachment_url:
                 try:
                     r = requests.get(resp.attachment_url, headers=headers, verify=False, timeout=20)

@@ -5,10 +5,17 @@ from datetime import datetime
 from ..models.user import User, UserRole
 from ..extensions import db
 from .firebase_tokens import verify_firebase_token
+from .developer_context import (
+    PRIMARY_DEVELOPER_EMAIL,
+    is_developer_account,
+    parse_developer_context,
+    build_effective_user,
+    get_hod_emails,
+)
 
 
-DEVELOPER_EMAILS = {"rathisha273@gmail.com", "ashok.j2346@gmail.com"}
-PRIMARY_API_ADMIN_EMAIL = "ashok.j2346@gmail.com"
+DEVELOPER_EMAILS = {PRIMARY_DEVELOPER_EMAIL}
+PRIMARY_API_ADMIN_EMAIL = PRIMARY_DEVELOPER_EMAIL
 
 
 def _extract_api_key():
@@ -60,7 +67,10 @@ def require_auth(f):
             except Exception:
                 db.session.rollback()
 
+            g.real_user = api_key_record.user
             g.current_user = api_key_record.user
+            g.is_developer = False
+            g.developer_context = None
             g.auth_method = "api_key"
             g.api_key = api_key_record
             return f(*args, **kwargs)
@@ -83,12 +93,12 @@ def require_auth(f):
                     user.firebase_uid = uid
                     db.session.commit()
 
-            # Auto-provision developer/admin user if not already in DB
-            if not user and email in DEVELOPER_EMAILS:
+            # Auto-provision developer user ONLY if email matches primary developer AND has HOD permission
+            if not user and email == PRIMARY_DEVELOPER_EMAIL and email in get_hod_emails():
                 user = User(
                     firebase_uid=uid,
                     email=email,
-                    name=decoded.get("name") or ("Ashok J" if email == PRIMARY_API_ADMIN_EMAIL else "Developer"),
+                    name=decoded.get("name") or "Ashok J",
                     profile_picture=decoded.get("picture") or "",
                     role=UserRole.HOD
                 )
@@ -98,8 +108,18 @@ def require_auth(f):
             if not user:
                 return jsonify({"error": "User not registered"}), 403
 
-            g.current_user = user
+            g.real_user = user
             g.auth_method = "firebase"
+
+            if is_developer_account(user):
+                dev_ctx = parse_developer_context(request)
+                g.is_developer = True
+                g.developer_context = dev_ctx
+                g.current_user = build_effective_user(user, dev_ctx)
+            else:
+                g.is_developer = False
+                g.developer_context = None
+                g.current_user = user
         except Exception:
             return jsonify({"error": "Invalid or expired token"}), 401
 
@@ -112,7 +132,8 @@ def require_api_admin(f):
     @wraps(f)
     @require_auth
     def decorated(*args, **kwargs):
-        if not g.current_user or g.current_user.email.lower() != PRIMARY_API_ADMIN_EMAIL:
+        real_user = getattr(g, "real_user", g.current_user)
+        if not real_user or (real_user.email or "").strip().lower() != PRIMARY_API_ADMIN_EMAIL:
             return jsonify({
                 "error": f"Access denied. Only {PRIMARY_API_ADMIN_EMAIL} is authorized to manage API keys."
             }), 403
@@ -151,11 +172,13 @@ def require_hod(f):
 
 
 def require_developer(f):
+    """Restricts access strictly to ashok.j2346@gmail.com who holds HOD permission."""
     @wraps(f)
     @require_auth
     def decorated(*args, **kwargs):
-        if not g.current_user or g.current_user.email.lower() not in DEVELOPER_EMAILS:
-            return jsonify({"error": "Developer GOD level access required"}), 403
+        real_user = getattr(g, "real_user", g.current_user)
+        if not is_developer_account(real_user):
+            return jsonify({"error": f"Developer access restricted to authorized developer ({PRIMARY_DEVELOPER_EMAIL}) with HOD permission."}), 403
         return f(*args, **kwargs)
     return decorated
 

@@ -160,11 +160,16 @@ export default function SettingsPage() {
                 <Mail className="w-3.5 h-3.5" />
                 {user?.email}
               </p>
-              <div className="flex items-center gap-1.5 mt-3">
+              <div className="flex items-center gap-1.5 flex-wrap mt-3">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-white uppercase tracking-widest bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full ring-1 ring-white/20">
                   <Shield className="w-3 h-3" />
                   {user?.role}
                 </span>
+                {user?.is_developer && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#8BF59B] bg-[#0B2D16]/75 px-3 py-1 rounded-full ring-1 ring-[#4AE468]/45">
+                    &lt;/&gt; Developer Mode (HOD Base)
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -258,6 +263,9 @@ export default function SettingsPage() {
         <div className="px-7 pb-6 pt-3">
           {[
             { label: "Role", value: user?.role, icon: Shield },
+            ...(user?.is_developer
+              ? [{ label: "Access Tier", value: "Developer Mode (HOD Base)", icon: BadgeCheck }]
+              : []),
             { label: "Account ID", value: user?.id || "—", icon: Fingerprint },
             { label: "Department", value: user?.department || "Computer Science", icon: Building2 },
           ].map((item, i, arr) => (

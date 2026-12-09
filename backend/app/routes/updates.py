@@ -39,6 +39,11 @@ def _can_post_update(user):
     if user.role == UserRole.FACULTY and user.faculty_profile:
         return user.faculty_profile.is_update_coordinator
     if user.role == UserRole.STUDENT and user.student_profile:
+        if getattr(g, "is_developer", False):
+            sp = user.student_profile
+            fr = (getattr(sp, "forum_role", None) or "").lower()
+            if getattr(sp, "is_update_coordinator", False) or fr == "media secretary":
+                return True
         if user.student_profile.is_forum_member:
             from ..models.forum_member import ForumMember
             fm = ForumMember.query.filter_by(student_id=user.student_profile.id).first()
@@ -232,8 +237,8 @@ def _count_coordinators():
     from ..models.user import User
     from ..models.student import Student
     
-    fac = Faculty.query.filter_by(is_update_coordinator=True).join(User).count()
-    fm = ForumMember.query.filter_by(is_update_coordinator=True).join(Student).join(User).count()
+    fac = Faculty.query.filter_by(is_update_coordinator=True).join(User).filter(User.role == UserRole.FACULTY).count()
+    fm = ForumMember.query.filter_by(is_update_coordinator=True).join(Student).join(User).filter(User.role == UserRole.STUDENT).count()
     return fac + fm
 
 
@@ -242,8 +247,9 @@ def _count_coordinators():
 def list_coordinators():
     from ..models.faculty import Faculty
     from ..models.forum_member import ForumMember
+    from ..models.student import Student
     result = []
-    for f in Faculty.query.filter_by(is_update_coordinator=True).join(User).all():
+    for f in Faculty.query.filter_by(is_update_coordinator=True).join(User).filter(User.role == UserRole.FACULTY).all():
         result.append({
             "kind": "faculty",
             "ref_id": f.id,
@@ -251,7 +257,7 @@ def list_coordinators():
             "profile_picture": f.user.profile_picture,
             "subtitle": f.designation or "Faculty",
         })
-    for m in ForumMember.query.filter_by(is_update_coordinator=True).all():
+    for m in ForumMember.query.filter_by(is_update_coordinator=True).join(Student).join(User).filter(User.role == UserRole.STUDENT).all():
         result.append({
             "kind": "forum_member",
             "ref_id": m.id,
@@ -270,9 +276,10 @@ def eligible_coordinators():
     """
     from ..models.faculty import Faculty
     from ..models.forum_member import ForumMember
+    from ..models.student import Student
     search = request.args.get("search", "").strip().lower()
     out = []
-    for f in Faculty.query.filter_by(is_update_coordinator=False).join(User).all():
+    for f in Faculty.query.filter_by(is_update_coordinator=False).join(User).filter(User.role == UserRole.FACULTY).all():
         name = f.user.name or ""
         if not search or search in name.lower() or search in (f.user.email or "").lower():
             out.append({
@@ -282,7 +289,7 @@ def eligible_coordinators():
                 "profile_picture": f.user.profile_picture,
                 "subtitle": f.designation or "Faculty",
             })
-    for m in ForumMember.query.filter_by(is_update_coordinator=False).all():
+    for m in ForumMember.query.filter_by(is_update_coordinator=False).join(Student).join(User).filter(User.role == UserRole.STUDENT).all():
         name = m.student.user.name or ""
         if not search or search in name.lower():
             out.append({

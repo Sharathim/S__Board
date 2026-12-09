@@ -9,7 +9,7 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 from ..extensions import db, socketio
-from ..models.user import UserRole
+from ..models.user import User, UserRole
 from ..models.student import Student
 from ..models.placement import JobRole, JobRoleSkill, ResumeScan, ScanStatus, CompanyCriteria, LearningAssignment
 from ..utils.auth_middleware import require_auth, require_hod, require_faculty_or_hod
@@ -290,7 +290,7 @@ def get_faculty_class_summary():
         class_name = "UG_3B"
 
     # Query all students in target class
-    students = Student.query.filter_by(class_name=class_name).all()
+    students = Student.query.filter_by(class_name=class_name).join(User).filter(User.role == UserRole.STUDENT).all()
     student_ids = [s.id for s in students]
 
     if not student_ids:
@@ -403,7 +403,7 @@ def get_hod_placement_matrix():
     matrix = []
 
     for c in classes_list:
-        students = Student.query.filter_by(class_name=c).all()
+        students = Student.query.filter_by(class_name=c).join(User).filter(User.role == UserRole.STUDENT).all()
         s_ids = [s.id for s in students]
 
         if not s_ids:
@@ -473,7 +473,7 @@ def handle_company_criteria():
 @require_hod
 def get_eligible_students(criteria_id):
     criteria = CompanyCriteria.query.get_or_404(criteria_id)
-    students = Student.query.all()
+    students = Student.query.join(User).filter(User.role == UserRole.STUDENT).all()
     eligible = []
 
     for s in students:
@@ -526,7 +526,7 @@ def export_placement_report():
 
     classes_list = ["UG_1A", "UG_1B", "UG_2A", "UG_2B", "UG_3A", "UG_3B", "PG_1A", "PG_2A"]
     for c in classes_list:
-        students = Student.query.filter_by(class_name=c).all()
+        students = Student.query.filter_by(class_name=c).join(User).filter(User.role == UserRole.STUDENT).all()
         s_ids = [s.id for s in students]
         if not s_ids:
             ws_matrix.append([c.replace("_", " "), 0, 0, 0, "0%"])

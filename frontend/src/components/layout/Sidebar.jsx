@@ -28,7 +28,7 @@ const mainNavItems = [
 ];
 
 export function Sidebar() {
-  const { user, logout } = useAuth();
+  const { user, logout, isDeveloper } = useAuth();
   const location = useLocation();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -57,7 +57,9 @@ export function Sidebar() {
         initial={{ opacity: 0, x: -16 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="fixed left-3.5 top-3.5 bottom-3.5 w-[236px] z-[100] hidden lg:flex flex-col select-none"
+        className={`fixed left-3.5 bottom-3.5 w-[236px] z-[100] hidden lg:flex flex-col select-none ${
+          isDeveloper ? "top-[70px]" : "top-3.5"
+        }`}
       >
         <div className="botanical-side-panel h-full w-full flex flex-col overflow-hidden">
           {/* 1. TOP: Brand Lockup (Logo + Hive) */}

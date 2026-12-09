@@ -38,7 +38,7 @@ import {
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
 export default function FacultyNotesPage() {
-  const { user } = useAuth();
+  const { user, isDeveloper } = useAuth();
   const navigate = useNavigate();
   const { unreadCount } = useNotificationContext();
   const queryClient = useQueryClient();
@@ -161,7 +161,11 @@ export default function FacultyNotesPage() {
     <>
       <div
         ref={pageRef}
-        className="relative -mx-4 px-4 lg:px-6 pt-2.5 pb-2 min-h-[calc(100vh-5.25rem)] lg:min-h-[calc(100vh-1.25rem)] flex flex-col justify-between font-['Plus_Jakarta_Sans','Inter',sans-serif]"
+        className={`relative -mx-4 px-4 lg:px-6 pt-2.5 pb-2 flex flex-col justify-between font-['Plus_Jakarta_Sans','Inter',sans-serif] ${
+          isDeveloper
+            ? "min-h-[calc(100vh-3.5rem)]"
+            : "min-h-[calc(100vh-5.25rem)] lg:min-h-[calc(100vh-1.25rem)]"
+        }`}
         style={{
           background:
             "radial-gradient(65% 45% at 50% 0%, rgba(255, 237, 189, 0.35) 0%, rgba(250, 247, 236, 0.92) 55%, #F8F5EC 100%)",

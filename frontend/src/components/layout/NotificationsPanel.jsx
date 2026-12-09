@@ -76,7 +76,7 @@ export function NotificationsPanel({ open, onClose }) {
         open &&
         panelRef.current &&
         !panelRef.current.contains(e.target) &&
-        !e.target.closest("#navbar-notif-btn")
+        !e.target.closest("#navbar-notif-btn, #devbar-notif-btn")
       ) {
         onClose?.();
       }

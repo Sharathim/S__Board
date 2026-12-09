@@ -83,9 +83,16 @@ def list_accomplishments(class_name):
 
     student_id = request.args.get("student_id", type=int)
 
-    query = Accomplishment.query.filter_by(class_name=class_name)
+    if getattr(g, "is_developer", False):
+        query = Accomplishment.query.filter_by(class_name=class_name)
+    else:
+        query = (
+            Accomplishment.query.join(Student)
+            .join(User)
+            .filter(Accomplishment.class_name == class_name, User.role == UserRole.STUDENT)
+        )
     if student_id:
-        query = query.filter_by(student_id=student_id)
+        query = query.filter(Accomplishment.student_id == student_id)
 
     accomplishments = query.order_by(Accomplishment.event_date.desc()).all()
     return jsonify([_serialize_accomplishment(a) for a in accomplishments])

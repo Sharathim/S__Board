@@ -5,6 +5,7 @@ import { useNotificationContext } from "../../context/NotificationContext";
 import { useState } from "react";
 import MailComposerModal from "../../pages/dashboard/MailComposerModal";
 import { Logo } from "../../components/ui/Logo";
+import MobileDeveloperBar from "../components/MobileDeveloperBar";
 
 
 const ROUTE_TITLES = {
@@ -39,6 +40,10 @@ export default function MobileTopBar({ title: titleProp }) {
   const rc = getRoleColor(user?.role);
   const [isMailOpen, setIsMailOpen] = useState(false);
   const canComposeMail = user?.role === "HOD";
+
+  if (user?.is_developer) {
+    return <MobileDeveloperBar variant="full" />;
+  }
 
   return (
     <>

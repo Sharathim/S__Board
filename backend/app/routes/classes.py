@@ -5,6 +5,7 @@ from ..models.student import Student
 from ..models.faculty import Faculty
 from ..models.invite import InviteLink
 from ..utils.auth_middleware import require_auth, require_hod
+from ..utils.developer_context import PRIMARY_DEVELOPER_EMAIL
 from ..utils.fcm_helper import send_notification
 
 classes_bp = Blueprint("classes", __name__)
@@ -19,6 +20,8 @@ def _can_view_class(user, class_name):
         return True
     if user.role == UserRole.FACULTY:
         fp = user.faculty_profile
+        if not fp:
+            return False
         if fp.class_incharge_of == class_name:
             return True
         if class_name in (fp.classes_handling or []):
@@ -76,8 +79,8 @@ def list_classes():
     global_invite = _get_or_create_global_student_invite()
     result = []
     for cls in CLASSES:
-        incharge = Faculty.query.filter_by(class_incharge_of=cls).join(User).first()
-        student_count = Student.query.filter_by(class_name=cls).join(User).count()
+        incharge = Faculty.query.filter_by(class_incharge_of=cls).join(User).filter(User.role == UserRole.FACULTY).first()
+        student_count = Student.query.filter_by(class_name=cls).join(User).filter(User.role == UserRole.STUDENT).count()
 
         entry = {
             "class_name": cls,
@@ -90,7 +93,10 @@ def list_classes():
         }
         if cls in ["UG_3A", "UG_3B"]:
             from ..models.forum_member import ForumMember
-            fm_count = ForumMember.query.join(Student).filter(Student.class_name == cls).count()
+            fm_count = ForumMember.query.join(Student).join(User).filter(
+                Student.class_name == cls,
+                User.role == UserRole.STUDENT,
+            ).count()
             entry["forum_member_count"] = fm_count
         result.append(entry)
 
@@ -123,7 +129,7 @@ def toggle_student_registration():
 @classes_bp.route("/students", methods=["GET"])
 @require_auth
 def list_all_students():
-    students = Student.query.join(User).all()
+    students = Student.query.join(User).filter(User.role == UserRole.STUDENT).all()
     return jsonify({"students": [_serialize_student(s) for s in students]})
 
 
@@ -135,8 +141,18 @@ def list_students(class_name):
     if not _can_view_class(g.current_user, class_name):
         return jsonify({"error": "Access denied"}), 403
 
-    students = Student.query.filter_by(class_name=class_name).join(User).all()
-    return jsonify({"students": [_serialize_student(s) for s in students]})
+    students = Student.query.filter_by(class_name=class_name).join(User).filter(User.role == UserRole.STUDENT).all()
+    serialized = [_serialize_student(s) for s in students]
+    if (
+        getattr(g, "is_developer", False)
+        and g.current_user.role == UserRole.STUDENT
+        and g.current_user.student_profile
+        and g.current_user.student_profile.class_name == class_name
+    ):
+        dev_sp = g.current_user.student_profile
+        if not any(item["id"] == dev_sp.id for item in serialized):
+            serialized.append(_serialize_student(dev_sp))
+    return jsonify({"students": serialized})
 
 
 @classes_bp.route("/<class_name>/students/<int:student_id>", methods=["DELETE"])
@@ -159,6 +175,8 @@ def remove_student(class_name, student_id):
     student = Student.query.filter_by(id=student_id, class_name=class_name).first()
     if not student:
         return jsonify({"error": "Student not found in this class"}), 404
+    if student.user and (student.user.email or "").strip().lower() == PRIMARY_DEVELOPER_EMAIL:
+        return jsonify({"error": "Cannot remove developer sandbox profile"}), 403
 
     # Clean up projects created by this student
     from ..models.project import Project

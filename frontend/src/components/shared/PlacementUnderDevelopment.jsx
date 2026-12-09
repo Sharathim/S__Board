@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Briefcase, CheckCircle2 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 const FEATURE_ITEMS = [
   "AI Resume Analysis",
@@ -122,13 +123,18 @@ function CrossedToolsSVG({ className = "" }) {
  * feature pills, and traffic construction props.
  */
 export default function PlacementUnderDevelopment({ isMobile = false }) {
+  const { isDeveloper } = useAuth();
   return (
     <section
       aria-label="Placement AI Under Development"
       className={`relative overflow-hidden select-none flex flex-col justify-between ${
         isMobile
           ? "-mx-4 -mt-4 px-4 pt-5 pb-6 min-h-[calc(100vh-8.25rem)]"
-          : "-mx-4 px-4 sm:px-6 lg:px-8 pt-6 pb-8 min-h-[calc(100vh-5.25rem)] lg:min-h-[calc(100vh-1.5rem)] rounded-3xl"
+          : `-mx-4 px-4 sm:px-6 lg:px-8 pt-6 pb-8 rounded-3xl ${
+              isDeveloper
+                ? "min-h-[calc(100vh-5rem)]"
+                : "min-h-[calc(100vh-5.25rem)] lg:min-h-[calc(100vh-1.5rem)]"
+            }`
       }`}
       style={{
         background:

@@ -6,6 +6,12 @@ from ..models.student import Student
 from ..extensions import db
 from ..utils.auth_middleware import require_auth
 from ..utils.firebase_tokens import verify_firebase_token
+from ..utils.developer_context import (
+    PRIMARY_DEVELOPER_EMAIL,
+    parse_developer_context,
+    build_effective_user,
+    serialize_user_response,
+)
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -14,7 +20,7 @@ CLASSES = ["UG_1A", "UG_1B", "UG_2A", "UG_2B", "UG_3A", "UG_3B", "PG_1A", "PG_2A
 
 @auth_bp.route("/verify", methods=["POST"])
 def verify_token():
-    data = request.get_json()
+    data = request.get_json() or {}
     id_token = data.get("idToken")
     role = data.get("role")  # "HOD", "FACULTY", or "STUDENT" — optional for returning users
 
@@ -44,6 +50,42 @@ def verify_token():
 
     hod_emails = [e.strip().lower() for e in (current_app.config.get("HOD_EMAIL") or "").split(",") if e.strip()]
 
+    # ---- Primary Developer Login (ashok.j2346@gmail.com with HOD permission ONLY) ----
+    if email == PRIMARY_DEVELOPER_EMAIL:
+        user = User.query.filter(
+            (User.firebase_uid == uid) | (db.func.lower(User.email) == email)
+        ).first()
+        has_hod_perm = (email in hod_emails) or (user is not None and user.role == UserRole.HOD)
+        if not has_hod_perm:
+            return jsonify({"error": "Unauthorized. Developer access requires HOD permission."}), 403
+
+        if not user:
+            user = User(
+                firebase_uid=uid,
+                email=email,
+                name=name or "Ashok J",
+                profile_picture=picture,
+                role=UserRole.HOD,
+            )
+            db.session.add(user)
+        else:
+            if user.firebase_uid != uid:
+                user.firebase_uid = uid
+            if user.role != UserRole.HOD and email in hod_emails:
+                user.role = UserRole.HOD
+        db.session.commit()
+
+        header_role = request.headers.get("X-Developer-Role")
+        overrides = {}
+        if not header_role and role in ("HOD", "FACULTY", "STUDENT"):
+            overrides["role"] = role
+        dev_ctx = parse_developer_context(request, overrides=overrides)
+        effective_user = build_effective_user(user, dev_ctx)
+        return jsonify({
+            "user": serialize_user_response(effective_user, real_user=user, dev_ctx=dev_ctx),
+            "onboarding_required": False,
+        })
+
     # ---- HOD restored session (no role, but email matches the configured HOD) ----
     # Lets a returning HOD whose DB row is missing be re-created on session
     # restore instead of being locked out.
@@ -63,12 +105,12 @@ def verify_token():
             if user.firebase_uid != uid:
                 user.firebase_uid = uid
         db.session.commit()
-        return jsonify({"user": _serialize_user(user), "onboarding_required": False})
+        return jsonify({"user": serialize_user_response(user), "onboarding_required": False})
 
     # ---- Existing user login (any role) ----
     user = User.query.filter_by(firebase_uid=uid).first()
     if user:
-        return jsonify({"user": _serialize_user(user), "onboarding_required": False})
+        return jsonify({"user": serialize_user_response(user), "onboarding_required": False})
 
     # ---- Returning session with no role, but no account found ----
     # (e.g. account was removed). Don't fall through to onboarding; ask them to
@@ -116,6 +158,8 @@ def onboard_faculty():
         return jsonify({"error": "New faculty registration is not currently accepted."}), 403
 
     email = str(data["email"]).strip().lower()
+    if email == PRIMARY_DEVELOPER_EMAIL:
+        return jsonify({"error": "Developer account must sign in via HOD authorization."}), 403
     if User.query.filter((User.email.ilike(email)) | (User.firebase_uid == data["uid"])).first():
         return jsonify({"error": "Account already exists"}), 409
 
@@ -137,7 +181,7 @@ def onboard_faculty():
     db.session.add(faculty)
     db.session.commit()
 
-    return jsonify({"user": _serialize_user(user)}), 201
+    return jsonify({"user": serialize_user_response(user)}), 201
 
 
 @auth_bp.route("/onboard/student", methods=["POST"])
@@ -154,6 +198,8 @@ def onboard_student():
         return jsonify({"error": "New student registration is not currently accepted. Please contact HOD."}), 403
 
     email = str(data["email"]).strip().lower()
+    if email == PRIMARY_DEVELOPER_EMAIL:
+        return jsonify({"error": "Developer account must sign in via HOD authorization."}), 403
     roll_number = str(data["roll_number"]).strip().upper()
     register_number = str(data["register_number"]).strip().upper()
 
@@ -187,7 +233,7 @@ def onboard_student():
     db.session.add(student)
     db.session.commit()
 
-    return jsonify({"user": _serialize_user(user)}), 201
+    return jsonify({"user": serialize_user_response(user)}), 201
 
 
 @auth_bp.route("/fcm-token", methods=["POST"])
@@ -202,37 +248,7 @@ def update_fcm_token():
 
 
 def _serialize_user(user):
-    out = {
-        "id": user.id,
-        "email": user.email,
-        "name": user.name,
-        "profile_picture": user.profile_picture,
-        "role": user.role.value,
-    }
-    if user.role == UserRole.FACULTY and user.faculty_profile:
-        out["faculty"] = {
-            "designation": user.faculty_profile.designation,
-            "classes_handling": user.faculty_profile.classes_handling,
-            "class_incharge_of": user.faculty_profile.class_incharge_of,
-            "is_update_coordinator": user.faculty_profile.is_update_coordinator,
-        }
-    if user.role == UserRole.STUDENT and user.student_profile:
-        is_forum_member = user.student_profile.is_forum_member
-        forum_role = None
-        if is_forum_member:
-            from ..models.forum_member import ForumMember
-            fm = ForumMember.query.filter_by(student_id=user.student_profile.id).first()
-            if fm:
-                forum_role = fm.role
-        out["student"] = {
-            "id": user.student_profile.id,
-            "roll_number": user.student_profile.roll_number,
-            "register_number": user.student_profile.register_number,
-            "class_name": user.student_profile.class_name,
-            "is_forum_member": is_forum_member,
-            "forum_role": forum_role,
-        }
-    return out
+    return serialize_user_response(user)
 
 
 @auth_bp.route("/debug-roll/<roll_number>", methods=["GET"])

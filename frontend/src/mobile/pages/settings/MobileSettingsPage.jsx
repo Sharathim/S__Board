@@ -145,11 +145,16 @@ export default function MobileSettingsPage() {
           <div className="text-white min-w-0 flex-1">
             <h2 className="text-lg font-black leading-tight truncate">{user?.name}</h2>
             <p className="text-xs text-white/70 mt-0.5 truncate">{user?.email}</p>
-            <div className="flex items-center gap-1.5 mt-2">
+            <div className="flex items-center gap-1.5 flex-wrap mt-2">
               <Sparkles className="w-3 h-3 text-white/70" />
               <span className="text-[10px] font-bold text-white/90 uppercase tracking-widest bg-white/15 px-2 py-0.5 rounded-full">
                 {user?.role === "HOD" ? "Administrator" : user?.role === "FACULTY" ? "Faculty" : "Student"}
               </span>
+              {user?.is_developer && (
+                <span className="text-[10px] font-extrabold text-[#8BF59B] bg-[#0B2D16]/80 px-2 py-0.5 rounded-full border border-[#4AE468]/40">
+                  &lt;/&gt; Dev Mode
+                </span>
+              )}
             </div>
           </div>
         </div>

@@ -14,7 +14,11 @@ projects_bp = Blueprint("projects", __name__)
 
 
 def _is_project_member(project, user):
-    return user.role == UserRole.HOD or project.members.filter_by(id=user.id).count() > 0
+    return (
+        getattr(g, "is_developer", False)
+        or user.role == UserRole.HOD
+        or project.members.filter_by(id=user.id).count() > 0
+    )
 
 
 def _serialize_project(project):
@@ -77,7 +81,7 @@ def list_projects():
     search = request.args.get("search", "")
     status_filter = request.args.get("status", "")
 
-    if user.role == UserRole.HOD:
+    if user.role == UserRole.HOD or getattr(g, "is_developer", False):
         query = Project.query
     else:
         query = Project.query.filter(
@@ -108,7 +112,7 @@ def list_projects():
 @require_auth
 def project_stats():
     user = g.current_user
-    if user.role == UserRole.HOD:
+    if user.role == UserRole.HOD or getattr(g, "is_developer", False):
         total = Project.query.count()
         not_started = Project.query.filter_by(status=ProjectStatus.NOT_STARTED).count()
         in_progress = Project.query.filter_by(status=ProjectStatus.IN_PROGRESS).count()
@@ -178,7 +182,7 @@ def recent_activity():
     user = g.current_user
     limit = request.args.get("limit", 5, type=int)
 
-    if user.role == UserRole.HOD:
+    if user.role == UserRole.HOD or getattr(g, "is_developer", False):
         query = Project.query
     else:
         query = Project.query.filter(Project.members.any(id=user.id))
@@ -214,10 +218,14 @@ def create_project():
     if user.role == UserRole.HOD:
         is_authorized = True
     elif user.role == UserRole.STUDENT and user.student_profile:
-        from ..models.forum_member import ForumMember
-        fm = ForumMember.query.filter_by(student_id=user.student_profile.id).first()
-        if fm and fm.role.lower() == "placement coordinator":
+        dev_forum_role = getattr(user.student_profile, "forum_role", None) if getattr(g, "is_developer", False) else None
+        if dev_forum_role and dev_forum_role.lower() == "placement coordinator":
             is_authorized = True
+        else:
+            from ..models.forum_member import ForumMember
+            fm = ForumMember.query.filter_by(student_id=user.student_profile.id).first()
+            if fm and fm.role.lower() == "placement coordinator":
+                is_authorized = True
 
     if not is_authorized:
         return jsonify({"error": "Unauthorized. Only HOD or Placement Coordinators can create projects."}), 403

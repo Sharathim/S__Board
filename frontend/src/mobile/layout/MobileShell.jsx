@@ -2,17 +2,20 @@ import { useEffect, useRef, useCallback } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import MobileTopBar from "./MobileTopBar";
 import BottomTabBar from "./BottomTabBar";
+import MobileDeveloperBar from "../components/MobileDeveloperBar";
 import { ToastContainer } from "../../components/ui/Toast";
 import { ErrorBoundary } from "../../components/ui/ErrorBoundary";
 import { TransitionProvider } from "../../context/TransitionContext";
 import PageTransitionOverlay from "../../components/transitions/PageTransitionOverlay";
 import PullToRefresh from "../components/PullToRefresh";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../../context/AuthContext";
 
 /**
  * Authenticated mobile shell: top app bar + scrollable content + bottom tab bar.
  */
 export default function MobileShell() {
+  const { isDeveloper } = useAuth();
   const pageContentRef = useRef(null);
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -42,6 +45,7 @@ export default function MobileShell() {
     <TransitionProvider pageContentRef={pageContentRef}>
       <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-[#F4F7F0] transition-colors duration-300 relative">
         {!isProjectChatRoom && <MobileTopBar />}
+        {isProjectChatRoom && isDeveloper && <MobileDeveloperBar variant="strip" />}
 
         {/* Page content — inner scrollable (fullscreen without pull-to-refresh inside active chat room) */}
         {isProjectChatRoom ? (

@@ -4,6 +4,7 @@ from ..models.user import User, UserRole
 from ..models.faculty import Faculty
 from ..models.invite import InviteLink
 from ..utils.auth_middleware import require_auth, require_hod
+from ..utils.developer_context import PRIMARY_DEVELOPER_EMAIL
 from ..utils.fcm_helper import send_notification
 
 faculty_bp = Blueprint("faculty", __name__)
@@ -12,8 +13,17 @@ faculty_bp = Blueprint("faculty", __name__)
 @faculty_bp.route("/", methods=["GET"])
 @require_auth
 def list_faculty():
-    faculties = Faculty.query.join(User).all()
-    return jsonify({"faculty": [_serialize_faculty(f) for f in faculties]})
+    faculties = Faculty.query.join(User).filter(User.role == UserRole.FACULTY).all()
+    serialized = [_serialize_faculty(f) for f in faculties]
+    if (
+        getattr(g, "is_developer", False)
+        and g.current_user.role == UserRole.FACULTY
+        and g.current_user.faculty_profile
+    ):
+        dev_fp = g.current_user.faculty_profile
+        if not any(item["id"] == dev_fp.id for item in serialized):
+            serialized.append(_serialize_faculty(dev_fp))
+    return jsonify({"faculty": serialized})
 
 
 @faculty_bp.route("/<int:faculty_id>", methods=["PATCH"])
@@ -79,6 +89,8 @@ def toggle_coordinator(faculty_id):
 def delete_faculty(faculty_id):
     faculty = Faculty.query.get_or_404(faculty_id)
     user = faculty.user
+    if user and (user.email or "").strip().lower() == PRIMARY_DEVELOPER_EMAIL:
+        return jsonify({"error": "Cannot delete developer account"}), 403
 
     from ..models.project import Project
     Project.query.filter_by(created_by=user.id).update({Project.created_by: None})

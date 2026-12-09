@@ -14,11 +14,11 @@ forum_bp = Blueprint("forum", __name__)
 @forum_bp.route("/members", methods=["GET"])
 def list_members():
     try:
-        members = ForumMember.query.filter_by(is_visible=True).join(Student).join(User).all()
+        members = ForumMember.query.filter_by(is_visible=True).join(Student).join(User).filter(User.role == UserRole.STUDENT).all()
     except Exception:
         # is_visible column might not exist in the live DB yet (pending migration)
         # Fall back to fetching all members without that filter
-        members = ForumMember.query.join(Student).join(User).all()
+        members = ForumMember.query.join(Student).join(User).filter(User.role == UserRole.STUDENT).all()
 
     result = []
     for m in members:
@@ -57,6 +57,7 @@ def eligible_students():
     query = (
         Student.query
         .join(User)
+        .filter(User.role == UserRole.STUDENT)
         .filter(Student.class_name.in_(FORUM_ELIGIBLE_CLASSES))
         .filter(Student.is_forum_member.is_(False))
     )
