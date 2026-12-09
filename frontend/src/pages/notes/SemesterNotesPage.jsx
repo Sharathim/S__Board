@@ -120,7 +120,7 @@ function SemesterSubjectTile({
 export default function SemesterNotesPage() {
   const { yearKey, semester: semParam } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isDeveloper } = useAuth();
   const { unreadCount } = useNotificationContext();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -145,6 +145,7 @@ export default function SemesterNotesPage() {
   const isStaff = user?.role === "FACULTY" || user?.role === "HOD";
   const isHOD = user?.role === "HOD";
   const isStudent = user?.role === "STUDENT";
+  const canComposeMail = isHOD || (isDeveloper && user?.role === "FACULTY");
   const studentClass = user?.student?.class_name || "";
   const studentLevel = isStudent ? getStudentLevel(studentClass) : "";
   const yearLevel = yearMeta?.level === "Postgraduate" ? "PG" : "UG";
@@ -342,7 +343,7 @@ export default function SemesterNotesPage() {
 
             {/* Desktop Mail & Bell Action Box */}
             <div className="hidden lg:flex botanical-action-box p-1 items-center gap-1 relative shrink-0">
-              {isHOD && (
+              {canComposeMail && (
                 <>
                   <button
                     type="button"

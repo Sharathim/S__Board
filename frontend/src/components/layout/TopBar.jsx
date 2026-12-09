@@ -11,6 +11,7 @@ import { usePageTransition } from "../../context/TransitionContext";
 import { NotificationsPanel } from "./NotificationsPanel";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Logo } from "../ui/Logo";
+import { DevRoleSwitcher } from "../shared/DevRoleSwitcher";
 import MailComposerModal from "../../pages/dashboard/MailComposerModal";
 
 function getInitials(name) {
@@ -141,7 +142,7 @@ const allNavItems = [
 ];
 
 export function TopBar() {
-  const { user, logout } = useAuth();
+  const { user, logout, isDeveloper } = useAuth();
   const { unreadCount } = useNotificationContext();
   const { navigateWithTransition, triggerPortalTransition } = usePageTransition();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -256,44 +257,52 @@ export function TopBar() {
         {/* ── Center Section: Empty whitespace ── */}
         <div className="flex-1" />
 
-        {/* ── Right Actions: Unified Botanical Mail & Notification Box (hidden on /dashboard which renders its own inline box) ── */}
-        {!isDashboard && (
-          <div className="botanical-action-box p-1 flex items-center gap-1">
-            {user?.role === "HOD" && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsMailModalOpen(true)}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
-                  title="Compose Department Mail"
-                  aria-label="Compose Department Mail"
-                >
-                  <Mail className="w-[18px] h-[18px] stroke-[1.9]" />
-                </button>
-                <div className="w-px h-5 bg-[#DCE8CE]" />
-              </>
-            )}
-
-            <div className="relative flex items-center">
-              <button
-                id="navbar-notif-btn"
-                type="button"
-                onClick={() => setNotifOpen((o) => !o)}
-                className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
-                title="Notifications"
-                aria-label="Notifications"
-              >
-                <Bell className={`w-[18px] h-[18px] stroke-[1.9] ${unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""}`} />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#1F7D31] text-[9px] px-1 shadow-sm border-2 border-[#FBFDF8]">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </button>
-              <NotificationsPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
+        {/* ── Right Actions: Tablet Developer Switcher + Unified Botanical Mail & Notification Box ── */}
+        <div className="flex items-center gap-2">
+          {isDeveloper && (
+            <div className="lg:hidden">
+              <DevRoleSwitcher variant="topbar" />
             </div>
-          </div>
-        )}
+          )}
+
+          {!isDashboard && (
+            <div className="botanical-action-box p-1 flex items-center gap-1">
+              {(user?.role === "HOD" || (isDeveloper && user?.role === "FACULTY")) && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsMailModalOpen(true)}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+                    title="Compose Department Mail"
+                    aria-label="Compose Department Mail"
+                  >
+                    <Mail className="w-[18px] h-[18px] stroke-[1.9]" />
+                  </button>
+                  <div className="w-px h-5 bg-[#DCE8CE]" />
+                </>
+              )}
+
+              <div className="relative flex items-center">
+                <button
+                  id="navbar-notif-btn"
+                  type="button"
+                  onClick={() => setNotifOpen((o) => !o)}
+                  className="relative w-9 h-9 rounded-full flex items-center justify-center text-[#2B4232] hover:bg-[#E7F0DF] hover:text-[#155C23] transition-colors cursor-pointer"
+                  title="Notifications"
+                  aria-label="Notifications"
+                >
+                  <Bell className={`w-[18px] h-[18px] stroke-[1.9] ${unreadCount > 0 ? "animate-[wiggle_1s_ease-in-out_infinite]" : ""}`} />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] rounded-full flex items-center justify-center text-white font-bold leading-none bg-[#1F7D31] text-[9px] px-1 shadow-sm border-2 border-[#FBFDF8]">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                </button>
+                <NotificationsPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
+              </div>
+            </div>
+          )}
+        </div>
       </header>
 
       {/* ── Side Menu Drawer (Right Panel) ── */}

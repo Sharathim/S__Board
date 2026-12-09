@@ -5,7 +5,16 @@
  * - "full" (default): Full website name + logo
  * - "icon": Icon-only logo -> /LightModeLogo.png
  */
-export function Logo({ variant = "icon", className, alt = "Hive", style, showText = false, textClassName, ...props }) {
+export function Logo({
+  variant = "icon",
+  className,
+  iconClassName,
+  alt = "Hive",
+  style,
+  showText = false,
+  textClassName,
+  ...props
+}) {
   const iconSrc = "/LightModeLogo.png";
 
   if (!showText) {
@@ -25,7 +34,7 @@ export function Logo({ variant = "icon", className, alt = "Hive", style, showTex
       <img
         src={iconSrc}
         alt={`${alt} Icon`}
-        className="h-9 w-auto object-contain shrink-0 filter drop-shadow-sm"
+        className={iconClassName || "h-9 w-auto object-contain shrink-0 filter drop-shadow-sm"}
       />
       <span className={textClassName || "font-black text-xl tracking-tight text-slate-900"}>
         Hive

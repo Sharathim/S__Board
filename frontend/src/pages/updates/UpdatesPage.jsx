@@ -74,9 +74,10 @@ function BotanicalStudioBackdrop() {
 }
 
 export default function UpdatesPage() {
-  const { user } = useAuth();
+  const { user, isDeveloper } = useAuth();
   const { unreadCount } = useNotificationContext();
   const isHOD = user?.role === "HOD";
+  const canComposeMail = isHOD || (isDeveloper && user?.role === "FACULTY");
   const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
 
@@ -606,7 +607,7 @@ export default function UpdatesPage() {
 
             {/* Desktop Inline Mail + Bell Box (hidden < lg where TopBar shows) */}
             <div className="hidden lg:flex botanical-action-box p-1 items-center gap-1 relative shrink-0">
-              {isHOD && (
+              {canComposeMail && (
                 <>
                   <button
                     type="button"
