@@ -117,11 +117,6 @@ export default function MoreSheet({ open, onClose }) {
                 <Sparkles className="w-2.5 h-2.5" />
                 {user?.role === "HOD" ? "Administrator" : user?.role === "FACULTY" ? "Faculty" : "Student"}
               </span>
-              {user?.is_developer && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#0E371B] text-[#7CF093] border border-[#2B6E3C]/50">
-                  &lt;/&gt; Dev Mode
-                </span>
-              )}
             </div>
           </div>
         </motion.div>

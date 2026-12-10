@@ -5,7 +5,6 @@ import { useNotificationContext } from "../../context/NotificationContext";
 import { useState } from "react";
 import MailComposerModal from "../../pages/dashboard/MailComposerModal";
 import { Logo } from "../../components/ui/Logo";
-import { DevRoleSwitcher } from "../../components/shared/DevRoleSwitcher";
 
 
 const ROUTE_TITLES = {
@@ -44,9 +43,7 @@ export default function MobileTopBar({ title: titleProp }) {
   return (
     <>
       <header
-        className={`mobile-botanical-topbar relative w-full shrink-0 z-30 flex items-center justify-between select-none ${
-          isDeveloper ? "px-2.5 sm:px-3.5" : "px-3.5"
-        }`}
+        className="mobile-botanical-topbar relative w-full shrink-0 z-30 flex items-center justify-between select-none px-3.5"
         style={{ height: "56px", paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         {/* Left: Back button (if detail) + Logo + "Hive" */}
@@ -66,20 +63,14 @@ export default function MobileTopBar({ title: titleProp }) {
               alt="Hive"
               className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
             />
-            <span
-              className={`font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[17px] sm:text-[18px] text-[#17241B] tracking-[-0.025em] truncate ${
-                isDeveloper && isDetail ? "hidden min-[360px]:inline" : ""
-              }`}
-            >
+            <span className="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[17px] sm:text-[18px] text-[#17241B] tracking-[-0.025em] truncate">
               Hive
             </span>
           </div>
         </div>
 
-        {/* Right: Creative Dev Switcher Pill + Mail + Bell + Avatar */}
+        {/* Right: Mail + Bell + Avatar */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {isDeveloper && <DevRoleSwitcher variant="mobile" />}
-
           {/* Compose Mail Button - HOD (and Faculty in Dev Mode) */}
           {canComposeMail && (
             <button

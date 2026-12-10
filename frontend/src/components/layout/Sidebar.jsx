@@ -16,7 +16,6 @@ import { useAuth } from "../../context/AuthContext";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Logo } from "../ui/Logo";
 import { BotanicalFooterCard } from "../ui/BotanicalFooterCard";
-import { DevRoleSwitcher } from "../shared/DevRoleSwitcher";
 
 const mainNavItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -29,7 +28,7 @@ const mainNavItems = [
 ];
 
 export function Sidebar() {
-  const { user, logout, isDeveloper } = useAuth();
+  const { user, logout } = useAuth();
   const location = useLocation();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -61,12 +60,8 @@ export function Sidebar() {
         className="fixed left-3.5 top-3.5 bottom-3.5 w-[236px] z-[100] hidden lg:flex flex-col select-none"
       >
         <div className="botanical-side-panel h-full w-full flex flex-col overflow-hidden">
-          {/* 1. TOP: Brand Lockup (Logo + Hive) + Developer Morph Switcher */}
-          <div
-            className={`shrink-0 flex items-center justify-between gap-1.5 ${
-              isDeveloper ? "px-3.5 pt-4 pb-3.5" : "px-5 pt-5 pb-4"
-            }`}
-          >
+          {/* 1. TOP: Brand Lockup (Logo + Hive) */}
+          <div className="shrink-0 flex items-center justify-between gap-1.5 px-5 pt-5 pb-4">
             <NavLink
               to={brandDest}
               className="inline-flex items-center group focus:outline-none min-w-0 shrink-0"
@@ -75,20 +70,10 @@ export function Sidebar() {
               <Logo
                 variant="icon"
                 showText
-                className={`${
-                  isDeveloper ? "h-8 !gap-2" : "h-8"
-                } transition-transform duration-200 group-hover:scale-[1.04]`}
-                iconClassName={
-                  isDeveloper
-                    ? "h-7 w-auto object-contain shrink-0 filter drop-shadow-sm"
-                    : undefined
-                }
-                textClassName={`font-['Plus_Jakarta_Sans',sans-serif] font-extrabold ${
-                  isDeveloper ? "text-[18.5px]" : "text-[21px]"
-                } tracking-[-0.03em] text-[#17241B]`}
+                className="h-8 transition-transform duration-200 group-hover:scale-[1.04]"
+                textClassName="font-['Plus_Jakarta_Sans',sans-serif] font-extrabold text-[21px] tracking-[-0.03em] text-[#17241B]"
               />
             </NavLink>
-            {isDeveloper && <DevRoleSwitcher variant="sidebar" />}
           </div>
 
           {/* 2. SCROLLABLE NAVIGATION AREA (Main Nav + Account/Preferences) */}

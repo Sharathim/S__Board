@@ -18,7 +18,6 @@ import { useSocket } from "../../hooks/useSocket";
 import { Spinner } from "../ui/Spinner";
 import { Modal } from "../ui/Modal";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
-import { DevRoleSwitcher } from "../shared/DevRoleSwitcher";
 import BottomSheet from "../../mobile/layout/BottomSheet";
 import { ProjectFormCard } from "../../pages/projects/ProjectWorkflowPage";
 import { parseUTCDate } from "../../utils/dateUtils";
@@ -1031,8 +1030,6 @@ export function ProjectChatRoom({
 
           {/* Header Right Actions (no video/voice call controls) */}
           <div className="flex items-center gap-1.5 shrink-0">
-            {isMobile && isDeveloper && <DevRoleSwitcher variant="chat" />}
-
             {isHOD && !isMobile && (
               <select
                 aria-label="Project status"
@@ -1052,9 +1049,7 @@ export function ProjectChatRoom({
               type="button"
               onClick={() => toggleInfoPanel("info")}
               title={`${members.length} project ${members.length === 1 ? "member" : "members"}`}
-              className={`h-9 px-3 rounded-full bg-white border border-[#E2E8DE] hover:bg-[#F3F7EE] text-[#1F2D24] items-center gap-1.5 text-[12.5px] font-bold transition-colors shadow-[0_1px_2px_rgba(15,23,42,0.04)] cursor-pointer ${
-                isMobile && isDeveloper ? "hidden sm:flex" : "flex"
-              }`}
+              className="h-9 px-3 rounded-full bg-white border border-[#E2E8DE] hover:bg-[#F3F7EE] text-[#1F2D24] flex items-center gap-1.5 text-[12.5px] font-bold transition-colors shadow-[0_1px_2px_rgba(15,23,42,0.04)] cursor-pointer"
             >
               <Users className="w-4 h-4 text-[#2B3D31]" />
               <span className="tabular-nums">{members.length}</span>

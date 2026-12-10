@@ -11,7 +11,6 @@ import { usePageTransition } from "../../context/TransitionContext";
 import { NotificationsPanel } from "./NotificationsPanel";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Logo } from "../ui/Logo";
-import { DevRoleSwitcher } from "../shared/DevRoleSwitcher";
 import MailComposerModal from "../../pages/dashboard/MailComposerModal";
 
 function getInitials(name) {
@@ -257,14 +256,8 @@ export function TopBar() {
         {/* ── Center Section: Empty whitespace ── */}
         <div className="flex-1" />
 
-        {/* ── Right Actions: Tablet Developer Switcher + Unified Botanical Mail & Notification Box ── */}
+        {/* ── Right Actions: Unified Botanical Mail & Notification Box ── */}
         <div className="flex items-center gap-2">
-          {isDeveloper && (
-            <div className="lg:hidden">
-              <DevRoleSwitcher variant="topbar" />
-            </div>
-          )}
-
           {!isDashboard && (
             <div className="botanical-action-box p-1 flex items-center gap-1">
               {(user?.role === "HOD" || (isDeveloper && user?.role === "FACULTY")) && (
